@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Plus, Radio } from "lucide-react";
+import { Plus, Radio } from "lucide-react";
 import { SimConsole } from "@/components/landing/sim-console";
 import { TourVideo } from "@/components/landing/tour-video";
 import { ClearanceJourney } from "@/components/landing/clearance-journey";
 import { HeroScene } from "@/components/landing/hero-scene";
+import { DeptCard } from "@/components/dept-card";
 import { CertifyArt, DeptArt, ExamArt, LabArt, LearnArt, LiveArt, PortScene } from "@/components/illustrations";
-import { Avatar, Badge, cx } from "@/components/ui";
-import { courses, departments, fmtBDT, fmtDateTime, liveClasses, mentorReports, plans } from "@/lib/data";
+import { Avatar, Badge } from "@/components/ui";
+import { departments, fmtBDT, fmtDateTime, liveClasses, mentorReports, plans } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 
 const faqs: [string, string][] = [
@@ -176,7 +177,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Departments (bento) ---------- */}
+      {/* ---------- Departments ---------- */}
       <section className="px-4 pt-32 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -188,50 +189,10 @@ export default function Home() {
               {t("All departments")}
             </Link>
           </div>
-          <div className="mt-10 grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr] lg:grid-rows-[auto_auto]">
-            {departments.map((d, i) => {
-              const Art = DeptArt[d.id];
-              const list = courses.filter((c) => c.department === d.id && c.status === "published").sort((x, y) => y.learners - x.learners);
-              const big = i === 0;
-              const wide = i === 3;
-              return (
-                <Link
-                  key={d.id}
-                  href={`/departments/${d.id}`}
-                  className={cx(
-                    "glass lift group flex overflow-hidden p-3",
-                    big && "flex-col lg:row-span-2",
-                    wide && "flex-col sm:flex-row lg:col-span-2",
-                    !big && !wide && "flex-col",
-                  )}
-                >
-                  <Art className={cx("rounded-[14px]", wide ? "w-full sm:w-[46%] sm:shrink-0" : "w-full")} />
-                  <div className="flex min-w-0 flex-1 flex-col px-2 pb-2 pt-4 sm:px-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 className={cx("font-display font-semibold tracking-tight", big ? "text-2xl" : "text-lg")}>{lang === "bn" ? d.nameBn : d.name}</h3>
-                      <span className="tnum shrink-0 text-xs text-faint">
-                        {n(list.length)} {t("courses")}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">{t(d.tagline)}</p>
-                    {(big || wide) && (
-                      <ul className="mt-4 space-y-1.5">
-                        {list.slice(0, big ? 4 : 3).map((c) => (
-                          <li key={c.slug} className="flex items-center justify-between gap-3 border-t border-line pt-1.5 text-sm">
-                            <span className="truncate">{c.title}</span>
-                            <span className="shrink-0 text-xs text-faint">{t(c.type)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-semibold text-indigo">
-                      {lang === "bn" ? `${d.nameBn} দেখুন` : `Explore ${d.name}`}
-                      <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="mt-10 grid gap-4 lg:grid-cols-2">
+            {departments.map((d) => (
+              <DeptCard key={d.id} d={d} />
+            ))}
           </div>
         </div>
       </section>
