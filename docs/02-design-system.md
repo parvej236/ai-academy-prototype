@@ -68,7 +68,8 @@ String props on `PageHeader`, `PanelHead`, `Tabs`, `Stat` and `Empty` are transl
 | `PortScene` | Login and sign-up side panel (on navy) |
 | `LostArt` | 404 page |
 | `EmptyArt` | Every empty state, through `<Empty>` |
-| `CategoryGlyph` | Course covers: one white line icon per category |
+| `CustomsArt`, `VatArt`, `TaxArt`, `JudgementArt` (`DeptArt`) | Departments page, department headers, home page, "other departments" lists |
+| `CategoryGlyph` | Course covers: one white line icon per category (department categories map onto it) |
 
 All illustrations are decorative (`aria-hidden`), and the text next to them says the same thing.
 

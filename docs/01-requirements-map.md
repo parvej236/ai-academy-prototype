@@ -27,7 +27,10 @@ Master scheduling, CMS, document management, enrolment, content publishing contr
 | Document management (folders, upload, access level, versions) | `/admin/documents` |
 | Enrolments (filter by plan, bulk enrol, CSV export) | `/admin/enrolments` |
 | Live class control (schedule, go live, end) and the video library | `/admin/live` |
-| Learner side: catalog, course page, player | `/courses`, `/courses/[slug]`, `/app/courses`, `/app/learn/[slug]` |
+| Departments: Customs, VAT, Tax and Judgement, each with its own head, categories and illustrated page | `/departments`, `/departments/[id]` |
+| Department page: category bar with counts, filters for type, level and language, search and sort | `/departments/[id]` |
+| Learner side: all-courses search (department tabs), course page, player | `/courses`, `/courses/[slug]`, `/app/courses`, `/app/learn/[slug]` |
+| Admin: department column and tabs; new course asks for department, category, type and language | `/admin/courses` |
 
 ## AI Practical Lab & Simulator
 Case builder, AI scenario configuration, and attempt and scoring audit.

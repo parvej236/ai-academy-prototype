@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import { LangToggle, useT } from "@/lib/i18n";
 
 const links = [
-  { href: "/courses", label: "Courses" },
+  { href: "/departments", label: "Departments" },
   { href: "/live", label: "Live classes" },
   { href: "/#lab", label: "Practical lab" },
   { href: "/pricing", label: "Pricing" },
@@ -89,13 +89,13 @@ export function SiteHeader() {
 export function SiteFooter() {
   const { t } = useT();
   const cols = [
-    { h: "Learn", l: [["Courses", "/courses"], ["Live classes", "/live"], ["Practical lab", "/#lab"], ["Pricing", "/pricing"]] },
-    { h: "Community", l: [["Importers", "/signup"], ["C&F Agents", "/signup"], ["Tax practitioners", "/signup"]] },
+    { h: "Departments", l: [["Customs", "/departments/customs"], ["VAT", "/departments/vat"], ["Tax", "/departments/tax"], ["Judgement", "/departments/judgement"]] },
+    { h: "Learn", l: [["All courses", "/courses"], ["Live classes", "/live"], ["Practical lab", "/#lab"], ["Pricing", "/pricing"]] },
     { h: "Company", l: [["Tradevics AI", "/"], ["Verify a certificate", "/verify"], ["Terms", "/"], ["Privacy", "/"]] },
   ];
   return (
     <footer className="mt-28 border-t border-line bg-white/60 px-4 pb-10 pt-14 sm:px-6">
-      <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">

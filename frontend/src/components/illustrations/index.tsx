@@ -306,6 +306,31 @@ export function CategoryGlyph({ category, className }: { category: string; class
         <path d="M10 22 L32 10 L54 22 Z M14 22 V44 M26 22 V44 M38 22 V44 M50 22 V44 M10 48 H54" />
       </g>
     ),
+    Scale: (
+      <g {...s}>
+        <path d="M32 10 V50 M20 50 H44 M14 18 H50" />
+        <path d="M14 18 L8 32 H20 Z M50 18 L44 32 H56 Z" />
+      </g>
+    ),
+    Shield: (
+      <g {...s}>
+        <path d="M32 8 L50 15 V29 C50 41 42 48 32 52 C22 48 14 41 14 29 V15 Z" />
+        <path d="M25 30 l5 5 l10 -11" />
+      </g>
+    ),
+    Calculator: (
+      <g {...s}>
+        <rect x="16" y="8" width="32" height="44" rx="5" />
+        <path d="M22 16 H42 V24 H22 Z" />
+        <path d="M23 32 h2 M31 32 h2 M39 32 h2 M23 40 h2 M31 40 h2 M39 40 h2" />
+      </g>
+    ),
+    Book: (
+      <g {...s}>
+        <path d="M12 14 C20 10 26 12 32 16 C38 12 44 10 52 14 V48 C44 44 38 46 32 50 C26 46 20 44 12 48 Z" />
+        <path d="M32 16 V50" />
+      </g>
+    ),
     "Exam prep": (
       <g {...s}>
         <rect x="16" y="12" width="32" height="40" rx="4" />
@@ -314,9 +339,190 @@ export function CategoryGlyph({ category, className }: { category: string; class
       </g>
     ),
   };
+  const alias: Record<string, string> = {
+    "Bonded and export": "Procedures",
+    "Enforcement and penalties": "Shield",
+    "Registration and returns": "Procedures",
+    "Input tax and rebate": "Tax",
+    "VAT deduction at source": "Tax",
+    "Supplementary duty": "Tax",
+    "Mushak forms and records": "Procedures",
+    "Sector VAT": "Tax",
+    "VAT audit and disputes": "Scale",
+    "Practitioner certification": "Exam prep",
+    "Income Tax Act 2023": "Book",
+    "Income tax returns": "Calculator",
+    "Withholding tax (TDS and AIT)": "Calculator",
+    "Corporate tax": "Calculator",
+    "Transfer pricing": "Origin",
+    "Assessment and audit": "Scale",
+    "Tax planning": "Calculator",
+    "Appellate tribunal": "Scale",
+    "High Court and writs": "Trade finance",
+    "ADR and settlement": "Scale",
+    "Appeal drafting": "Procedures",
+    "Evidence and hearings": "Scale",
+    "Case law digests": "Book",
+  };
   return (
     <svg viewBox="0 0 64 60" className={className} aria-hidden>
-      {g[category] ?? g.Procedures}
+      {g[category] ?? g[alias[category]] ?? g.Procedures}
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------
+   Department illustrations (320×200). Each department carries one
+   tint of its own so the four read as a set at a glance.
+------------------------------------------------------------------- */
+const tintBg = { customs: "#e3f5f8", vat: "#e7e9fd", tax: "#e2f4ec", judgement: "#fbefdf" } as const;
+
+/* Customs: a container passing an X-ray scanner, shield of clearance */
+export function CustomsArt({ className }: P) {
+  return (
+    <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
+      <rect width="320" height="200" rx="18" fill={tintBg.customs} />
+      <Diamond x={284} y={36} s={20} fill={C.white} />
+      {/* scanner arch */}
+      <rect x="128" y="44" width="16" height="122" rx="4" fill={C.navy} />
+      <rect x="236" y="44" width="16" height="122" rx="4" fill={C.navy} />
+      <rect x="128" y="40" width="124" height="18" rx="5" fill={C.navy} />
+      <rect x="146" y="58" width="88" height="6" fill={C.cyan} opacity=".35" />
+      {[74, 92, 110, 128, 146].map((y) => (
+        <rect key={y} x="146" y={y} width="88" height="2" fill={C.cyan} opacity=".25" />
+      ))}
+      {/* container passing through */}
+      <rect x="64" y="104" width="150" height="58" rx="4" fill={C.cyan} />
+      {[80, 96, 112, 128, 144, 160, 176, 192].map((x) => (
+        <rect key={x} x={x} y="112" width="6" height="42" rx="2" fill="#0a7f94" />
+      ))}
+      <rect x="64" y="104" width="150" height="7" rx="3" fill="#0a7f94" />
+      <rect x="40" y="166" width="240" height="6" rx="3" fill={C.line} />
+      <circle cx="90" cy="170" r="7" fill={C.ink} />
+      <circle cx="188" cy="170" r="7" fill={C.ink} />
+      {/* clearance shield */}
+      <path d="M270 92 L298 102 V124 C298 142 286 152 270 158 C254 152 242 142 242 124 V102 Z" fill={C.white} stroke={C.navy} strokeWidth="3" />
+      <path d="M259 124 l8 8 l15 -17" stroke={C.mint} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* VAT: Mushak tax invoice, a percent stamp and a calculator */
+export function VatArt({ className }: P) {
+  return (
+    <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
+      <rect width="320" height="200" rx="18" fill={tintBg.vat} />
+      <Diamond x={40} y={40} s={18} fill={C.white} />
+      {/* invoice */}
+      <path d="M84 30 H190 V176 L180 170 L170 176 L160 170 L150 176 L140 170 L130 176 L120 170 L110 176 L100 170 L90 176 L84 172 Z" fill={C.white} stroke={C.line} strokeWidth="2" />
+      <rect x="98" y="44" width="54" height="7" rx="3.5" fill={C.navy} />
+      <text x="98" y="68" fontSize="9" fontWeight="700" fill={C.indigo} fontFamily="Inter, sans-serif">
+        Mushak 6.3
+      </text>
+      {[80, 92, 104, 116].map((y, i) => (
+        <g key={y}>
+          <rect x="98" y={y} width={i % 2 ? 40 : 50} height="4" rx="2" fill={C.line} />
+          <rect x="158" y={y} width="20" height="4" rx="2" fill={C.line} />
+        </g>
+      ))}
+      <rect x="98" y="134" width="80" height="1.5" fill={C.ink} opacity=".3" />
+      <rect x="98" y="142" width="34" height="6" rx="3" fill={C.ink} />
+      <rect x="150" y="142" width="28" height="6" rx="3" fill={C.indigo} />
+      {/* percent stamp */}
+      <circle cx="196" cy="62" r="26" fill={C.indigo} />
+      <circle cx="196" cy="62" r="20" stroke={C.white} strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="3 3" />
+      <text x="196" y="70" textAnchor="middle" fontSize="22" fontWeight="700" fill={C.white} fontFamily="Inter, sans-serif">
+        %
+      </text>
+      {/* calculator */}
+      <rect x="214" y="96" width="70" height="88" rx="10" fill={C.navy} />
+      <rect x="222" y="104" width="54" height="20" rx="4" fill={C.indigoSoft} />
+      <text x="270" y="119" textAnchor="end" fontSize="11" fontWeight="700" fill={C.navy} fontFamily="Inter, sans-serif">
+        15.00
+      </text>
+      {[0, 1, 2].map((r) =>
+        [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={222 + c * 19} y={132 + r * 16} width="14" height="11" rx="3" fill={r === 2 && c === 2 ? C.indigo : "#2f376d"} />),
+      )}
+    </svg>
+  );
+}
+
+/* Tax: income tax return, a stack of taka coins and a rising bar chart */
+export function TaxArt({ className }: P) {
+  return (
+    <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
+      <rect width="320" height="200" rx="18" fill={tintBg.tax} />
+      <Diamond x={286} y={34} s={18} fill={C.white} />
+      {/* return form */}
+      <rect x="60" y="34" width="104" height="138" rx="8" fill={C.white} stroke={C.line} strokeWidth="2" />
+      <rect x="60" y="34" width="104" height="26" rx="8" fill={C.mint} />
+      <rect x="60" y="52" width="104" height="8" fill={C.mint} />
+      <rect x="72" y="43" width="48" height="6" rx="3" fill={C.white} />
+      {[72, 86, 100, 114].map((y, i) => (
+        <g key={y}>
+          <rect x="72" y={y} width="12" height="8" rx="2" stroke={C.mint} strokeWidth="1.6" />
+          <rect x="90" y={y + 2} width={i % 2 ? 44 : 58} height="4" rx="2" fill={C.line} />
+        </g>
+      ))}
+      <rect x="72" y="140" width="80" height="18" rx="5" fill="#e2f4ec" />
+      <text x="112" y="153" textAnchor="middle" fontSize="9" fontWeight="700" fill={C.mint} fontFamily="Inter, sans-serif">
+        Return filed
+      </text>
+      {/* chart */}
+      <rect x="186" y="122" width="16" height="44" rx="3" fill="#b9e3cf" />
+      <rect x="208" y="104" width="16" height="62" rx="3" fill="#8ccfb1" />
+      <rect x="230" y="84" width="16" height="82" rx="3" fill={C.mint} />
+      <path d="M186 110 L216 92 L238 72 L262 60" stroke={C.navy} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M252 56 L264 58 L260 70" stroke={C.navy} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {/* coins */}
+      {[0, 1, 2, 3].map((i) => (
+        <ellipse key={i} cx="276" cy={160 - i * 9} rx="20" ry="7" fill={i === 3 ? C.amber : "#d58a12"} stroke="#a86b05" strokeWidth="1.5" />
+      ))}
+      <text x="276" y="137" textAnchor="middle" fontSize="9" fontWeight="700" fill={C.white} fontFamily="Inter, sans-serif">
+        ৳
+      </text>
+      <rect x="40" y="172" width="250" height="5" rx="2.5" fill={C.line} />
+    </svg>
+  );
+}
+
+/* Judgement: scales of justice, a gavel and bound law reports */
+export function JudgementArt({ className }: P) {
+  return (
+    <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
+      <rect width="320" height="200" rx="18" fill={tintBg.judgement} />
+      <Diamond x={42} y={38} s={18} fill={C.white} />
+      {/* scales */}
+      <rect x="128" y="40" width="6" height="118" rx="3" fill={C.navy} />
+      <rect x="106" y="156" width="50" height="10" rx="4" fill={C.navy} />
+      <rect x="76" y="54" width="110" height="5" rx="2.5" fill={C.navy} />
+      <circle cx="131" cy="44" r="8" fill={C.amber} />
+      <path d="M84 58 L68 98 M84 58 L100 98" stroke={C.ink} strokeWidth="1.6" />
+      <path d="M178 58 L162 98 M178 58 L194 98" stroke={C.ink} strokeWidth="1.6" />
+      <path d="M62 98 H106 C104 110 96 116 84 116 C72 116 64 110 62 98 Z" fill={C.amber} />
+      <path d="M156 98 H200 C198 110 190 116 178 116 C166 116 158 110 156 98 Z" fill={C.amber} />
+      {/* law reports */}
+      <rect x="214" y="96" width="22" height="70" rx="3" fill={C.indigo} />
+      <rect x="238" y="104" width="20" height="62" rx="3" fill={C.navy} />
+      <rect x="260" y="90" width="24" height="76" rx="3" fill="#9a5b00" />
+      {[110, 150].map((y) => (
+        <g key={y}>
+          <rect x="218" y={y} width="14" height="3" rx="1.5" fill={C.white} opacity=".7" />
+          <rect x="241" y={y} width="14" height="3" rx="1.5" fill={C.white} opacity=".6" />
+          <rect x="264" y={y} width="16" height="3" rx="1.5" fill={C.white} opacity=".7" />
+        </g>
+      ))}
+      {/* gavel */}
+      <g transform="rotate(-28 240 62)">
+        {/* head with its two bands, handle from the middle */}
+        <rect x="218" y="48" width="44" height="22" rx="4" fill={C.ink} />
+        <rect x="222" y="48" width="6" height="22" fill={C.amber} />
+        <rect x="252" y="48" width="6" height="22" fill={C.amber} />
+        <rect x="237" y="70" width="6" height="40" rx="3" fill="#7a5a2b" />
+      </g>
+      <rect x="40" y="168" width="250" height="5" rx="2.5" fill={C.line} />
+    </svg>
+  );
+}
+
+export const DeptArt = { customs: CustomsArt, vat: VatArt, tax: TaxArt, judgement: JudgementArt } as const;

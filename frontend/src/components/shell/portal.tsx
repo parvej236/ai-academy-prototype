@@ -48,6 +48,7 @@ const nav: Record<Role, NavGroup[]> = {
       items: [
         { href: "/app", label: "Dashboard", icon: LayoutGrid, exact: true },
         { href: "/app/courses", label: "My courses", icon: BookOpen },
+        { href: "/departments", label: "Departments", icon: Building2 },
         { href: "/app/lab", label: "Practical lab", icon: FlaskConical },
         { href: "/app/exams", label: "Exams", icon: ClipboardCheck },
         { href: "/app/live", label: "Live classes", icon: Radio },
@@ -166,12 +167,12 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   if (!allowed) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-6">
-        <div className="glass-strong max-w-md p-8 text-center">
+        <div className="glass-strong w-full max-w-md p-6 text-center sm:p-8">
           <h1 className="font-display text-xl font-semibold">{t("You don't have access to this area")}</h1>
           <p className="mt-2 text-sm text-muted">
             {t("You're signed in as")} {user.name} ({t(roleName[user.role])}).
           </p>
-          <div className="mt-6 flex justify-center gap-2">
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Link href={user.role === "mentor" ? "/mentor" : "/app"} className="btn btn-glass">
               {t("Back to my workspace")}
             </Link>

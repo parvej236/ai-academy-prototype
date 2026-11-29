@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { Avatar, Cover, Modal, PageHeader, StateBadge, Tabs } from "@/components/ui";
-import { categories, courses as seed, lessonCount, type Course, type PublishState } from "@/lib/data";
+import { courseLanguages, courseTypes, courses as seed, departments, getDepartment, lessonCount, type Course, type CourseLanguage, type CourseType, type DeptId, type PublishState } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
 export default function AdminCourses() {
@@ -15,9 +15,10 @@ export default function AdminCourses() {
   const [f, setF] = useState<"all" | PublishState>("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [d, setD] = useState({ title: "", category: "Classification", level: "Foundation", instructor: "" });
+  const [dept, setDept] = useState<DeptId | "all">("all");
+  const [d, setD] = useState({ title: "", department: "customs" as DeptId, category: departments[0].categories[0], type: "Video course" as CourseType, language: "Bilingual" as CourseLanguage, level: "Foundation", instructor: "" });
 
-  const rows = list.filter((c) => (f === "all" || c.status === f) && c.title.toLowerCase().includes(q.toLowerCase()));
+  const rows = list.filter((c) => (f === "all" || c.status === f) && (dept === "all" || c.department === dept) && c.title.toLowerCase().includes(q.toLowerCase()));
   const count = (s: PublishState) => list.filter((c) => c.status === s).length;
 
   const create = (e: React.FormEvent) => {
@@ -29,7 +30,10 @@ export default function AdminCourses() {
       code: d.title.slice(0, 2).toUpperCase(),
       title: d.title,
       summary: "",
+      department: d.department,
       category: d.category,
+      type: d.type,
+      language: d.language,
       level: d.level as Course["level"],
       hours: 0,
       rating: 0,
@@ -46,7 +50,7 @@ export default function AdminCourses() {
     setList([c, ...list]);
     setOpen(false);
     toast(`Draft "${d.title}" created`);
-    router.push(`/admin/courses/new?${new URLSearchParams({ title: d.title, category: d.category, level: d.level, instructor: d.instructor })}`);
+    router.push(`/admin/courses/new?${new URLSearchParams({ title: d.title, department: d.department, category: d.category, type: d.type, language: d.language, level: d.level, instructor: d.instructor })}`);
   };
 
   return (
@@ -59,6 +63,15 @@ export default function AdminCourses() {
             <Plus size={15} /> New course
           </button>
         }
+      />
+      <Tabs
+        className="mb-3"
+        value={dept}
+        onChange={setDept}
+        tabs={[
+          { id: "all" as const, label: `All departments (${list.length})` },
+          ...departments.map((x) => ({ id: x.id, label: `${x.name} (${list.filter((c) => c.department === x.id).length})` })),
+        ]}
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs
@@ -82,6 +95,8 @@ export default function AdminCourses() {
           <thead>
             <tr>
               <th>Course</th>
+              <th>Department</th>
+              <th>Type</th>
               <th>Instructor</th>
               <th>Lessons</th>
               <th>Learners</th>
@@ -99,11 +114,13 @@ export default function AdminCourses() {
                     <div>
                       <p className="font-medium">{c.title}</p>
                       <p className="text-xs text-faint">
-                        {c.category}, {c.level}
+                        {c.category}, {c.level}, {c.language}
                       </p>
                     </div>
                   </div>
                 </td>
+                <td className="whitespace-nowrap text-muted">{getDepartment(c.department)?.name}</td>
+                <td className="whitespace-nowrap text-muted">{c.type}</td>
                 <td>
                   <span className="flex items-center gap-2 whitespace-nowrap text-muted">
                     <Avatar name={c.instructor} size={22} /> {c.instructor}
@@ -117,7 +134,7 @@ export default function AdminCourses() {
                 <td className="tnum whitespace-nowrap text-muted">{new Date(c.updated).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
                 <td className="text-right">
                   <Link
-                    href={seed.some((s) => s.slug === c.slug) ? `/admin/courses/${c.slug}` : `/admin/courses/new?${new URLSearchParams({ title: c.title, category: c.category, level: c.level })}`}
+                    href={seed.some((s) => s.slug === c.slug) ? `/admin/courses/${c.slug}` : `/admin/courses/new?${new URLSearchParams({ title: c.title, department: c.department, category: c.category, type: c.type, language: c.language, level: c.level })}`}
                     className="btn btn-glass btn-sm"
                   >
                     Edit
@@ -139,12 +156,52 @@ export default function AdminCourses() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
+              <label className="label" htmlFor="cd">
+                Department
+              </label>
+              <select
+                id="cd"
+                className="field"
+                value={d.department}
+                onChange={(e) => {
+                  const id = e.target.value as DeptId;
+                  setD({ ...d, department: id, category: getDepartment(id)!.categories[0] });
+                }}
+              >
+                {departments.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="label" htmlFor="cc">
                 Category
               </label>
               <select id="cc" className="field" value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
-                {categories.slice(1).map((c) => (
+                {getDepartment(d.department)!.categories.map((c) => (
                   <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="cy">
+                Type
+              </label>
+              <select id="cy" className="field" value={d.type} onChange={(e) => setD({ ...d, type: e.target.value as CourseType })}>
+                {courseTypes.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="cg">
+                Language
+              </label>
+              <select id="cg" className="field" value={d.language} onChange={(e) => setD({ ...d, language: e.target.value as CourseLanguage })}>
+                {courseLanguages.map((x) => (
+                  <option key={x}>{x}</option>
                 ))}
               </select>
             </div>

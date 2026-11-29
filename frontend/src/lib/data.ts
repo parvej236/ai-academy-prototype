@@ -19,12 +19,19 @@ export interface CourseModule {
   title: string;
   lessons: Lesson[];
 }
+export type DeptId = "customs" | "vat" | "tax" | "judgement";
+export type CourseType = "Video course" | "Live cohort" | "Case clinic" | "Short course" | "Exam prep" | "Certificate programme";
+export type CourseLanguage = "Bangla" | "English" | "Bilingual";
+
 export interface Course {
   slug: string;
   code: string;
   title: string;
   summary: string;
+  department: DeptId;
   category: string;
+  type: CourseType;
+  language: CourseLanguage;
   level: "Foundation" | "Intermediate" | "Advanced";
   hours: number;
   rating: number;
@@ -47,14 +54,17 @@ const L = (id: string, title: string, kind: Lesson["kind"], minutes: number, pre
   preview,
 });
 
-export const courses: Course[] = [
+const baseCourses: Course[] = [
   {
     slug: "hs-classification",
     code: "HS",
     title: "HS classification in practice",
     summary:
       "Classify goods the way an assessing officer will check them: the six General Interpretative Rules, section and chapter notes, and Bangladesh's 8-digit operative tariff.",
+    department: "customs",
     category: "Classification",
+    type: "Video course",
+    language: "Bilingual",
     level: "Intermediate",
     hours: 14,
     rating: 4.8,
@@ -106,7 +116,10 @@ export const courses: Course[] = [
     title: "Customs valuation under the WTO agreement",
     summary:
       "Transaction value and the five fallback methods, worked through real invoice disputes, related-party sales and the Customs Valuation Rules 2000.",
+    department: "customs",
     category: "Valuation",
+    type: "Video course",
+    language: "English",
     level: "Advanced",
     hours: 11,
     rating: 4.7,
@@ -149,7 +162,10 @@ export const courses: Course[] = [
     title: "ASYCUDA World: lodging a Bill of Entry",
     summary:
       "Field by field through the Bill of Entry, from manifest matching to assessment notice, with the errors that trigger amendment fees.",
+    department: "customs",
     category: "Procedures",
+    type: "Video course",
+    language: "Bangla",
     level: "Foundation",
     hours: 8,
     rating: 4.9,
@@ -191,7 +207,10 @@ export const courses: Course[] = [
     title: "VAT and supplementary duty for importers",
     summary:
       "How import VAT, AT, AIT and supplementary duty stack on assessable value, and how to recover what you are entitled to under the VAT and SD Act 2012.",
-    category: "Tax",
+    department: "vat",
+    category: "Input tax and rebate",
+    type: "Video course",
+    language: "Bilingual",
     level: "Intermediate",
     hours: 9,
     rating: 4.6,
@@ -232,7 +251,10 @@ export const courses: Course[] = [
     title: "Rules of origin and preferential tariffs",
     summary:
       "SAFTA, APTA and GSP origin criteria, certificate checks and what happens when a preference claim is challenged.",
+    department: "customs",
     category: "Origin",
+    type: "Short course",
+    language: "English",
     level: "Advanced",
     hours: 7,
     rating: 4.5,
@@ -265,7 +287,10 @@ export const courses: Course[] = [
     title: "Letters of credit and trade documents",
     summary:
       "UCP 600 for the people who actually handle the papers: LC terms, discrepancies, and how bank documents line up with customs documents.",
+    department: "customs",
     category: "Trade finance",
+    type: "Short course",
+    language: "Bilingual",
     level: "Foundation",
     hours: 6,
     rating: 4.7,
@@ -294,7 +319,10 @@ export const courses: Course[] = [
     title: "C&F agent licensing exam preparation",
     summary:
       "Structured revision for the Customs Agent Licensing examination: Customs Act 1969, procedures, tariff and viva practice with past-style questions.",
+    department: "customs",
     category: "Exam prep",
+    type: "Exam prep",
+    language: "Bangla",
     level: "Intermediate",
     hours: 20,
     rating: 4.8,
@@ -328,7 +356,10 @@ export const courses: Course[] = [
     code: "BW",
     title: "Bonded warehouse and export incentives",
     summary: "Bond licensing, entitlement, UD and UP, and duty drawback for export-oriented factories.",
-    category: "Procedures",
+    department: "customs",
+    category: "Bonded and export",
+    type: "Video course",
+    language: "Bangla",
     level: "Advanced",
     hours: 10,
     rating: 4.4,
@@ -352,7 +383,324 @@ export const courses: Course[] = [
   },
 ];
 
-export const categories = ["All", "Classification", "Valuation", "Procedures", "Tax", "Origin", "Trade finance", "Exam prep"];
+
+/* ------------------------------------------------------------------
+   Departments
+------------------------------------------------------------------- */
+export interface Department {
+  id: DeptId;
+  name: string;
+  nameBn: string;
+  tagline: string;
+  description: string;
+  head: string;
+  headTitle: string;
+  hue: number;
+  learners: number;
+  categories: string[];
+  forWho: string[];
+}
+
+export const departments: Department[] = [
+  {
+    id: "customs",
+    name: "Customs",
+    nameBn: "কাস্টমস",
+    tagline: "Classification, valuation, clearance and enforcement at the border.",
+    description:
+      "Everything that happens between a ship's arrival and the release order: HS codes, customs value, the Bill of Entry in ASYCUDA World, rules of origin, bonded warehouses and what happens when a declaration is challenged.",
+    head: "Dr. Farhana Rahim",
+    headTitle: "Former Joint Commissioner, Customs House Chattogram",
+    hue: 190,
+    learners: 9420,
+    categories: ["Classification", "Valuation", "Procedures", "Origin", "Bonded and export", "Trade finance", "Enforcement and penalties", "Exam prep"],
+    forWho: ["C&F Agents", "Importers", "Exporters", "Freight forwarders"],
+  },
+  {
+    id: "vat",
+    name: "VAT",
+    nameBn: "ভ্যাট",
+    tagline: "VAT and supplementary duty, from registration to the audit room.",
+    description:
+      "The VAT and Supplementary Duty Act 2012 as businesses live it: registration, Mushak returns and records, input tax and rebate, VAT deduction at source, sector rules and how to answer a demand notice.",
+    head: "Nusrat Jahan, ACA",
+    headTitle: "Partner, indirect tax practice",
+    hue: 245,
+    learners: 6180,
+    categories: ["Registration and returns", "Input tax and rebate", "VAT deduction at source", "Supplementary duty", "Mushak forms and records", "Sector VAT", "VAT audit and disputes", "Practitioner certification"],
+    forWho: ["Tax practitioners", "Accountants", "Importers", "Manufacturers"],
+  },
+  {
+    id: "tax",
+    name: "Tax",
+    nameBn: "আয়কর",
+    tagline: "Income tax for people, companies and withholding agents.",
+    description:
+      "Income tax under the Income Tax Act 2023: returns for individuals and companies, TDS and AIT, transfer pricing for related-party trade, assessment and audit, and lawful planning for trading businesses.",
+    head: "Mahmuda Sultana, FCA",
+    headTitle: "Head of tax, mid-sized audit firm",
+    hue: 160,
+    learners: 4870,
+    categories: ["Income Tax Act 2023", "Income tax returns", "Withholding tax (TDS and AIT)", "Corporate tax", "Transfer pricing", "Assessment and audit", "Tax planning", "Exam prep"],
+    forWho: ["Tax practitioners", "Finance teams", "Business owners", "Accountants"],
+  },
+  {
+    id: "judgement",
+    name: "Judgement",
+    nameBn: "রায় ও আপিল",
+    tagline: "Appeals, tribunal practice and the rulings that settle disputes.",
+    description:
+      "What happens after a dispute: appeals to the Commissioner (Appeals) and the appellate tribunals, writ petitions in the High Court Division, alternative dispute resolution, and digests of how rulings on valuation and classification tend to go.",
+    head: "Barrister Sabrina Haque",
+    headTitle: "Advocate, Supreme Court of Bangladesh",
+    hue: 30,
+    learners: 2340,
+    categories: ["Appellate tribunal", "High Court and writs", "ADR and settlement", "Appeal drafting", "Evidence and hearings", "Case law digests"],
+    forWho: ["Lawyers", "Tax practitioners", "C&F Agents", "In-house counsel"],
+  },
+];
+export const getDepartment = (id: string) => departments.find((d) => d.id === id);
+export const courseTypes: CourseType[] = ["Video course", "Live cohort", "Case clinic", "Short course", "Exam prep", "Certificate programme"];
+export const courseLanguages: CourseLanguage[] = ["Bangla", "English", "Bilingual"];
+
+/* Compact builder for the department catalogue. Lesson kinds follow the
+   title: checkpoints and mocks are quizzes, labs and clinics are labs. */
+type Spec = Omit<Course, "modules" | "updated" | "status"> & { status?: PublishState; updated?: string; outline: [string, string[]][] };
+function course(spec: Spec): Course {
+  const { outline, ...rest } = spec;
+  let n = 0;
+  return {
+    status: "published",
+    updated: "2026-11-10",
+    ...rest,
+    modules: outline.map(([title, lessons], mi) => ({
+      title,
+      lessons: lessons.map((t, li) => {
+        n++;
+        const kind: Lesson["kind"] = /checkpoint|mock|quiz/i.test(t) ? "quiz" : /^lab|clinic|case:/i.test(t) ? "lab" : /reading|handout|template/i.test(t) ? "reading" : "video";
+        return L(`${spec.slug}-${mi + 1}-${li + 1}`, t, kind, 10 + ((n * 7) % 22), mi === 0 && li < 2);
+      }),
+    })),
+  };
+}
+
+const deptCourses: Course[] = [
+  /* ----- Customs ----- */
+  course({
+    slug: "export-procedures", code: "EX", title: "Export procedures and the shipping bill", department: "customs", category: "Procedures", type: "Video course", language: "Bangla",
+    summary: "From EXP form to shipping bill and export general manifest, with the checks that hold export cargo at the port.",
+    level: "Foundation", hours: 6, rating: 4.7, learners: 1980, instructor: "Shirin Akter", instructorTitle: "Licensed C&F Agent, Benapole and Dhaka ICD",
+    audience: ["Exporters", "C&F Agents"], outcomes: ["Prepare a shipping bill without amendments", "Match EXP, invoice and packing list", "Know what triggers export examination"], hue: 175,
+    outline: [["Before shipment", ["EXP form and bank endorsement", "Shipping bill in ASYCUDA World", "Checkpoint: export documents"]], ["At the port", ["Examination and sealing", "Export general manifest", "Lab: shipping bill with a short shipment"]]],
+  }),
+  course({
+    slug: "customs-enforcement", code: "EN", title: "Offences, seizure and penalties", department: "customs", category: "Enforcement and penalties", type: "Video course", language: "Bilingual",
+    summary: "What counts as a customs offence, how seizure and adjudication work, and how to protect a client's position from the first notice.",
+    level: "Advanced", hours: 8, rating: 4.6, learners: 1120, instructor: "Md. Tanvir Hasan, FCMA", instructorTitle: "Trade compliance advisor",
+    audience: ["C&F Agents", "Importers", "Lawyers"], outcomes: ["Tell a mis-declaration from smuggling", "Respond to a show-cause notice", "Estimate penalty exposure"], hue: 200,
+    outline: [["Offences", ["Mis-declaration, under-invoicing and smuggling", "Seizure and detention", "Reading: penalty table explained"]], ["Adjudication", ["Show-cause notice: what to write", "Adjudication hearing", "Case: undeclared goods in a mixed container"]]],
+  }),
+  course({
+    slug: "duty-drawback", code: "DD", title: "Duty drawback and export incentives", department: "customs", category: "Bonded and export", type: "Video course", language: "Bilingual",
+    summary: "Claiming back duty on inputs used in exported goods, cash incentives on export proceeds, and the records each claim needs.",
+    level: "Intermediate", hours: 5, rating: 4.6, learners: 830, instructor: "Mahbubul Alam", instructorTitle: "Bond commissionerate consultant",
+    audience: ["Exporters", "Factory compliance teams"], outcomes: ["Prepare a drawback claim", "Apply for export cash incentives", "Keep the records an audit asks for"], hue: 195,
+    outline: [["Drawback", ["Which duties can be claimed back", "Input-output coefficients", "Checkpoint: eligible inputs"]], ["Incentives", ["Cash incentives on export proceeds", "Case: a knitwear exporter's claim"]]],
+  }),
+  course({
+    slug: "aeo-green-channel", code: "AE", title: "Authorised economic operator and green channel", department: "customs", category: "Procedures", type: "Short course", language: "English",
+    summary: "How risk management selects consignments, what AEO status requires, and how compliant importers earn faster clearance.",
+    level: "Intermediate", hours: 4, rating: 4.5, learners: 640, instructor: "Arif Chowdhury", instructorTitle: "Trade policy researcher",
+    audience: ["Importers", "Compliance teams"], outcomes: ["Explain red, yellow and green channel selection", "Prepare an AEO self-assessment", "Keep records that survive a post-clearance audit"], hue: 185,
+    outline: [["Risk management", ["How channels are selected", "Post-clearance audit"]], ["AEO", ["Eligibility and benefits", "Template: AEO self-assessment"]]],
+  }),
+  course({
+    slug: "customs-certificate", code: "CC", title: "Customs compliance certificate", department: "customs", category: "Exam prep", type: "Certificate programme", language: "Bilingual",
+    summary: "A 12-week programme across classification, valuation, procedures and origin, ending in a proctored exam and a practical lab assessment.",
+    level: "Intermediate", hours: 36, rating: 4.9, learners: 860, instructor: "Panel of examiners", instructorTitle: "Former customs officials and senior agents",
+    audience: ["C&F Agents", "Compliance officers"], outcomes: ["Pass the four-module assessment", "Complete three graded lab cases", "Earn a verifiable certificate"], hue: 210,
+    outline: [["Core modules", ["Classification module", "Valuation module", "Procedures module", "Origin module"]], ["Assessment", ["Mock: full paper", "Lab: graded case set", "Final proctored exam"]]],
+  }),
+
+  /* ----- VAT ----- */
+  course({
+    slug: "vat-registration-returns", code: "VR", title: "VAT registration and the monthly return", department: "vat", category: "Registration and returns", type: "Video course", language: "Bangla",
+    summary: "Registration and turnover thresholds, the BIN, and filling in Mushak 9.1 line by line, including late and amended returns.",
+    level: "Foundation", hours: 7, rating: 4.8, learners: 2640, instructor: "Nusrat Jahan, ACA", instructorTitle: "Partner, indirect tax practice",
+    audience: ["Accountants", "Business owners"], outcomes: ["Register or enlist a business correctly", "Complete Mushak 9.1 without errors", "Handle a late or amended return"], hue: 240,
+    outline: [["Registration", ["Who must register, who enlists", "The BIN and changes to registration", "Checkpoint: thresholds"]], ["The monthly return", ["Mushak 9.1, part by part", "Late returns, interest and penalties", "Lab: return with a credit note"]]],
+  }),
+  course({
+    slug: "vds-withholding", code: "VD", title: "VAT deduction at source for withholding entities", department: "vat", category: "VAT deduction at source", type: "Live cohort", language: "Bilingual",
+    summary: "A four-week live cohort on VDS: who must deduct, at what rate, Mushak 6.6 certificates and depositing on time.",
+    level: "Intermediate", hours: 8, rating: 4.7, learners: 1310, instructor: "Sadia Afrin", instructorTitle: "Tax practitioner, Afrin & Co.",
+    audience: ["Finance teams", "Tax practitioners"], outcomes: ["Identify withholding entities and services", "Issue Mushak 6.6 correctly", "Reconcile VDS in the return"], hue: 250,
+    outline: [["Live sessions", ["Week 1: who deducts and when", "Week 2: rates by service", "Week 3: certificates and deposit", "Week 4: reconciliation clinic"]]],
+  }),
+  course({
+    slug: "mushak-forms-records", code: "MF", title: "Mushak forms and record keeping", department: "vat", category: "Mushak forms and records", type: "Short course", language: "Bangla",
+    summary: "The purchase and sales registers, tax invoices, credit and debit notes: which form, when, and how long to keep it.",
+    level: "Foundation", hours: 3, rating: 4.6, learners: 2210, instructor: "Imran Hossain, ITP", instructorTitle: "VAT consultant",
+    audience: ["Accountants", "Shop and factory staff"], outcomes: ["Keep Mushak 6.1 and 6.2 registers", "Issue a valid Mushak 6.3 invoice", "Use credit and debit notes correctly"], hue: 235,
+    outline: [["Registers and invoices", ["Purchase and sales registers", "The tax invoice", "Credit and debit notes", "Template: monthly record checklist"]]],
+  }),
+  course({
+    slug: "sd-goods-services", code: "SD", title: "Supplementary duty on goods and services", department: "vat", category: "Supplementary duty", type: "Video course", language: "English",
+    summary: "Where SD applies, how it stacks with VAT at import and at local supply, and the common errors that lead to demands.",
+    level: "Intermediate", hours: 5, rating: 4.5, learners: 980, instructor: "Nusrat Jahan, ACA", instructorTitle: "Partner, indirect tax practice",
+    audience: ["Manufacturers", "Importers"], outcomes: ["Find the SD rate for a product", "Calculate SD at import and local supply", "Avoid double counting with VAT"], hue: 255,
+    outline: [["SD basics", ["Goods and services under SD", "SD at import vs local supply"]], ["Calculations", ["Worked examples", "Checkpoint: SD and VAT together"]]],
+  }),
+  course({
+    slug: "vat-ecommerce", code: "VE", title: "VAT for e-commerce and digital services", department: "vat", category: "Sector VAT", type: "Short course", language: "English",
+    summary: "Online sellers, platforms and foreign digital services: who registers, who collects, and how marketplace sales are reported.",
+    level: "Intermediate", hours: 4, rating: 4.4, learners: 760, instructor: "Tahsin Ahmed", instructorTitle: "Digital tax advisor",
+    audience: ["Online sellers", "Tax practitioners"], outcomes: ["Apply VAT to marketplace sales", "Handle foreign digital services", "Report platform commission correctly"], hue: 230,
+    outline: [["Selling online", ["Marketplace and own-website sales", "Commission and delivery charges"]], ["Digital services", ["Foreign service providers", "Case: a subscription app"]]],
+  }),
+  course({
+    slug: "vat-construction", code: "VC", title: "VAT in construction and procurement contracts", department: "vat", category: "Sector VAT", type: "Video course", language: "Bangla", status: "review",
+    summary: "Contractors, sub-contractors and government procurement: VAT on bills, VDS on payments and input tax on materials.",
+    level: "Advanced", hours: 6, rating: 4.5, learners: 0, instructor: "Imran Hossain, ITP", instructorTitle: "VAT consultant",
+    audience: ["Contractors", "Procurement teams"], outcomes: ["Apply VAT to running bills", "Handle VDS on contract payments", "Claim input tax on materials"], hue: 245,
+    outline: [["Contracts", ["VAT on running bills", "Sub-contracting chains"]], ["Payments", ["VDS on contract payments", "Lab: a road project's monthly return"]]],
+  }),
+  course({
+    slug: "vat-audit-response", code: "VA", title: "Answering a VAT audit and demand notice", department: "vat", category: "VAT audit and disputes", type: "Case clinic", language: "Bilingual",
+    summary: "Small-group clinic on real-style audit files: reconciling records, writing the reply and deciding between ADR and appeal.",
+    level: "Advanced", hours: 6, rating: 4.8, learners: 540, instructor: "Nusrat Jahan, ACA", instructorTitle: "Partner, indirect tax practice",
+    audience: ["Tax practitioners", "Finance managers"], outcomes: ["Reconcile records to an audit finding", "Write a reply that addresses each point", "Choose ADR or appeal"], hue: 260,
+    outline: [["Clinic files", ["Case: input tax disallowed", "Case: turnover gap from bank statements", "Case: VDS not deposited"]], ["Responding", ["Writing the reply", "ADR or appeal: deciding"]]],
+  }),
+  course({
+    slug: "certified-vat-practitioner", code: "CV", title: "Certified VAT practitioner programme", department: "vat", category: "Practitioner certification", type: "Certificate programme", language: "Bilingual",
+    summary: "Ten weeks covering the whole Act with weekly assessments, two live clinics and a final exam with a verifiable certificate.",
+    level: "Intermediate", hours: 30, rating: 4.9, learners: 690, instructor: "Panel of practitioners", instructorTitle: "Senior VAT consultants",
+    audience: ["Accountants", "Aspiring VAT consultants"], outcomes: ["Cover the VAT and SD Act end to end", "Pass weekly assessments", "Earn a verifiable certificate"], hue: 240,
+    outline: [["Programme", ["Registration and returns", "Input tax and rebate", "VDS and SD", "Audit and disputes"]], ["Assessment", ["Mock: final paper", "Final exam"]]],
+  }),
+
+  /* ----- Tax ----- */
+  course({
+    slug: "income-tax-act-2023", code: "IT", title: "Income Tax Act 2023: what changed", department: "tax", category: "Income Tax Act 2023", type: "Video course", language: "Bangla",
+    summary: "The structure of the new Act, the main changes from the 1984 Ordinance, and what they mean for returns, withholding and assessment.",
+    level: "Foundation", hours: 5, rating: 4.7, learners: 2080, instructor: "Mahmuda Sultana, FCA", instructorTitle: "Head of tax, mid-sized audit firm",
+    audience: ["Tax practitioners", "Accountants"], outcomes: ["Find your way around the new Act", "Know the main changes from the Ordinance", "Update client checklists"], hue: 155,
+    outline: [["The new Act", ["Structure and key definitions", "Main changes from the Ordinance", "Checkpoint: where is it now?"]], ["In practice", ["Returns and assessment", "Withholding provisions"]]],
+  }),
+  course({
+    slug: "individual-returns", code: "IR", title: "Filing individual returns, including e-return", department: "tax", category: "Income tax returns", type: "Short course", language: "Bangla",
+    summary: "Income heads, investment rebate, wealth statement and filing online, with the mistakes that trigger a notice.",
+    level: "Foundation", hours: 3, rating: 4.8, learners: 3120, instructor: "Imran Hossain, ITP", instructorTitle: "Income tax practitioner",
+    audience: ["Salaried people", "Small business owners"], outcomes: ["Compute total income and rebate", "Prepare the wealth statement", "File an e-return"], hue: 150,
+    outline: [["The return", ["Income heads", "Investment rebate", "Wealth and expense statements", "Filing the e-return"]]],
+  }),
+  course({
+    slug: "tds-ait-traders", code: "TD", title: "TDS and AIT for importers and exporters", department: "tax", category: "Withholding tax (TDS and AIT)", type: "Video course", language: "Bilingual",
+    summary: "Advance income tax at import, source tax on exports and supplier payments, and turning deductions into credits in the return.",
+    level: "Intermediate", hours: 5, rating: 4.6, learners: 1450, instructor: "Mahmuda Sultana, FCA", instructorTitle: "Head of tax, mid-sized audit firm",
+    audience: ["Importers", "Exporters", "Finance teams"], outcomes: ["Know when AIT is final or adjustable", "Deduct TDS on supplier payments", "Claim credits in the return"], hue: 165,
+    outline: [["At the border", ["AIT at import", "Source tax on export proceeds"]], ["Payments and credits", ["TDS on suppliers and services", "Claiming credits", "Lab: a trading company's tax credits"]]],
+  }),
+  course({
+    slug: "corporate-tax", code: "CT", title: "Corporate tax computation and the return", department: "tax", category: "Corporate tax", type: "Video course", language: "English",
+    summary: "From accounting profit to taxable income: disallowances, depreciation, minimum tax and preparing the company return.",
+    level: "Advanced", hours: 9, rating: 4.7, learners: 920, instructor: "Mahmuda Sultana, FCA", instructorTitle: "Head of tax, mid-sized audit firm",
+    audience: ["Finance teams", "Tax practitioners"], outcomes: ["Reconcile accounting and taxable profit", "Apply depreciation rules", "Compute minimum tax"], hue: 170,
+    outline: [["Computation", ["Accounting to taxable profit", "Disallowances", "Tax depreciation"]], ["The return", ["Minimum tax", "Company return walkthrough", "Checkpoint: computation"]]],
+  }),
+  course({
+    slug: "transfer-pricing", code: "TP", title: "Transfer pricing for related-party trade", department: "tax", category: "Transfer pricing", type: "Live cohort", language: "English",
+    summary: "A live cohort on arm's-length pricing for import and export with group companies, documentation and the overlap with customs value.",
+    level: "Advanced", hours: 8, rating: 4.6, learners: 410, instructor: "Tahsin Ahmed", instructorTitle: "Transfer pricing advisor",
+    audience: ["Group finance teams", "Tax advisors"], outcomes: ["Choose a transfer pricing method", "Prepare documentation", "Align customs value and transfer price"], hue: 160,
+    outline: [["Live sessions", ["Week 1: arm's-length principle", "Week 2: methods", "Week 3: documentation", "Week 4: customs value overlap clinic"]]],
+  }),
+  course({
+    slug: "tax-assessment-audit", code: "TA", title: "Tax assessment, audit and responding", department: "tax", category: "Assessment and audit", type: "Case clinic", language: "Bilingual",
+    summary: "How returns are selected, what a notice asks for, and how to respond with evidence before an assessment is finalised.",
+    level: "Advanced", hours: 6, rating: 4.7, learners: 630, instructor: "Imran Hossain, ITP", instructorTitle: "Income tax practitioner",
+    audience: ["Tax practitioners", "Business owners"], outcomes: ["Read a notice correctly", "Build an evidence file", "Respond before the deadline"], hue: 150,
+    outline: [["Clinic files", ["Case: unexplained bank deposits", "Case: disallowed expenses", "Case: wealth statement mismatch"]], ["Responding", ["Building the evidence file", "Hearing and assessment order"]]],
+  }),
+  course({
+    slug: "tax-planning-trading", code: "PL", title: "Lawful tax planning for trading companies", department: "tax", category: "Tax planning", type: "Short course", language: "English",
+    summary: "Structuring purchases, credits and timing within the law, and the planning ideas that look attractive but invite audit.",
+    level: "Intermediate", hours: 3, rating: 4.4, learners: 580, instructor: "Mahmuda Sultana, FCA", instructorTitle: "Head of tax, mid-sized audit firm",
+    audience: ["Business owners", "Finance managers"], outcomes: ["Use credits and timing lawfully", "Spot planning that invites audit"], hue: 165,
+    outline: [["Planning", ["Credits and timing", "Structuring purchases", "What invites audit"]]],
+  }),
+  course({
+    slug: "itp-exam-prep", code: "IP", title: "Income tax practitioner exam preparation", department: "tax", category: "Exam prep", type: "Exam prep", language: "Bangla",
+    summary: "Revision for the NBR income tax practitioner exam: the Act, computation practice and three timed mock papers.",
+    level: "Intermediate", hours: 18, rating: 4.8, learners: 1240, instructor: "Panel of practitioners", instructorTitle: "Senior income tax practitioners",
+    audience: ["Aspiring tax practitioners"], outcomes: ["Cover the full syllabus", "Sit three timed mocks", "Practise computation under time"], hue: 155,
+    outline: [["Syllabus", ["The Act, section by section", "Computation practice"]], ["Mocks", ["Mock: paper 1", "Mock: paper 2", "Mock: paper 3"]]],
+  }),
+
+  /* ----- Judgement ----- */
+  course({
+    slug: "cevat-tribunal-practice", code: "AT", title: "Practice before the Customs, Excise and VAT Appellate Tribunal", department: "judgement", category: "Appellate tribunal", type: "Video course", language: "Bilingual",
+    summary: "Filing an appeal, the pre-deposit requirement, preparing the paper book and what the tribunal expects at a hearing.",
+    level: "Advanced", hours: 7, rating: 4.8, learners: 520, instructor: "Barrister Sabrina Haque", instructorTitle: "Advocate, Supreme Court of Bangladesh",
+    audience: ["Lawyers", "Tax practitioners", "C&F Agents"], outcomes: ["File an appeal within time", "Prepare a paper book", "Present grounds at a hearing"], hue: 30,
+    outline: [["Filing", ["Appealable orders and time limits", "Pre-deposit and stay", "Template: memorandum of appeal"]], ["Hearing", ["The paper book", "What the bench asks", "Case: valuation appeal walkthrough"]]],
+  }),
+  course({
+    slug: "writs-customs-vat", code: "WR", title: "Writ petitions in customs and VAT matters", department: "judgement", category: "High Court and writs", type: "Live cohort", language: "English",
+    summary: "When the High Court Division's writ jurisdiction is available in revenue matters, interim relief, and how petitions are drafted.",
+    level: "Advanced", hours: 6, rating: 4.6, learners: 280, instructor: "Advocate Rezaul Karim", instructorTitle: "Advocate, High Court Division",
+    audience: ["Lawyers", "In-house counsel"], outcomes: ["Judge when a writ is maintainable", "Seek interim relief", "Draft a petition's grounds"], hue: 25,
+    outline: [["Live sessions", ["Week 1: maintainability and alternative remedies", "Week 2: interim relief", "Week 3: drafting clinic"]]],
+  }),
+  course({
+    slug: "adr-revenue-disputes", code: "AD", title: "Alternative dispute resolution for VAT and customs", department: "judgement", category: "ADR and settlement", type: "Short course", language: "Bangla",
+    summary: "When ADR is available, how a facilitated settlement session runs, and how to decide between settling and appealing.",
+    level: "Intermediate", hours: 3, rating: 4.5, learners: 610, instructor: "Sadia Afrin", instructorTitle: "Tax practitioner and ADR facilitator",
+    audience: ["Tax practitioners", "Business owners"], outcomes: ["Apply for ADR", "Prepare for a settlement session", "Weigh settlement against appeal"], hue: 35,
+    outline: [["ADR", ["Eligibility and application", "The settlement session", "Settle or appeal?"]]],
+  }),
+  course({
+    slug: "appeal-drafting", code: "DR", title: "Drafting an appeal memo that gets read", department: "judgement", category: "Appeal drafting", type: "Case clinic", language: "English",
+    summary: "A writing clinic: framing grounds, ordering facts, citing the law precisely and cutting what the bench will skip.",
+    level: "Intermediate", hours: 5, rating: 4.9, learners: 340, instructor: "Barrister Sabrina Haque", instructorTitle: "Advocate, Supreme Court of Bangladesh",
+    audience: ["Lawyers", "Tax practitioners"], outcomes: ["Frame grounds of appeal", "Order facts for the reader", "Cite law precisely"], hue: 30,
+    outline: [["Clinic", ["Framing the grounds", "Facts in the order the bench needs", "Case: rewrite a weak memo", "Template: appeal checklist"]]],
+  }),
+  course({
+    slug: "hearings-evidence", code: "HE", title: "Preparing evidence and arguing at a hearing", department: "judgement", category: "Evidence and hearings", type: "Live cohort", language: "Bilingual", status: "review",
+    summary: "Building documentary evidence, preparing witnesses and keeping oral argument short at adjudication and tribunal hearings.",
+    level: "Intermediate", hours: 6, rating: 4.6, learners: 0, instructor: "Advocate Rezaul Karim", instructorTitle: "Advocate, High Court Division",
+    audience: ["Lawyers", "Tax practitioners"], outcomes: ["Assemble documentary evidence", "Prepare a witness", "Keep argument focused"], hue: 20,
+    outline: [["Live sessions", ["Documentary evidence", "Witnesses", "Mock hearing clinic"]]],
+  }),
+  course({
+    slug: "valuation-rulings-digest", code: "VG", title: "Valuation rulings digest", department: "judgement", category: "Case law digests", type: "Video course", language: "English",
+    summary: "Patterns from appellate decisions on rejected transaction values, database prices and related-party sales, organised by issue.",
+    level: "Advanced", hours: 5, rating: 4.7, learners: 470, instructor: "Md. Tanvir Hasan, FCMA", instructorTitle: "Trade compliance advisor",
+    audience: ["Lawyers", "C&F Agents", "Importers"], outcomes: ["Know which arguments tend to succeed", "Cite rulings by issue", "Build a stronger valuation file"], hue: 40,
+    outline: [["By issue", ["Rejection of transaction value", "Use of database prices", "Related-party sales"]], ["Applying it", ["Building the file", "Checkpoint: issue spotting"]]],
+  }),
+  course({
+    slug: "classification-rulings-digest", code: "CG", title: "Classification disputes digest", department: "judgement", category: "Case law digests", type: "Video course", language: "Bangla",
+    summary: "How classification disputes are argued and decided: GIR reasoning, chapter notes and the role of advance rulings.",
+    level: "Intermediate", hours: 4, rating: 4.6, learners: 390, instructor: "Dr. Farhana Rahim", instructorTitle: "Former Joint Commissioner of Customs",
+    audience: ["Lawyers", "C&F Agents"], outcomes: ["Follow the reasoning in classification rulings", "Use advance rulings", "Frame a classification appeal"], hue: 30,
+    outline: [["Patterns", ["GIR reasoning in disputes", "Chapter notes decide it", "Advance rulings"]], ["Applying it", ["Case: parts or complete machine?"]]],
+  }),
+  course({
+    slug: "income-tax-appeals", code: "TX", title: "Income tax appeals: Commissioner (Appeals) to tribunal", department: "judgement", category: "Appellate tribunal", type: "Video course", language: "Bangla",
+    summary: "The appeal path for income tax assessments, time limits, the Taxes Appellate Tribunal and references to the High Court Division.",
+    level: "Advanced", hours: 6, rating: 4.7, learners: 360, instructor: "Mahmuda Sultana, FCA", instructorTitle: "Head of tax, mid-sized audit firm",
+    audience: ["Tax practitioners", "Lawyers"], outcomes: ["Follow the appeal path", "Meet every time limit", "Prepare for the tribunal"], hue: 25,
+    outline: [["The path", ["Commissioner (Appeals)", "Taxes Appellate Tribunal", "Reference to the High Court Division"]], ["Practice", ["Time limits and payment", "Case: disallowed expenses on appeal"]]],
+  }),
+];
+
+export const courses: Course[] = [...baseCourses, ...deptCourses];
+export const courseDept = (c: Course) => departments.find((d) => d.id === c.department)!;
+
+export const categories = ["All", ...Array.from(new Set(departments.flatMap((d) => d.categories)))];
 
 export const getCourse = (slug: string) => courses.find((c) => c.slug === slug);
 export const lessonCount = (c: Course) => c.modules.reduce((n, m) => n + m.lessons.length, 0);

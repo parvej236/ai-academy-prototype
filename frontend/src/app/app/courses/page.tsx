@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Bar, Cover, Empty, PageHeader, Tabs } from "@/components/ui";
-import { courses, lessonCount } from "@/lib/data";
+import { courses, departments, lessonCount, type DeptId } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
 export default function MyCourses() {
   const { enrolled, completed, enroll, toast, hasAccess } = useStore();
   const [tab, setTab] = useState<"mine" | "all">("mine");
+  const [dept, setDept] = useState<DeptId | "all">("all");
   const pct = (slug: string) => Math.round(((completed[slug]?.length ?? 0) / lessonCount(courses.find((c) => c.slug === slug)!)) * 100);
   const mine = courses.filter((c) => enrolled.includes(c.slug));
-  const others = courses.filter((c) => !enrolled.includes(c.slug) && c.status === "published");
+  const othersAll = courses.filter((c) => !enrolled.includes(c.slug) && c.status === "published");
+  const others = othersAll.filter((c) => dept === "all" || c.department === dept);
 
   return (
     <>
@@ -22,7 +24,7 @@ export default function MyCourses() {
         onChange={setTab}
         tabs={[
           { id: "mine", label: `Enrolled (${mine.length})` },
-          { id: "all", label: `Available (${others.length})` },
+          { id: "all", label: `Available (${othersAll.length})` },
         ]}
       />
       {tab === "mine" &&
@@ -56,6 +58,14 @@ export default function MyCourses() {
             <Empty title="You're not enrolled in anything yet" body="Pick a course from the Available tab to start." action={<button className="btn btn-primary" onClick={() => setTab("all")}>See available courses</button>} />
           </div>
         ))}
+      {tab === "all" && (
+        <Tabs
+          className="mb-4"
+          value={dept}
+          onChange={setDept}
+          tabs={[{ id: "all" as const, label: "All departments" }, ...departments.map((d) => ({ id: d.id, label: `${d.name} (${othersAll.filter((c) => c.department === d.id).length})` }))]}
+        />
+      )}
       {tab === "all" && (
         <div className="glass divide-y divide-line overflow-hidden">
           {others.map((c) => (

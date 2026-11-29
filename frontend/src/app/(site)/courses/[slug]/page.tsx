@@ -5,7 +5,7 @@ import { notFound, useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronDown, FlaskConical, Lock, Star, Users } from "lucide-react";
 import { Avatar, Badge, Cover, cx, kindIcon } from "@/components/ui";
-import { getCourse, labCases, lessonCount } from "@/lib/data";
+import { courseDept, getCourse, labCases, lessonCount } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
 export default function CourseDetail() {
@@ -31,8 +31,12 @@ export default function CourseDetail() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <nav className="text-sm text-faint" aria-label="Breadcrumb">
-        <Link href="/courses" className="hover:text-text">
-          Courses
+        <Link href="/departments" className="hover:text-text">
+          Departments
+        </Link>{" "}
+        /{" "}
+        <Link href={`/departments/${c.department}`} className="hover:text-text">
+          {courseDept(c).name}
         </Link>{" "}
         / <span className="text-muted">{c.category}</span>
       </nav>
@@ -40,7 +44,10 @@ export default function CourseDetail() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           <div className="flex flex-wrap gap-2">
-            <Badge tone="indigo">{c.category}</Badge>
+            <Badge tone="indigo">{courseDept(c).name}</Badge>
+            <Badge>{c.category}</Badge>
+            <Badge>{c.type}</Badge>
+            <Badge>{c.language}</Badge>
             <Badge>{c.level}</Badge>
             {c.status === "review" && <Badge tone="amber">Coming soon</Badge>}
           </div>

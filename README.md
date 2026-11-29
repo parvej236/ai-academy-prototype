@@ -28,7 +28,8 @@ AI Academy is the training arm of Tradevics AI and is delivered as **Module 13**
 | **Community** | Discussion groups for importers, C&F agents, tax practitioners, freight forwarders and exporters |
 | **Mentor & tutor portal** | Assigned students, at-risk flags, text-based training reports, session scheduling |
 | **Admin portal** | Course CMS with publishing workflow, master schedule, documents, enrolments, live/video control, lab case builder, question bank, exam builder, grading queue, analytics, mentor assignment, moderation, certificates, roles and tenants, billing, security, notifications, API keys, AI agent settings |
-| **Public site** | Landing page with a playable lab case and a narrated product tour video (English and Bangla voice-over), course catalog, pricing and checkout, certificate verification |
+| **Departments** | Four departments (Customs, VAT, Tax, Judgement), each with its own head, illustrated page and 6–8 categories; 37 courses across six formats (video course, live cohort, case clinic, short course, exam prep, certificate programme) in Bangla, English or both |
+| **Public site** | Landing page with a playable lab case and a narrated product tour video (English and Bangla voice-over), departments, course search, pricing and checkout, certificate verification |
 
 The interface is available in **English and Bangla**, with a light, glass-style design. [docs/01-requirements-map.md](docs/01-requirements-map.md) maps every client requirement to its screens.
 
