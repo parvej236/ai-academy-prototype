@@ -44,7 +44,7 @@ export default function CourseDetail() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           <div className="flex flex-wrap gap-2">
-            <Badge tone="indigo">{courseDept(c).name}</Badge>
+            <Badge tone="accent">{courseDept(c).name}</Badge>
             <Badge>{c.category}</Badge>
             <Badge>{c.type}</Badge>
             <Badge>{c.language}</Badge>
@@ -106,7 +106,7 @@ export default function CourseDetail() {
                             <li key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                               <Icon size={16} className="shrink-0 text-faint" />
                               <span className="flex-1">{l.title}</span>
-                              {l.preview ? <Badge tone="indigo">Preview</Badge> : <Lock size={13} className="text-faint" />}
+                              {l.preview ? <Badge tone="accent">Preview</Badge> : <Lock size={13} className="text-faint" />}
                               <span className="tnum w-14 text-right text-xs text-faint">{l.minutes} min</span>
                             </li>
                           );

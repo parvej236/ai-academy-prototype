@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, FlaskConical, ListChecks, PlayCircle, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight, FileText, FlaskConical, ListChecks, PlayCircle, X } from "lucide-react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { CategoryGlyph, EmptyArt } from "@/components/illustrations";
@@ -63,7 +63,7 @@ const tones = {
   neutral: "bg-tint/6 text-muted border-tint/10",
   cyan: "bg-cyan/10 text-cyan border-cyan/25",
   orchid: "bg-orchid/10 text-orchid border-orchid/25",
-  indigo: "bg-indigo/15 text-indigo border-indigo/30",
+  accent: "bg-accent/15 text-accent-ink border-accent/30",
   mint: "bg-mint/10 text-mint border-mint/25",
   amber: "bg-amber/10 text-amber border-amber/25",
   rose: "bg-rose/10 text-rose border-rose/25",
@@ -81,7 +81,7 @@ export function Badge({ children, tone = "neutral", dot, className }: { children
 const stateTone: Record<PublishState, Tone> = {
   draft: "neutral",
   review: "amber",
-  scheduled: "indigo",
+  scheduled: "accent",
   published: "mint",
   archived: "rose",
 };
@@ -94,8 +94,8 @@ export function StateBadge({ state }: { state: PublishState }) {
 }
 
 /* ---------- Progress bar ---------- */
-export function Bar({ value, tone = "cyan", className }: { value: number; tone?: "cyan" | "orchid" | "mint" | "amber" | "rose" | "indigo"; className?: string }) {
-  const color = { cyan: "var(--cyan)", orchid: "var(--orchid)", mint: "var(--mint)", amber: "var(--amber)", rose: "var(--rose)", indigo: "var(--indigo)" }[tone];
+export function Bar({ value, tone = "cyan", className }: { value: number; tone?: "cyan" | "orchid" | "mint" | "amber" | "rose" | "accent"; className?: string }) {
+  const color = { cyan: "var(--cyan)", orchid: "var(--orchid)", mint: "var(--mint)", amber: "var(--amber)", rose: "var(--rose)", accent: "var(--accent)" }[tone];
   return (
     <div className={cx("h-1.5 w-full overflow-hidden rounded-full bg-tint/8", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full w-full origin-left rounded-full transition-transform duration-500 ease-[var(--ease-out)]" style={{ transform: `scaleX(${Math.max(0, Math.min(100, value)) / 100})`, background: color }} />
@@ -105,20 +105,68 @@ export function Bar({ value, tone = "cyan", className }: { value: number; tone?:
 
 export const scoreTone = (s: number): "mint" | "amber" | "rose" => (s >= 75 ? "mint" : s >= 55 ? "amber" : "rose");
 
-/* ---------- Stat ---------- */
-export function Stat({ label, value, delta, foot }: { label: string; value: ReactNode; delta?: { v: string; up: boolean }; foot?: ReactNode }) {
+/* ---------- Stat ----------
+   Label with an optional icon chip, the value, a change pill (green up,
+   red down), and an optional sparkline of recent values. */
+export function Stat({
+  label,
+  value,
+  delta,
+  foot,
+  icon: Icon,
+  spark,
+}: {
+  label: string;
+  value: ReactNode;
+  delta?: { v: string; up: boolean };
+  foot?: ReactNode;
+  icon?: ComponentType<{ size?: number; className?: string }>;
+  spark?: number[];
+}) {
   const { t } = useT();
   label = t(label);
   if (typeof foot === "string") foot = t(foot);
   return (
-    <div className="glass p-5">
-      <p className="text-[0.8rem] text-muted">{label}</p>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="tnum font-display text-[1.6rem] font-semibold text-text">{value}</span>
-        {delta && <span className={cx("tnum text-xs font-semibold", delta.up ? "text-mint" : "text-rose")}>{delta.v}</span>}
+    <div className="glass relative overflow-hidden p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[0.8rem] font-medium text-muted">{label}</p>
+        {Icon && (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent-ink">
+            <Icon size={16} />
+          </span>
+        )}
       </div>
-      {foot && <div className="mt-2 text-xs text-faint">{foot}</div>}
+      <div className="mt-2.5 flex items-end justify-between gap-3">
+        <div className="flex items-baseline gap-2">
+          <span className="tnum font-display text-[1.75rem] font-bold leading-none tracking-tight text-text">{value}</span>
+          {delta && (
+            <span className={cx("tnum inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.72rem] font-semibold", delta.up ? "bg-mint/10 text-mint" : "bg-rose/10 text-rose")}>
+              {delta.up ? <ArrowUpRight size={12} strokeWidth={2.5} /> : <ArrowDownRight size={12} strokeWidth={2.5} />}
+              {delta.v.replace(/^[+\-−]/, "")}
+            </span>
+          )}
+        </div>
+        {spark && spark.length > 1 && <Spark data={spark} />}
+      </div>
+      {foot && <div className="mt-2.5 text-xs text-faint">{foot}</div>}
     </div>
+  );
+}
+
+function Spark({ data }: { data: number[] }) {
+  const w = 72;
+  const h = 26;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 2 - ((v - min) / (max - min || 1)) * (h - 4)]);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="shrink-0" aria-hidden>
+      <path d={`${d} L${w},${h} L0,${h} Z`} fill="var(--accent)" opacity=".1" />
+      <path d={d} fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={lx} cy={ly} r="2.6" fill="var(--accent)" />
+    </svg>
   );
 }
 
@@ -156,7 +204,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fade-in absolute inset-0 bg-[#1b2266]/20 backdrop-blur-sm" onClick={onClose} />
+      <div className="fade-in absolute inset-0 bg-[#1c1917]/20 backdrop-blur-sm" onClick={onClose} />
       <div className={cx("glass-strong pop relative max-h-[88vh] w-full overflow-y-auto thin-scroll", wide ? "max-w-3xl" : "max-w-lg")}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-tint/80 px-6 py-4 backdrop-blur-xl">
           <h2 className="font-semibold">{title}</h2>
@@ -178,7 +226,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cx("relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150", on ? "border-indigo bg-indigo" : "border-line bg-tint/10")}
+      className={cx("relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150", on ? "border-accent bg-accent" : "border-line bg-tint/10")}
     >
       <span className={cx("absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full bg-white shadow transition-transform duration-200 ease-[var(--ease-out)]", on && "translate-x-5")} />
     </button>

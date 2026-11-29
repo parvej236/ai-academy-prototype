@@ -148,7 +148,7 @@ export default function Integrations() {
                       type="checkbox"
                       checked={d.scopes.includes(s)}
                       onChange={() => setD({ ...d, scopes: d.scopes.includes(s) ? d.scopes.filter((x) => x !== s) : [...d.scopes, s] })}
-                      className="accent-[var(--indigo)]"
+                      className="accent-[var(--accent)]"
                     />
                     {s}
                   </label>

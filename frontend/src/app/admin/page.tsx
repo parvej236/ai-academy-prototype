@@ -1,5 +1,7 @@
 "use client";
 
+import { CircleCheckBig, FlaskConical, UsersRound, Wallet } from "lucide-react";
+
 import Link from "next/link";
 import { BarChart, BarList } from "@/components/charts";
 import { Badge, PageHeader, Panel, PanelHead, Stat, StateBadge } from "@/components/ui";
@@ -24,10 +26,10 @@ export default function AdminHome() {
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active subscribers" value="14,820" delta={{ v: "+6.1%", up: true }} foot="vs October" />
-        <Stat label="Revenue this month" value="৳12.6M" delta={{ v: "+22%", up: true }} foot="bKash 48%, bank 31%, card 21%" />
-        <Stat label="Completion rate" value="63%" delta={{ v: "+3 pts", up: true }} foot="Courses started in the last 90 days" />
-        <Stat label="Lab attempts this week" value="9,412" delta={{ v: "−4%", up: false }} foot="Average score 66%" />
+        <Stat label="Active subscribers" value="14,820" delta={{ v: "+6.1%", up: true }} foot="vs October" icon={UsersRound} spark={[11.2, 11.9, 12.4, 12.8, 13.5, 13.9, 14.82]} />
+        <Stat label="Revenue this month" value="৳12.6M" delta={{ v: "+22%", up: true }} foot="bKash 48%, bank 31%, card 21%" icon={Wallet} spark={[7.1, 7.9, 8.6, 8.2, 10.3, 12.6]} />
+        <Stat label="Completion rate" value="63%" delta={{ v: "+3 pts", up: true }} foot="Courses started in the last 90 days" icon={CircleCheckBig} spark={[55, 57, 58, 60, 59, 61, 63]} />
+        <Stat label="Lab attempts this week" value="9,412" delta={{ v: "−4%", up: false }} foot="Average score 66%" icon={FlaskConical} spark={[8.1, 9.2, 9.9, 10.4, 9.8, 9.41]} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">

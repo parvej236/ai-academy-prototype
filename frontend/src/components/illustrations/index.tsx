@@ -5,18 +5,18 @@
    carry aria-hidden and sit beside text that says the same thing. */
 
 const C = {
-  navy: "#0f1433",
-  ink: "#2a3166",
-  indigo: "#4646e8",
-  indigoSoft: "#dcdcfc",
+  navy: "#141210",
+  ink: "#26211d",
+  accent: "#f26b1d",
+  accentSoft: "#fde3d0",
   cyan: "#0b93ab",
   cyanSoft: "#cdeff4",
-  orchid: "#b02fd1",
-  orchidSoft: "#f1d9f8",
+  orchid: "#9a3412",
+  orchidSoft: "#fbe3d3",
   amber: "#f2a93b",
   mint: "#0f9a68",
-  paper: "#f5f6fa",
-  line: "#dadded",
+  paper: "#f7f5f2",
+  line: "#e7e1d9",
   white: "#ffffff",
 };
 
@@ -31,12 +31,12 @@ export function LearnArt({ className }: P) {
   return (
     <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
       <rect x="0" y="0" width="320" height="200" rx="18" fill={C.paper} />
-      <Diamond x={276} y={40} s={26} fill={C.indigoSoft} />
+      <Diamond x={276} y={40} s={26} fill={C.accentSoft} />
       {/* laptop */}
       <rect x="62" y="44" width="150" height="96" rx="8" fill={C.navy} />
       <rect x="70" y="52" width="134" height="80" rx="4" fill={C.white} />
-      <rect x="70" y="52" width="134" height="80" rx="4" fill={C.indigoSoft} opacity=".55" />
-      <circle cx="137" cy="88" r="17" fill={C.indigo} />
+      <rect x="70" y="52" width="134" height="80" rx="4" fill={C.accentSoft} opacity=".55" />
+      <circle cx="137" cy="88" r="17" fill={C.accent} />
       <path d="M132 79 L146 88 L132 97 Z" fill={C.white} />
       <rect x="78" y="118" width="118" height="4" rx="2" fill={C.white} />
       <rect x="78" y="118" width="70" height="4" rx="2" fill={C.cyan} />
@@ -81,10 +81,10 @@ export function LabArt({ className }: P) {
       <circle cx="222" cy="112" r="22" fill={C.white} fillOpacity=".55" stroke={C.navy} strokeWidth="6" />
       <path d="M238 128 L258 148" stroke={C.navy} strokeWidth="8" strokeLinecap="round" />
       {/* officer bubble */}
-      <rect x="224" y="24" width="72" height="34" rx="12" fill={C.indigo} />
-      <path d="M240 58 L236 68 L250 58 Z" fill={C.indigo} />
+      <rect x="224" y="24" width="72" height="34" rx="12" fill={C.accent} />
+      <path d="M240 58 L236 68 L250 58 Z" fill={C.accent} />
       <rect x="236" y="35" width="40" height="4" rx="2" fill={C.white} />
-      <rect x="236" y="44" width="26" height="4" rx="2" fill={C.indigoSoft} />
+      <rect x="236" y="44" width="26" height="4" rx="2" fill={C.accentSoft} />
       <Diamond x={60} y={50} s={20} fill={C.orchidSoft} />
     </svg>
   );
@@ -99,10 +99,10 @@ export function ExamArt({ className }: P) {
       {/* clipboard */}
       <rect x="92" y="34" width="112" height="140" rx="10" fill={C.ink} />
       <rect x="100" y="44" width="96" height="124" rx="6" fill={C.white} />
-      <rect x="126" y="28" width="44" height="16" rx="5" fill={C.indigo} />
+      <rect x="126" y="28" width="44" height="16" rx="5" fill={C.accent} />
       {[64, 92, 120, 148].map((y, i) => (
         <g key={y}>
-          <rect x="110" y={y - 8} width="14" height="14" rx="4" fill={i === 2 ? C.white : C.indigo} stroke={C.indigo} strokeWidth="2" />
+          <rect x="110" y={y - 8} width="14" height="14" rx="4" fill={i === 2 ? C.white : C.accent} stroke={C.accent} strokeWidth="2" />
           {i !== 2 && <path d={`M113 ${y - 1} l3 3 l6 -7`} stroke={C.white} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
           <rect x="132" y={y - 5} width={i % 2 ? 42 : 54} height="5" rx="2.5" fill={C.navy} opacity=".85" />
           <rect x="132" y={y + 3} width="30" height="3" rx="1.5" fill={C.line} />
@@ -130,7 +130,7 @@ export function CertifyArt({ className }: P) {
     <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
       <rect x="0" y="0" width="320" height="200" rx="18" fill={C.paper} />
       <rect x="54" y="38" width="196" height="132" rx="10" fill={C.white} stroke={C.line} strokeWidth="2" />
-      <rect x="64" y="48" width="176" height="112" rx="6" stroke={C.indigoSoft} strokeWidth="2" />
+      <rect x="64" y="48" width="176" height="112" rx="6" stroke={C.accentSoft} strokeWidth="2" />
       <rect x="84" y="66" width="56" height="5" rx="2.5" fill={C.line} />
       <rect x="84" y="82" width="108" height="9" rx="4.5" fill={C.navy} />
       <rect x="84" y="98" width="84" height="5" rx="2.5" fill={C.line} />
@@ -139,10 +139,10 @@ export function CertifyArt({ className }: P) {
       <rect x="140" y="138" width="30" height="3" rx="1.5" fill={C.line} />
       {/* seal */}
       <path d="M212 132 L204 168 L216 160 L222 172 L226 136 Z" fill={C.orchid} />
-      <path d="M226 132 L238 166 L240 152 L252 156 L240 130 Z" fill={C.indigo} />
-      <Diamond x={224} y={118} s={38} fill={C.indigo} />
+      <path d="M226 132 L238 166 L240 152 L252 156 L240 130 Z" fill={C.accent} />
+      <Diamond x={224} y={118} s={38} fill={C.accent} />
       <Diamond x={224} y={118} s={24} fill={C.white} />
-      <path d="M216 118 l6 6 l10 -12" stroke={C.indigo} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M216 118 l6 6 l10 -12" stroke={C.accent} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
       <Diamond x={276} y={46} s={18} fill={C.cyanSoft} />
     </svg>
   );
@@ -197,28 +197,28 @@ export function PortScene({ className }: P) {
       <rect x="150" y="60" width="10" height="196" fill={C.amber} />
       <rect x="70" y="60" width="250" height="12" fill={C.amber} />
       <path d="M92 110 L160 72 M160 110 L92 72" stroke={C.amber} strokeWidth="4" />
-      <rect x="236" y="72" width="3" height="58" fill="#cfd3ea" />
+      <rect x="236" y="72" width="3" height="58" fill="#e2dbd2" />
       <rect x="212" y="130" width="52" height="24" rx="2" fill={C.orchid} />
       {/* ship */}
       <path d="M150 262 L430 262 L410 300 L172 300 Z" fill="#ffffff" />
-      <rect x="160" y="262" width="270" height="8" fill={C.indigo} />
+      <rect x="160" y="262" width="270" height="8" fill={C.accent} />
       {box(184, 214, C.cyan)}
-      {box(232, 214, C.indigo)}
+      {box(232, 214, C.accent)}
       {box(280, 214, "#ffffff")}
       {box(328, 214, C.cyan)}
       {box(208, 190, "#ffffff")}
       {box(256, 190, C.cyan)}
-      {box(304, 190, C.indigo)}
+      {box(304, 190, C.accent)}
       {box(232, 238, C.orchid)}
       {box(280, 238, C.cyan)}
-      {box(328, 238, C.indigo)}
+      {box(328, 238, C.accent)}
       {box(184, 238, "#ffffff")}
       <rect x="378" y="176" width="34" height="62" rx="3" fill="#ffffff" />
       {[186, 198, 210].map((y) => (
         <rect key={y} x="384" y={y} width="22" height="6" rx="2" fill={C.navy} opacity=".7" />
       ))}
       {/* quay stacks */}
-      {box(18, 232, C.indigo)}
+      {box(18, 232, C.accent)}
       {box(18, 208, C.cyan)}
       {box(66, 232, "#ffffff")}
       {/* water */}
@@ -233,11 +233,11 @@ export function PortScene({ className }: P) {
 export function EmptyArt({ className }: P) {
   return (
     <svg viewBox="0 0 120 90" className={className} aria-hidden fill="none">
-      <path d="M20 40 L60 22 L100 40 L60 58 Z" fill={C.indigoSoft} />
-      <path d="M20 40 L60 58 L60 82 L20 64 Z" fill="#c5c5f7" />
-      <path d="M100 40 L60 58 L60 82 L100 64 Z" fill="#b3b3f3" />
-      <path d="M20 40 L8 30 L48 12 L60 22 Z" fill="#e8e8fd" />
-      <path d="M100 40 L112 30 L72 12 L60 22 Z" fill="#e8e8fd" />
+      <path d="M20 40 L60 22 L100 40 L60 58 Z" fill={C.accentSoft} />
+      <path d="M20 40 L60 58 L60 82 L20 64 Z" fill="#f9c9a6" />
+      <path d="M100 40 L60 58 L60 82 L100 64 Z" fill="#f7b384" />
+      <path d="M20 40 L8 30 L48 12 L60 22 Z" fill="#fdeee2" />
+      <path d="M100 40 L112 30 L72 12 L60 22 Z" fill="#fdeee2" />
       <Diamond x={60} y={8} s={8} fill={C.cyan} />
     </svg>
   );
@@ -257,7 +257,7 @@ export function LostArt({ className }: P) {
         ?
       </text>
       <rect x="56" y="172" width="168" height="5" rx="2.5" fill={C.line} />
-      <Diamond x={268} y={60} s={30} fill={C.indigoSoft} />
+      <Diamond x={268} y={60} s={30} fill={C.accentSoft} />
       <Diamond x={284} y={104} s={14} fill={C.orchid} />
     </svg>
   );
@@ -375,7 +375,7 @@ export function CategoryGlyph({ category, className }: { category: string; class
    Department illustrations (320×200). Each department carries one
    tint of its own so the four read as a set at a glance.
 ------------------------------------------------------------------- */
-const tintBg = { customs: "#e3f5f8", vat: "#e7e9fd", tax: "#e2f4ec", judgement: "#fbefdf" } as const;
+const tintBg = { customs: "#e3f5f8", vat: "#fdeee2", tax: "#e2f4ec", judgement: "#fbefdf" } as const;
 
 /* Customs: a container passing an X-ray scanner, shield of clearance */
 export function CustomsArt({ className }: P) {
@@ -416,7 +416,7 @@ export function VatArt({ className }: P) {
       {/* invoice */}
       <path d="M84 30 H190 V176 L180 170 L170 176 L160 170 L150 176 L140 170 L130 176 L120 170 L110 176 L100 170 L90 176 L84 172 Z" fill={C.white} stroke={C.line} strokeWidth="2" />
       <rect x="98" y="44" width="54" height="7" rx="3.5" fill={C.navy} />
-      <text x="98" y="68" fontSize="9" fontWeight="700" fill={C.indigo} fontFamily="Inter, sans-serif">
+      <text x="98" y="68" fontSize="9" fontWeight="700" fill={C.accent} fontFamily="Inter, sans-serif">
         Mushak 6.3
       </text>
       {[80, 92, 104, 116].map((y, i) => (
@@ -427,21 +427,21 @@ export function VatArt({ className }: P) {
       ))}
       <rect x="98" y="134" width="80" height="1.5" fill={C.ink} opacity=".3" />
       <rect x="98" y="142" width="34" height="6" rx="3" fill={C.ink} />
-      <rect x="150" y="142" width="28" height="6" rx="3" fill={C.indigo} />
+      <rect x="150" y="142" width="28" height="6" rx="3" fill={C.accent} />
       {/* percent stamp */}
-      <circle cx="196" cy="62" r="26" fill={C.indigo} />
+      <circle cx="196" cy="62" r="26" fill={C.accent} />
       <circle cx="196" cy="62" r="20" stroke={C.white} strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="3 3" />
       <text x="196" y="70" textAnchor="middle" fontSize="22" fontWeight="700" fill={C.white} fontFamily="Inter, sans-serif">
         %
       </text>
       {/* calculator */}
       <rect x="214" y="96" width="70" height="88" rx="10" fill={C.navy} />
-      <rect x="222" y="104" width="54" height="20" rx="4" fill={C.indigoSoft} />
+      <rect x="222" y="104" width="54" height="20" rx="4" fill={C.accentSoft} />
       <text x="270" y="119" textAnchor="end" fontSize="11" fontWeight="700" fill={C.navy} fontFamily="Inter, sans-serif">
         15.00
       </text>
       {[0, 1, 2].map((r) =>
-        [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={222 + c * 19} y={132 + r * 16} width="14" height="11" rx="3" fill={r === 2 && c === 2 ? C.indigo : "#2f376d"} />),
+        [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={222 + c * 19} y={132 + r * 16} width="14" height="11" rx="3" fill={r === 2 && c === 2 ? C.accent : "#2b2622"} />),
       )}
     </svg>
   );
@@ -502,7 +502,7 @@ export function JudgementArt({ className }: P) {
       <path d="M62 98 H106 C104 110 96 116 84 116 C72 116 64 110 62 98 Z" fill={C.amber} />
       <path d="M156 98 H200 C198 110 190 116 178 116 C166 116 158 110 156 98 Z" fill={C.amber} />
       {/* law reports */}
-      <rect x="214" y="96" width="22" height="70" rx="3" fill={C.indigo} />
+      <rect x="214" y="96" width="22" height="70" rx="3" fill={C.accent} />
       <rect x="238" y="104" width="20" height="62" rx="3" fill={C.navy} />
       <rect x="260" y="90" width="24" height="76" rx="3" fill="#9a5b00" />
       {[110, 150].map((y) => (

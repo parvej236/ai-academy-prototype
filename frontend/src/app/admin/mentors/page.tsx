@@ -48,7 +48,7 @@ export default function AdminMentors() {
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs">
-                <Badge tone={m.kind === "Mentor" ? "indigo" : "orchid"}>{m.kind}</Badge>
+                <Badge tone={m.kind === "Mentor" ? "accent" : "orchid"}>{m.kind}</Badge>
                 <span className="tnum flex items-center gap-1 text-muted">
                   <Star size={12} className="fill-amber text-amber" /> {m.rating}
                 </span>

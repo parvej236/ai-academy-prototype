@@ -85,7 +85,7 @@ export default function LiveRoom() {
                 </div>
                 <div className="glass-inset mt-3 p-6">
                   <p className="font-display text-lg font-semibold">{s.title}</p>
-                  <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted marker:text-indigo">
+                  <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted marker:text-accent">
                     {s.points.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -121,7 +121,7 @@ export default function LiveRoom() {
                 <div className="space-y-3">
                   {l.transcript?.map((t, i) => (
                     <p key={i} className="flex gap-3">
-                      <span className="tnum shrink-0 text-indigo">{t.t}</span>
+                      <span className="tnum shrink-0 text-accent-ink">{t.t}</span>
                       <span>
                         <span className="font-semibold">{t.who}: </span>
                         <span className="text-muted">{t.text}</span>
@@ -134,7 +134,7 @@ export default function LiveRoom() {
                 <ol className="space-y-2">
                   {l.slides?.map((s, i) => (
                     <li key={i}>
-                      <button onClick={() => setSlide(i)} className={cx("w-full rounded-xl border px-4 py-3 text-left", i === slide ? "border-indigo/50 bg-indigo/10" : "border-line hover:bg-tint/5")}>
+                      <button onClick={() => setSlide(i)} className={cx("w-full rounded-xl border px-4 py-3 text-left", i === slide ? "border-accent/50 bg-accent/10" : "border-line hover:bg-tint/5")}>
                         <span className="tnum mr-2 text-faint">{i + 1}</span>
                         {s.title}
                       </button>
@@ -215,7 +215,7 @@ export default function LiveRoom() {
             <p className="flex items-center gap-2 text-sm font-semibold">
               <Sparkles size={15} className="text-orchid" /> Notes building as the class runs
             </p>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted marker:text-indigo">
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted marker:text-accent">
               {liveScript.slice(0, lines).filter((_, i) => i > 0 && i < 4).map((s) => (
                 <li key={s.text} className="pop">
                   {s.text.replace(/^(First|Second|Third), /, "")}
@@ -231,7 +231,7 @@ export default function LiveRoom() {
           <div className="thin-scroll flex-1 space-y-3 overflow-y-auto p-5 text-sm">
             {liveScript.slice(0, lines).map((s, i) => (
               <p key={i} className="pop">
-                <span className="font-semibold text-indigo">{s.who}: </span>
+                <span className="font-semibold text-accent-ink">{s.who}: </span>
                 <span className="text-muted">{s.text}</span>
               </p>
             ))}

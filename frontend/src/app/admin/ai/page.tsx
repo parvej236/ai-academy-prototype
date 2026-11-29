@@ -49,7 +49,7 @@ export default function AiAgents() {
         <ol className="flex min-w-[720px] items-center gap-2 text-sm">
           {["Learner answer", "Simulator Agent", "Examiner Agent", "Evaluation Engine", "Score + feedback", "Human review if confidence < 0.75"].map((s, i, arr) => (
             <li key={s} className="flex items-center gap-2">
-              <span className={cx("rounded-full border px-3 py-1.5 font-medium", i === 3 ? "border-indigo bg-indigo text-white" : i === arr.length - 1 ? "border-amber/40 bg-amber/10 text-amber" : "border-line bg-white")}>{s}</span>
+              <span className={cx("rounded-full border px-3 py-1.5 font-medium", i === 3 ? "border-accent bg-accent text-ink" : i === arr.length - 1 ? "border-amber/40 bg-amber/10 text-amber" : "border-line bg-white")}>{s}</span>
               {i < arr.length - 1 && <span className="h-px w-6 bg-tint/20" />}
             </li>
           ))}
@@ -60,7 +60,7 @@ export default function AiAgents() {
         {agents.map((a) => (
           <Panel key={a.id} className="p-5">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo/10 text-indigo">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent-ink">
                 <a.icon size={18} />
               </span>
               <div className="min-w-0 flex-1">

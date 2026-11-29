@@ -110,7 +110,7 @@ export default function AdminLab() {
                   <td>
                     <Badge tone={scoreTone(a.score)}>{a.score}</Badge>
                   </td>
-                  <td>{a.override !== null ? <Badge tone="indigo">{a.override} (overridden)</Badge> : <span className="text-faint">Same as AI</span>}</td>
+                  <td>{a.override !== null ? <Badge tone="accent">{a.override} (overridden)</Badge> : <span className="text-faint">Same as AI</span>}</td>
                   <td className="text-right">
                     <button
                       className="btn btn-glass btn-sm"

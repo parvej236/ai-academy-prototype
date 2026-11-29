@@ -24,7 +24,7 @@ export default function Departments() {
 
       <p className="mt-10 text-center text-sm text-muted">
         {t("Looking for something specific?")}{" "}
-        <Link href="/courses" className="font-semibold text-indigo hover:underline">
+        <Link href="/courses" className="font-semibold text-accent-ink hover:underline">
           {t("Search all courses")}
         </Link>
       </p>

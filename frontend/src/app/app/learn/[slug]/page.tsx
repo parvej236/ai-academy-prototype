@@ -82,7 +82,7 @@ export default function Player() {
             <div className="relative aspect-video on-dark bg-[#0a0f33]">
               {locked ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                  <Lock className="text-indigo" />
+                  <Lock className="text-accent-ink" />
                   <p className="mt-3 font-semibold">This lesson is part of the paid course</p>
                   <p className="mt-1 text-sm text-muted">Preview lessons are free. Subscribe to watch the rest.</p>
                   <Link href="/pricing" className="btn btn-primary mt-5">
@@ -168,7 +168,7 @@ export default function Player() {
                   <p className="flex items-center gap-2 text-xs text-faint">
                     <Sparkles size={13} className="text-orchid" /> Generated from the lesson transcript and reviewed by the instructor
                   </p>
-                  <ul className="list-disc space-y-2 pl-5 text-muted marker:text-indigo">
+                  <ul className="list-disc space-y-2 pl-5 text-muted marker:text-accent">
                     <li>Start with the legal text: heading terms and section or chapter notes decide most cases.</li>
                     <li>Bangladesh adds two national digits to the six-digit HS code; the operative tariff for FY27 is the reference.</li>
                     <li>Record the reasoning you used. An assessing officer will ask for it, and the Bill of Entry can&apos;t be amended for free once assessed.</li>
@@ -185,7 +185,7 @@ export default function Player() {
                     ["06:05", "Let's open the Bangladesh operative tariff and find heading 84.71 together."],
                   ].map(([ts, line]) => (
                     <p key={ts} className="flex gap-4">
-                      <button className="tnum shrink-0 text-indigo hover:underline" onClick={() => setT(+ts.split(":")[0] * 60 + +ts.split(":")[1])}>
+                      <button className="tnum shrink-0 text-accent-ink hover:underline" onClick={() => setT(+ts.split(":")[0] * 60 + +ts.split(":")[1])}>
                         {ts}
                       </button>
                       {line}
@@ -213,7 +213,7 @@ export default function Player() {
                   <div className="space-y-4">
                     {answers.map((a, i) => (
                       <div key={i} className="space-y-2">
-                        <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo/25 px-4 py-2.5">{a.q}</p>
+                        <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent/25 px-4 py-2.5">{a.q}</p>
                         <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-md border border-line bg-tint/5 px-4 py-2.5 text-muted">{a.a}</p>
                       </div>
                     ))}

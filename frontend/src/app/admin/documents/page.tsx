@@ -66,7 +66,7 @@ export default function Documents() {
                 <tr key={d.id}>
                   <td>
                     <span className="flex items-center gap-2.5 font-medium">
-                      <FileText size={16} className="shrink-0 text-indigo" /> {d.name}
+                      <FileText size={16} className="shrink-0 text-accent-ink" /> {d.name}
                     </span>
                   </td>
                   <td className="text-muted">{d.folder}</td>

@@ -62,7 +62,7 @@ export default function MentorSessions() {
             <ul className="divide-y divide-line">
               {sessions.map((x) => (
                 <li key={x.id} className="flex items-center gap-3 px-5 py-3.5">
-                  <Video size={16} className="text-indigo" />
+                  <Video size={16} className="text-accent-ink" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{x.topic}</p>
                     <p className="tnum text-xs text-faint">

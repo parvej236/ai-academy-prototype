@@ -96,7 +96,7 @@ export default function TakeExam() {
           <ChevronLeft size={15} /> Exams
         </Link>
         <div className="glass-strong edge-lit mx-auto mt-6 max-w-2xl p-8">
-          <Badge tone={isViva ? "orchid" : "indigo"}>{exam.kind}</Badge>
+          <Badge tone={isViva ? "orchid" : "accent"}>{exam.kind}</Badge>
           <h1 className="font-display mt-4 text-2xl font-semibold">{exam.title}</h1>
           <p className="mt-1 text-sm text-muted">{getCourse(exam.course)?.title}</p>
           <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
@@ -116,10 +116,10 @@ export default function TakeExam() {
               <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber" /> The exam window is locked to full screen and tab switches are logged.
             </li>
             <li className="flex gap-2">
-              <Timer size={16} className="mt-0.5 shrink-0 text-indigo" /> The timer keeps running if you leave. Answers submit automatically at zero.
+              <Timer size={16} className="mt-0.5 shrink-0 text-accent-ink" /> The timer keeps running if you leave. Answers submit automatically at zero.
             </li>
             <li className="flex gap-2">
-              <Bot size={16} className="mt-0.5 shrink-0 text-indigo" />
+              <Bot size={16} className="mt-0.5 shrink-0 text-accent-ink" />
               {exam.grading === "Auto" ? "Marked automatically." : "Marked by the Evaluation Engine. Low-confidence marks go to a human examiner."}
             </li>
           </ul>
@@ -304,10 +304,10 @@ export default function TakeExam() {
                   onClick={() => setAns({ ...ans, [q.id]: i })}
                   className={cx(
                     "flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left text-sm transition-colors",
-                    sel ? "border-indigo/60 bg-indigo/10" : "border-line bg-tint/[0.03] hover:bg-tint/[0.06]",
+                    sel ? "border-accent/60 bg-accent/10" : "border-line bg-tint/[0.03] hover:bg-tint/[0.06]",
                   )}
                 >
-                  <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", sel ? "border-indigo bg-indigo text-white" : "border-tint/20 text-muted")}>
+                  <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", sel ? "border-accent bg-accent text-ink" : "border-tint/20 text-muted")}>
                     {String.fromCharCode(65 + i)}
                   </span>
                   {o}
@@ -348,7 +348,7 @@ export default function TakeExam() {
                 aria-label={`Question ${i + 1}`}
                 className={cx(
                   "tnum relative h-9 rounded-lg border text-xs font-semibold",
-                  i === cur ? "border-indigo text-indigo" : ans[x.id] !== undefined ? "border-indigo/40 bg-indigo/20 text-text" : "border-line text-faint",
+                  i === cur ? "border-accent text-accent-ink" : ans[x.id] !== undefined ? "border-accent/40 bg-accent/20 text-text" : "border-line text-faint",
                 )}
               >
                 {i + 1}
@@ -391,7 +391,7 @@ function Bubble({ text, bot }: { text: string; bot?: boolean }) {
           <Bot size={15} />
         </span>
       )}
-      <p className={cx("max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed", bot ? "rounded-tl-md border border-line bg-tint/5" : "rounded-tr-md bg-indigo/25")}>{text}</p>
+      <p className={cx("max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed", bot ? "rounded-tl-md border border-line bg-tint/5" : "rounded-tr-md bg-accent/25")}>{text}</p>
     </div>
   );
 }

@@ -134,7 +134,7 @@ export default function LabSession() {
         {/* conversation */}
         <section className="glass flex min-h-[560px] flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-line px-5 py-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo/15 text-indigo">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent-ink">
               <Bot size={16} />
             </span>
             <div>
@@ -158,14 +158,14 @@ export default function LabSession() {
                   {m.from === "you" ? (
                     <Avatar name={user?.name ?? "You"} size={30} />
                   ) : (
-                    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-indigo/15 text-indigo">
+                    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-ink">
                       <Bot size={15} />
                     </span>
                   )}
                   <p
                     className={cx(
                       "max-w-[80%] rounded-2xl px-4 py-3 text-[0.9rem] leading-relaxed",
-                      m.from === "you" ? "rounded-tr-md bg-indigo/25" : "rounded-tl-md border border-line bg-tint/[0.05]",
+                      m.from === "you" ? "rounded-tr-md bg-accent/25" : "rounded-tl-md border border-line bg-tint/[0.05]",
                     )}
                   >
                     {m.text}
@@ -175,7 +175,7 @@ export default function LabSession() {
             )}
             {typing && (
               <div className="flex gap-3">
-                <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-indigo/15 text-indigo">
+                <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-accent/15 text-accent-ink">
                   <Bot size={15} />
                 </span>
                 <span className="flex items-center gap-1 rounded-2xl border border-line bg-tint/5 px-4">
@@ -195,7 +195,7 @@ export default function LabSession() {
                   <button
                     key={i}
                     onClick={() => answer(o.text, o.score, o.feedback)}
-                    className="w-full rounded-xl border border-line bg-tint/[0.03] px-4 py-2.5 text-left text-[0.84rem] leading-snug transition-colors hover:border-indigo/40 hover:bg-indigo/[0.06]"
+                    className="w-full rounded-xl border border-line bg-tint/[0.03] px-4 py-2.5 text-left text-[0.84rem] leading-snug transition-colors hover:border-accent/40 hover:bg-accent/[0.06]"
                   >
                     {o.text}
                   </button>

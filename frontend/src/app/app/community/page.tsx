@@ -117,7 +117,7 @@ export default function Community() {
                 <div key={t.id} className="flex gap-4 p-5 transition-colors hover:bg-tint/[0.02]">
                   <button
                     onClick={() => voteThread(t.id)}
-                    className="flex h-fit w-11 shrink-0 flex-col items-center rounded-xl border border-line py-1.5 text-muted transition-colors hover:border-indigo/40 hover:text-indigo"
+                    className="flex h-fit w-11 shrink-0 flex-col items-center rounded-xl border border-line py-1.5 text-muted transition-colors hover:border-accent/40 hover:text-accent-ink"
                     aria-label={`Upvote, ${t.votes} votes`}
                   >
                     <ArrowBigUp size={18} />
@@ -125,7 +125,7 @@ export default function Community() {
                   </button>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {t.pinned && <Pin size={13} className="text-indigo" />}
+                      {t.pinned && <Pin size={13} className="text-accent-ink" />}
                       <Link href={`/app/community/${t.id}`} className="font-semibold leading-snug hover:underline">
                         {t.title}
                       </Link>

@@ -5,7 +5,7 @@ import { Plus, Radio } from "lucide-react";
 import { SimConsole } from "@/components/landing/sim-console";
 import { TourVideo } from "@/components/landing/tour-video";
 import { ClearanceJourney } from "@/components/landing/clearance-journey";
-import { HeroScene } from "@/components/landing/hero-scene";
+import Image from "next/image";
 import { DeptCard } from "@/components/dept-card";
 import { CertifyArt, DeptArt, ExamArt, LabArt, LearnArt, LiveArt, PortScene } from "@/components/illustrations";
 import { Avatar, Badge } from "@/components/ui";
@@ -32,9 +32,9 @@ export default function Home() {
     <>
       {/* ---------- Hero: short copy, the scene carries the page ---------- */}
       <section className="px-4 pb-20 pt-10 sm:px-6 lg:pt-16">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.95fr_1.2fr] lg:gap-14">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
           <div>
-            <h1 className="rise font-display text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-[3.3rem] lg:text-[3.75rem]" style={{ animationDelay: "60ms" }}>
+            <h1 className="rise font-display text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-[3.1rem] lg:text-[3rem] xl:text-[3.35rem]" style={{ animationDelay: "60ms" }}>
               {t("Rehearse the assessment before the officer asks.")}
             </h1>
             <p className="rise mt-5 max-w-[30rem] text-[1.08rem] leading-relaxed text-muted" style={{ animationDelay: "140ms" }}>
@@ -69,8 +69,19 @@ export default function Home() {
                 : "14,800 practitioners trained. 78% pass the C&F licensing exam."}
             </p>
           </div>
-          <div className="rise" style={{ animationDelay: "160ms" }}>
-            <HeroScene />
+          <div className="rise lg:-mr-6 xl:-mr-12" style={{ animationDelay: "160ms" }}>
+            {/* served as-is: recompressing blurs the small text in the artwork */}
+            <Image
+              src="/hero_image_trasparent.webp"
+              alt={t("AI Academy: customs, VAT and income tax courses, an AI tutor answering a VAT question, and a container ship at port")}
+              width={2000}
+              height={1293}
+              priority
+              unoptimized
+              sizes="(min-width: 1280px) 720px, (min-width: 1024px) 56vw, 100vw"
+              className="h-auto w-full select-none"
+              draggable={false}
+            />
           </div>
         </div>
       </section>
@@ -110,7 +121,7 @@ export default function Home() {
             <ul className="mt-7 space-y-3 text-sm">
               {["Study with AI lecture notes", "Argue a real case with the Simulator Agent", "Get scored against the examiner's rubric", "Join expert live classes with automatic notes"].map((x) => (
                 <li key={x} className="flex items-center gap-3">
-                  <span className="h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-indigo" />
+                  <span className="h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-accent" />
                   {t(x)}
                 </li>
               ))}
@@ -164,7 +175,7 @@ export default function Home() {
                 ["Evaluation Engine", "Scores each answer against the examiner's rubric and flags low-confidence marks for a human."],
               ].map(([h, d]) => (
                 <li key={h} className="flex gap-4">
-                  <span className="mt-2 h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-indigo" />
+                  <span className="mt-2 h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-accent" />
                   <div>
                     <p className="font-semibold">{t(h)}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted">{t(d)}</p>
@@ -268,13 +279,13 @@ export default function Home() {
 
       {/* ---------- Closing panel ---------- */}
       <section className="px-4 pt-32 sm:px-6">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-[#0f1433] text-white">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-[#141210] text-white">
           <div className="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
             <div className="relative z-10 p-8 sm:p-12">
               <h2 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight sm:text-[2.3rem]">{t("Start with one department. Your subscription opens all four.")}</h2>
               <p className="mt-4 max-w-md text-white/65">{t("Pay with bKash, Nagad, card or bank transfer. Firms get one invoice for every seat.")}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="btn btn-lg bg-white text-[#0f1433] hover:bg-white/90">
+                <Link href="/signup" className="btn btn-lg bg-white text-[#141210] hover:bg-white/90">
                   {t("Create your account")}
                 </Link>
                 <Link href="/pricing" className="btn btn-lg border border-white/25 text-white hover:bg-white/10">
@@ -317,15 +328,15 @@ function AgentDiagram() {
         </div>
       </div>
       <svg viewBox="0 0 400 60" className="my-1 w-full" aria-hidden>
-        <path d="M100 0 C100 35, 200 25, 200 60" stroke="#4646e8" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
-        <path d="M300 0 C300 35, 200 25, 200 60" stroke="#4646e8" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
+        <path d="M100 0 C100 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
+        <path d="M300 0 C300 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
       </svg>
-      <div className="mx-auto max-w-[260px] rounded-2xl bg-indigo px-4 py-4 text-center text-white">
+      <div className="mx-auto max-w-[260px] rounded-2xl bg-accent px-4 py-4 text-center text-ink">
         <p className="text-sm font-semibold">{t("Evaluation Engine")}</p>
         <p className="mt-0.5 text-xs text-white/70">scores against the rubric</p>
       </div>
       <svg viewBox="0 0 400 40" className="my-1 w-full" aria-hidden>
-        <path d="M200 0 V40" stroke="#4646e8" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="4 4" />
+        <path d="M200 0 V40" stroke="#f26b1d" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="4 4" />
       </svg>
       <div className="grid grid-cols-2 gap-4">
         <div className={node}>

@@ -175,7 +175,7 @@ export default function QuestionBank() {
             <legend className="label">Options (select the correct one)</legend>
             {d.options.map((o, i) => (
               <div key={i} className="flex items-center gap-3">
-                <input type="radio" name="answer" checked={d.answer === i} onChange={() => setD({ ...d, answer: i })} className="accent-[var(--indigo)]" aria-label={`Option ${i + 1} is correct`} />
+                <input type="radio" name="answer" checked={d.answer === i} onChange={() => setD({ ...d, answer: i })} className="accent-[var(--accent)]" aria-label={`Option ${i + 1} is correct`} />
                 <input className="field" value={o} onChange={(e) => setD({ ...d, options: d.options.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={`Option ${String.fromCharCode(65 + i)}`} />
               </div>
             ))}

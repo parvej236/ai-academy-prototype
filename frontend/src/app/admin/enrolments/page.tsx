@@ -6,7 +6,7 @@ import { Avatar, Badge, Bar, Modal, PageHeader, Tabs } from "@/components/ui";
 import { courses, students } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
-const planTone = { none: "rose", monthly: "neutral", professional: "indigo", firm: "orchid" } as const;
+const planTone = { none: "rose", monthly: "neutral", professional: "accent", firm: "orchid" } as const;
 
 export default function Enrolments() {
   const { toast } = useStore();
@@ -57,7 +57,7 @@ export default function Enrolments() {
           <thead>
             <tr>
               <th className="w-10">
-                <input type="checkbox" checked={allSel} onChange={() => setSel(allSel ? [] : rows.map((r) => r.id))} aria-label="Select all" className="accent-[var(--indigo)]" />
+                <input type="checkbox" checked={allSel} onChange={() => setSel(allSel ? [] : rows.map((r) => r.id))} aria-label="Select all" className="accent-[var(--accent)]" />
               </th>
               <th>Learner</th>
               <th>Company</th>
@@ -76,7 +76,7 @@ export default function Enrolments() {
                     checked={sel.includes(s.id)}
                     onChange={() => setSel(sel.includes(s.id) ? sel.filter((x) => x !== s.id) : [...sel, s.id])}
                     aria-label={`Select ${s.name}`}
-                    className="accent-[var(--indigo)]"
+                    className="accent-[var(--accent)]"
                   />
                 </td>
                 <td>

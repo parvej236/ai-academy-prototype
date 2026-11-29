@@ -87,8 +87,8 @@ const stations: Station[] = [
 const stack = [
   { k: "CD", v: 750000, c: "#0b93ab" },
   { k: "RD", v: 90000, c: "#5fb8c8" },
-  { k: "SD", v: 1728000, c: "#4646e8" },
-  { k: "VAT", v: 835200, c: "#8b8bf0" },
+  { k: "SD", v: 1728000, c: "#f26b1d" },
+  { k: "VAT", v: 835200, c: "#f7a46e" },
   { k: "AIT", v: 150000, c: "#0b7a52" },
   { k: "AT", v: 278400, c: "#5aae8c" },
 ];
@@ -130,7 +130,7 @@ export function ClearanceJourney() {
                   <span
                     className={cx(
                       "relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors duration-200",
-                      on ? "border-indigo bg-indigo text-white shadow-[0_8px_20px_-8px_rgba(70,70,232,0.7)]" : done ? "border-indigo/30 bg-white text-indigo" : "border-line bg-white text-faint group-hover:text-muted",
+                      on ? "border-accent bg-accent text-ink shadow-[0_8px_20px_-8px_rgba(242, 107, 29,0.7)]" : done ? "border-accent/30 bg-white text-accent-ink" : "border-line bg-white text-faint group-hover:text-muted",
                     )}
                   >
                     <st.icon size={19} strokeWidth={1.8} />
@@ -167,7 +167,7 @@ export function ClearanceJourney() {
                 const dep = getDepartment(d)!;
                 return (
                   <Link key={d} href={`/departments/${d}`} className="hover:opacity-80">
-                    <Badge tone="indigo">{lang === "bn" ? dep.nameBn : dep.name}</Badge>
+                    <Badge tone="accent">{lang === "bn" ? dep.nameBn : dep.name}</Badge>
                   </Link>
                 );
               })}
@@ -178,7 +178,7 @@ export function ClearanceJourney() {
                 if (!c) return null;
                 return (
                   <li key={slug}>
-                    <Link href={`/courses/${slug}`} className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm transition-colors duration-150 hover:border-indigo/30">
+                    <Link href={`/courses/${slug}`} className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm transition-colors duration-150 hover:border-accent/30">
                       <span className="truncate font-medium">{c.title}</span>
                       <span className="shrink-0 text-xs text-faint">
                         {t(c.type)}, {n(c.hours)} {t("h")}
@@ -189,7 +189,7 @@ export function ClearanceJourney() {
               })}
             </ul>
             {s.lab && (
-              <Link href={`/app/lab/${s.lab.id}`} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-indigo hover:underline">
+              <Link href={`/app/lab/${s.lab.id}`} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-accent-ink hover:underline">
                 <FlaskConical size={15} /> {t("Practise it in the lab")}: {s.lab.title}
               </Link>
             )}

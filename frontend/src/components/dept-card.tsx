@@ -41,7 +41,7 @@ export function DeptCard({ d, showHead = false }: { d: Department; showHead?: bo
           ) : (
             <span />
           )}
-          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-indigo">
+          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-accent-ink">
             {t("Explore")}
             <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
           </span>

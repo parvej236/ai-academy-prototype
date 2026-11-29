@@ -75,7 +75,7 @@ export default function Access() {
                           role="checkbox"
                           aria-checked={on}
                           aria-label={`${r.name}: ${p}`}
-                          className={cx("mx-auto flex h-6 w-6 items-center justify-center rounded-md border transition-colors", on ? "border-indigo bg-indigo text-white" : "border-line-strong border-tint/20 hover:border-indigo/50")}
+                          className={cx("mx-auto flex h-6 w-6 items-center justify-center rounded-md border transition-colors", on ? "border-accent bg-accent text-ink" : "border-line-strong border-tint/20 hover:border-accent/50")}
                         >
                           {on && <Check size={13} />}
                         </button>

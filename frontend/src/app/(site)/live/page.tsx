@@ -83,13 +83,13 @@ export default function LivePublic() {
               <p className="mt-1 text-sm text-muted">{l.expert}</p>
               <div className="mt-5 flex flex-wrap gap-4 text-xs text-muted">
                 <span className="flex items-center gap-1.5">
-                  <ScrollText size={14} className="text-indigo" /> Transcript
+                  <ScrollText size={14} className="text-accent-ink" /> Transcript
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <FileText size={14} className="text-indigo" /> {l.notes?.length} note sections
+                  <FileText size={14} className="text-accent-ink" /> {l.notes?.length} note sections
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Presentation size={14} className="text-indigo" /> {l.slides?.length} slides
+                  <Presentation size={14} className="text-accent-ink" /> {l.slides?.length} slides
                 </span>
               </div>
             </Link>

@@ -61,7 +61,7 @@ export default function AdminLive() {
                       Live
                     </Badge>
                   )}
-                  {l.status === "scheduled" && <Badge tone="indigo">Scheduled</Badge>}
+                  {l.status === "scheduled" && <Badge tone="accent">Scheduled</Badge>}
                   {l.status === "recorded" && <Badge>Recorded</Badge>}
                   <span className="tnum text-xs text-faint">{fmtDateTime(l.start)}</span>
                 </div>
@@ -76,7 +76,7 @@ export default function AdminLive() {
                     const done = (l.pipeline ?? 0) > i;
                     const running = (l.pipeline ?? 0) === i;
                     return (
-                      <li key={s} className={cx("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.72rem] font-semibold", done ? "border-mint/30 bg-mint/10 text-mint" : running ? "border-indigo/30 bg-indigo/10 text-indigo" : "border-line text-faint")}>
+                      <li key={s} className={cx("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.72rem] font-semibold", done ? "border-mint/30 bg-mint/10 text-mint" : running ? "border-accent/30 bg-accent/10 text-accent-ink" : "border-line text-faint")}>
                         {done ? <Check size={12} /> : running ? <Loader2 size={12} className="animate-spin" /> : null}
                         {s}
                       </li>

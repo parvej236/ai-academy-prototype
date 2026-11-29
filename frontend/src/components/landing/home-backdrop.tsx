@@ -2,21 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/* Home page backdrop: a cross-section of the land a consignment crosses,
-   sky at the top, then hills and trees, soil, and the sea under the footer.
-   Each layer is a flat pale tone with an illustrated edge (no colour washes),
-   kept light enough that text set directly on it stays readable. Edges use
-   "xMidYMax slice" so shapes keep their proportions and crop at the sides
-   on narrow screens instead of stretching. */
+/* Home page backdrop: a painted cross-section of the land a consignment
+   crosses. Sky and sun at the top, the Chattogram hills with a tea garden
+   and a tree line, a meadow, a soil cross-section with roots, then the beach
+   and the sea under the footer.
 
-const sky = "#edf5fb";
-const nature = "#e7f1e3";
-const soil = "#f3eadf";
-const sea = "#e3f1f6";
-const deep = "#d6eaf1";
+   The art is painted stroke by stroke by tools/backdrop-painter and served
+   from /public/paint: a detailed edge image where each layer begins, and a
+   seamless tile that fills the rest of the layer behind the content. Tones
+   stay light so text set directly on the page stays readable. Edge images
+   never shrink below 1280px wide; on phones they crop at the sides. Images
+   load eagerly at low priority: lazy loading doesn't fire reliably inside
+   this clipped, absolutely positioned layer. */
 
 /* Layer edges sit in the gap above these sections, measured live. */
 const anchors = ["#journey", "#lab", "#experts"];
+
+const tile = (name: string): React.CSSProperties => ({
+  backgroundImage: `image-set(url(/paint/${name}-sm.webp) 1x, url(/paint/${name}.webp) 2x)`,
+  backgroundSize: "600px 600px",
+});
 
 export function HomeBackdrop() {
   const ref = useRef<HTMLDivElement>(null);
@@ -49,158 +54,69 @@ export function HomeBackdrop() {
 
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0 -z-10 flex flex-col overflow-hidden" aria-hidden>
-      {/* ---------- sky ---------- */}
-      <div className="relative" style={{ ...band(0), background: sky }}>
-        <svg className="absolute right-[-60px] top-[90px] h-[260px] w-[260px] sm:right-[4%]" viewBox="0 0 260 260">
-          <circle cx="130" cy="130" r="120" fill="#fbf1dc" />
-          <circle cx="130" cy="130" r="78" fill="#fae6c0" />
-        </svg>
-        <Cloud className="absolute left-[3%] top-[120px] w-[180px] opacity-90" />
-        <Cloud className="absolute left-[38%] top-[60px] hidden w-[140px] opacity-80 md:block" />
-        <Cloud className="absolute right-[18%] top-[620px] w-[200px] opacity-80" />
-        <Cloud className="absolute left-[10%] top-[900px] hidden w-[160px] opacity-70 lg:block" />
-        <Birds className="absolute left-[46%] top-[150px] w-[90px]" />
-        <Birds className="absolute right-[30%] top-[760px] hidden w-[70px] md:block" />
+      {/* sky: brushed washes, cumulus, the sun */}
+      <div className="relative bg-[#e9f2f9]" style={band(0)}>
+        <Paint name="sky" w={1800} h={1650} eager />
       </div>
 
-      {/* ---------- hills and nature ---------- */}
-      <div className="relative" style={{ ...band(1), background: nature }}>
-        <svg className="absolute bottom-full left-0 h-[220px] w-full" viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice">
-          {/* far range */}
-          <path d="M0 120 C120 70 220 60 330 96 C440 132 520 64 640 52 C760 40 860 104 980 98 C1100 92 1180 40 1300 46 C1370 50 1410 70 1440 82 V220 H0 Z" fill="#dce9ef" />
-          {/* near range */}
-          <path d="M0 170 C150 130 260 120 400 146 C540 172 640 118 780 112 C920 106 1020 160 1160 150 C1280 142 1360 118 1440 124 V220 H0 Z" fill="#d8e9dc" />
-          <path d="M0 196 C200 178 360 174 520 186 C680 198 860 176 1040 182 C1220 188 1340 180 1440 176 V220 H0 Z" fill={nature} />
-        </svg>
-        {/* treeline sitting on the near hills */}
-        <svg className="absolute left-0 top-[-34px] h-[90px] w-full" viewBox="0 0 1440 90" preserveAspectRatio="xMidYMax slice">
-          {trees.map(([x, s], i) => (
-            <Tree key={i} x={x} s={s} />
-          ))}
-        </svg>
-        <Birds className="absolute right-[8%] top-[18%] w-[60px] opacity-70" />
-        <svg className="absolute left-[4%] top-[45%] hidden h-[120px] w-[120px] lg:block" viewBox="0 0 120 120">
-          <Tree x={60} s={1.6} />
-        </svg>
-        <svg className="absolute right-[3%] top-[70%] hidden h-[120px] w-[160px] lg:block" viewBox="0 0 160 120">
-          <Tree x={50} s={1.3} />
-          <Tree x={110} s={1.6} />
-        </svg>
+      {/* hills, tea garden, tree line, then meadow */}
+      <div className="relative bg-[#e3eed8]" style={{ ...band(1), ...tile("meadow") }}>
+        <Paint name="hills" w={2560} h={820} above={80} />
+        <Edge name="trees-l" className="left-0 top-[34%] -translate-x-[12%]" />
+        <Edge name="trees-r" className="right-0 top-[58%] translate-x-[14%]" />
       </div>
 
-      {/* ---------- soil ---------- */}
-      <div className="relative" style={{ ...band(2), background: soil }}>
-        {/* grass edge */}
-        <svg className="absolute bottom-full left-0 h-[70px] w-full" viewBox="0 0 1440 70" preserveAspectRatio="xMidYMax slice">
-          <path d="M0 40 C240 22 480 30 720 36 C960 42 1200 26 1440 34 V70 H0 Z" fill="#dbe9d2" />
-          <path d="M0 58 C300 48 600 54 900 52 C1140 50 1320 56 1440 54 V70 H0 Z" fill={soil} />
-          {Array.from({ length: 48 }, (_, i) => {
-            const x = 12 + i * 30;
-            return <path key={i} d={`M${x} 46 l4 -14 l3 12 l4 -10 l2 12`} stroke="#c7ddbf" strokeWidth="2" fill="none" strokeLinecap="round" />;
-          })}
-        </svg>
-        {/* strata */}
-        <svg className="absolute inset-x-0 top-[18%] h-[60%] w-full" viewBox="0 0 1440 600" preserveAspectRatio="none">
-          {[60, 190, 330, 470].map((y, i) => (
-            <path key={y} d={`M0 ${y} C240 ${y - 18} 480 ${y + 16} 720 ${y} C960 ${y - 16} 1200 ${y + 18} 1440 ${y - 4}`} stroke="#eadfcf" strokeWidth={i % 2 ? 10 : 18} fill="none" />
-          ))}
-        </svg>
-        {/* roots and pebbles */}
-        <svg className="absolute left-[6%] top-0 h-[180px] w-[140px]" viewBox="0 0 140 180">
-          <path d="M70 0 C68 40 52 60 40 90 M70 0 C74 46 96 70 104 110 M70 30 C60 60 70 100 62 150" stroke="#e2d3bf" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </svg>
-        <svg className="absolute right-[10%] top-0 hidden h-[150px] w-[120px] md:block" viewBox="0 0 120 150">
-          <path d="M60 0 C58 34 40 56 30 84 M60 0 C64 40 84 60 92 96" stroke="#e2d3bf" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </svg>
-        {pebbles.map(([l, t, w], i) => (
-          <span key={i} className="absolute rounded-[50%] bg-[#e6d8c5]" style={{ left: `${l}%`, top: `${t}%`, width: w, height: w * 0.62 }} />
-        ))}
+      {/* soil: grass fringe, topsoil and roots, then strata */}
+      <div className="relative bg-[#efe3d1]" style={{ ...band(2), ...tile("soil") }}>
+        <Paint name="soil-edge" w={2560} h={560} above={42} />
       </div>
 
-      {/* ---------- shoreline and sea ---------- */}
-      <div className="relative" style={{ ...band(3), background: sea }}>
-        <svg className="absolute bottom-full left-0 h-[110px] w-full" viewBox="0 0 1440 110" preserveAspectRatio="xMidYMax slice">
-          {/* sand */}
-          <path d="M0 36 C260 20 520 30 760 40 C1000 50 1220 30 1440 38 V110 H0 Z" fill="#f0e4d1" />
-          {/* first wave over the sand */}
-          <path d="M0 74 C120 60 240 60 360 72 C480 84 600 84 720 72 C840 60 960 60 1080 72 C1200 84 1320 84 1440 72 V110 H0 Z" fill={sea} />
-          <path d="M0 74 C120 60 240 60 360 72 C480 84 600 84 720 72 C840 60 960 60 1080 72 C1200 84 1320 84 1440 72" stroke="#ffffff" strokeWidth="3" fill="none" />
-        </svg>
-        {/* swell lines */}
-        <svg className="absolute inset-x-0 top-[6%] h-[50%] w-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
-          {[40, 140, 250, 370].map((y, i) => (
-            <path key={y} d={`M${i % 2 ? 80 : 0} ${y} H1440`} stroke="#ffffff" strokeOpacity=".7" strokeWidth="2.5" strokeDasharray={i % 2 ? "40 26" : "64 34"} strokeLinecap="round" />
-          ))}
-        </svg>
-        {/* a ship on the horizon */}
-        <svg className="absolute right-[6%] top-[3%] w-[150px] sm:w-[190px]" viewBox="0 0 190 60">
-          <rect x="40" y="10" width="20" height="14" rx="2" fill="#c3dbe6" />
-          <rect x="62" y="14" width="22" height="10" rx="2" fill="#c3dbe6" />
-          <rect x="86" y="14" width="22" height="10" rx="2" fill="#c3dbe6" />
-          <rect x="112" y="4" width="16" height="20" rx="2" fill="#b7d3df" />
-          <path d="M20 24 H176 L164 42 H34 Z" fill="#b7d3df" />
-          <path d="M10 50 H180" stroke="#ffffff" strokeOpacity=".8" strokeWidth="2.5" strokeDasharray="18 10" strokeLinecap="round" />
-        </svg>
-        <Fish className="absolute left-[8%] top-[46%] hidden w-[46px] md:block" />
-        <Fish className="absolute right-[14%] top-[62%] w-[36px]" flip />
+      {/* beach and shallows, then open water */}
+      <div className="relative bg-[#d3e7ef]" style={{ ...band(3), ...tile("sea") }}>
+        <Paint name="sea-edge" w={2560} h={700} above={58} />
         {/* deeper water under the footer */}
-        <div className="absolute inset-x-0 bottom-0 h-[28%]" style={{ background: deep }}>
-          <svg className="absolute bottom-full left-0 h-[40px] w-full" viewBox="0 0 1440 40" preserveAspectRatio="xMidYMax slice">
-            <path d="M0 20 C180 6 360 6 540 18 C720 30 900 30 1080 18 C1260 6 1350 8 1440 14 V40 H0 Z" fill={deep} />
-          </svg>
-        </div>
+        <div className="absolute inset-x-0 bottom-0 h-[26%] bg-[#b9d5e3]/35" />
       </div>
     </div>
   );
 }
 
-/* tree positions along the hill line: [x, scale] */
-const trees: [number, number][] = [
-  [40, 0.9], [78, 1.2], [112, 0.8], [300, 1], [330, 1.3], [366, 0.9], [560, 0.8], [596, 1.1],
-  [820, 1], [856, 1.4], [892, 0.9], [1080, 0.8], [1110, 1.1], [1290, 1.2], [1326, 0.9], [1400, 1],
-];
-/* pebble positions in the soil: [left %, top %, width px] */
-const pebbles: [number, number, number][] = [
-  [14, 32, 26], [22, 58, 16], [41, 44, 20], [57, 72, 28], [68, 36, 14], [79, 54, 22], [88, 80, 18], [33, 84, 22], [6, 70, 18], [50, 20, 12],
-];
-
-function Tree({ x, s }: { x: number; s: number }) {
+/* A full-width painted layer (never narrower than 1280px), centred.
+   `above` lifts it so that share of its height sits over the layer before. */
+function Paint({ name, w, h, above = 0, eager }: { name: string; w: number; h: number; above?: number; eager?: boolean }) {
   return (
-    <g transform={`translate(${x} 90) scale(${s})`}>
-      <rect x="-2.5" y="-22" width="5" height="22" rx="2" fill="#b9cdb6" />
-      <circle cx="0" cy="-34" r="16" fill="#c6dec3" />
-      <circle cx="-9" cy="-26" r="11" fill="#bfd9bc" />
-      <circle cx="9" cy="-27" r="11" fill="#c9e0c5" />
-    </g>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/paint/${name}.webp`}
+      srcSet={`/paint/${name}-sm.webp ${w / 2}w, /paint/${name}.webp ${w}w`}
+      sizes="max(100vw, 1280px)"
+      width={w}
+      height={h}
+      alt=""
+      draggable={false}
+      fetchPriority={eager ? "high" : "low"}
+      decoding="async"
+      className="absolute left-1/2 top-0 h-auto max-w-none select-none"
+      style={{ width: "max(100%, 1280px)", transform: `translate(-50%, -${above}%)` }}
+    />
   );
 }
 
-function Cloud({ className }: { className?: string }) {
+/* Tree clusters standing at the page edges on wide screens. */
+function Edge({ name, className }: { name: string; className: string }) {
   return (
-    <svg viewBox="0 0 200 70" className={className}>
-      <path d="M30 60 C10 60 6 38 26 34 C26 16 52 10 64 24 C72 6 104 4 114 24 C130 12 156 18 156 36 C178 34 190 60 166 60 Z" fill="#ffffff" />
-    </svg>
-  );
-}
-
-function Birds({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 90 30" className={className}>
-      {[
-        [8, 18, 1],
-        [34, 8, 0.8],
-        [58, 16, 0.7],
-      ].map(([x, y, s], i) => (
-        <path key={i} d={`M${x} ${y} q${7 * s} ${-7 * s} ${14 * s} 0 q${7 * s} ${-7 * s} ${14 * s} 0`} stroke="#9fb4c9" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      ))}
-    </svg>
-  );
-}
-
-function Fish({ className, flip }: { className?: string; flip?: boolean }) {
-  return (
-    <svg viewBox="0 0 46 20" className={className} style={flip ? { transform: "scaleX(-1)" } : undefined}>
-      <path d="M4 10 C12 0 28 0 36 10 C28 20 12 20 4 10 Z M36 10 L44 3 V17 Z" fill="#c8e0ea" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/paint/${name}.webp`}
+      srcSet={`/paint/${name}-sm.webp 500w, /paint/${name}.webp 1000w`}
+      sizes="420px"
+      width={1000}
+      height={940}
+      alt=""
+      draggable={false}
+      fetchPriority="low"
+      decoding="async"
+      className={`absolute hidden h-auto w-[min(26vw,420px)] select-none lg:block ${className}`}
+    />
   );
 }

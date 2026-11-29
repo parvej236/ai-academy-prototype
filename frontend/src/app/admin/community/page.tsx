@@ -93,7 +93,7 @@ export default function AdminCommunity() {
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
                   <button
                     onClick={() => setThreads(threads.map((x) => (x.id === t.id ? { ...x, pinned: !x.pinned } : x)))}
-                    className={`btn btn-sm !px-2 ${t.pinned ? "btn-glass text-indigo" : "btn-ghost"}`}
+                    className={`btn btn-sm !px-2 ${t.pinned ? "btn-glass text-accent-ink" : "btn-ghost"}`}
                     aria-pressed={!!t.pinned}
                     aria-label="Pin thread"
                   >

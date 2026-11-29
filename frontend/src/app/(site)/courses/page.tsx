@@ -44,7 +44,7 @@ export default function CoursesPage() {
       <h1 className="font-display text-[2rem] font-semibold tracking-tight sm:text-[2.6rem]">{t("All courses")}</h1>
       <p className="mt-3 max-w-xl text-muted">
         {t("Every course across the four departments. Preview lessons are open to everyone.")}{" "}
-        <Link href="/departments" className="font-semibold text-indigo hover:underline">
+        <Link href="/departments" className="font-semibold text-accent-ink hover:underline">
           {t("Browse by department")}
         </Link>
       </p>

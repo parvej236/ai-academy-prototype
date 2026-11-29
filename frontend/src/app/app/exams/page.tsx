@@ -29,7 +29,7 @@ export default function Exams() {
                     <p className="font-semibold leading-snug">{e.title}</p>
                     <p className="mt-0.5 text-xs text-faint">{getCourse(e.course)?.title}</p>
                   </div>
-                  <Badge tone={e.kind === "Viva" ? "orchid" : e.kind === "Final exam" ? "indigo" : "neutral"}>{e.kind}</Badge>
+                  <Badge tone={e.kind === "Viva" ? "orchid" : e.kind === "Final exam" ? "accent" : "neutral"}>{e.kind}</Badge>
                 </div>
                 <p className="tnum mt-3 text-sm text-muted">
                   {e.questions} {e.kind === "Viva" ? "prompts" : "questions"}, {e.minutes} min, pass {e.passMark}%
@@ -73,7 +73,7 @@ export default function Exams() {
                       <p className="text-xs text-faint">{getCourse(e.course)?.title}</p>
                     </td>
                     <td>
-                      <Badge tone={e.kind === "Viva" ? "orchid" : e.kind === "Final exam" ? "indigo" : "neutral"}>{e.kind}</Badge>
+                      <Badge tone={e.kind === "Viva" ? "orchid" : e.kind === "Final exam" ? "accent" : "neutral"}>{e.kind}</Badge>
                     </td>
                     <td className="tnum whitespace-nowrap text-muted">
                       {e.questions} {e.kind === "Viva" ? "prompts" : "questions"}, {e.minutes} min, pass {e.passMark}%

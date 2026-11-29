@@ -6,6 +6,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { forumThreads, notificationsSeed, type ForumThread, type PlanId, type Role } from "./data";
+import { booksSeed, isDigital, orderTotal, ordersSeed, type Book, type BookOrder, type OrderStatus } from "./books";
 
 export interface User {
   name: string;
@@ -34,6 +35,10 @@ interface State {
   labResults: Record<string, { score: number; at: string }>;
   registeredLive: string[];
   notifications: typeof notificationsSeed;
+  books: Book[];
+  cart: { bookId: string; qty: number }[];
+  bookOrders: BookOrder[];
+  accounts: Record<string, User>;
 }
 
 const initial: State = {
@@ -51,6 +56,10 @@ const initial: State = {
   labResults: { "laptops-ctg": { score: 72, at: "2026-11-19" } },
   registeredLive: ["budget-2026"],
   notifications: notificationsSeed,
+  books: booksSeed,
+  cart: [],
+  bookOrders: ordersSeed,
+  accounts: {},
 };
 
 export const demoUsers: Record<Role, User> = {
@@ -65,6 +74,8 @@ interface Ctx extends State {
   login: (role: Role) => void;
   signup: (name: string, email: string, org: string) => void;
   logout: () => void;
+  loginAs: (u: User) => void;
+  socialLogin: (provider: "google" | "apple") => User;
   subscribe: (plan: PlanId) => void;
   enroll: (slug: string) => void;
   toggleLesson: (slug: string, lessonId: string) => void;
@@ -76,6 +87,12 @@ interface Ctx extends State {
   saveLab: (id: string, score: number) => void;
   toggleLive: (id: string) => void;
   markAllRead: () => void;
+  saveBook: (b: Book) => void;
+  deleteBook: (id: string) => void;
+  addToCart: (bookId: string, qty?: number) => void;
+  setCartQty: (bookId: string, qty: number) => void;
+  placeOrder: (o: Pick<BookOrder, "customer" | "phone" | "delivery" | "address" | "payment">) => string;
+  setOrderStatus: (id: string, status: OrderStatus) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   toasts: Toast[];
   hasAccess: boolean;
@@ -131,9 +148,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       hasAccess: !!state.user && state.user.plan !== "none",
       setLang: (lang) => set(() => ({ lang })),
       login: (role) => set(() => ({ user: demoUsers[role] })),
-      signup: (name, email, org) => set(() => ({ user: { name, email, org, role: "student", plan: "none" } })),
+      signup: (name, email, org) =>
+        set((s) => {
+          const u: User = { name, email, org, role: "student", plan: "none" };
+          return { user: u, accounts: { ...s.accounts, [email.toLowerCase()]: u } };
+        }),
       logout: () => set(() => ({ user: null })),
-      subscribe: (plan) => set((s) => ({ user: s.user ? { ...s.user, plan } : s.user })),
+      loginAs: (u) => set(() => ({ user: u })),
+      /* Demo stand-in for OAuth: the provider returns a profile; a returning
+         profile keeps its plan, a new one starts without a plan. */
+      socialLogin: (provider) => {
+        const profile: User =
+          provider === "google"
+            ? { name: "Rafiq Ahmed", email: "rafiq.ahmed@gmail.example", org: "Independent", role: "student", plan: "none" }
+            : { name: "Apple user", email: "k7x2p9@privaterelay.apple.example", org: "Independent", role: "student", plan: "none" };
+        const u = state.accounts[profile.email] ?? profile;
+        set((s) => ({ user: u, accounts: { ...s.accounts, [profile.email]: u } }));
+        return u;
+      },
+      subscribe: (plan) =>
+        set((s) => {
+          if (!s.user) return {};
+          const u = { ...s.user, plan };
+          return { user: u, accounts: { ...s.accounts, [u.email.toLowerCase()]: u } };
+        }),
       enroll: (slug) => set((s) => ({ enrolled: s.enrolled.includes(slug) ? s.enrolled : [...s.enrolled, slug] })),
       toggleLesson: (slug, lessonId) =>
         set((s) => {
@@ -184,6 +222,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           registeredLive: s.registeredLive.includes(id) ? s.registeredLive.filter((x) => x !== id) : [...s.registeredLive, id],
         })),
       markAllRead: () => set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
+      saveBook: (b) => set((s) => ({ books: s.books.some((x) => x.id === b.id) ? s.books.map((x) => (x.id === b.id ? b : x)) : [b, ...s.books] })),
+      deleteBook: (id) => set((s) => ({ books: s.books.filter((b) => b.id !== id), cart: s.cart.filter((c) => c.bookId !== id) })),
+      addToCart: (bookId, qty = 1) =>
+        set((s) => {
+          const cur = s.cart.find((c) => c.bookId === bookId);
+          return { cart: cur ? s.cart.map((c) => (c.bookId === bookId ? { ...c, qty: c.qty + qty } : c)) : [...s.cart, { bookId, qty }] };
+        }),
+      setCartQty: (bookId, qty) => set((s) => ({ cart: qty <= 0 ? s.cart.filter((c) => c.bookId !== bookId) : s.cart.map((c) => (c.bookId === bookId ? { ...c, qty } : c)) })),
+      placeOrder: (o) => {
+        const id = "BK-26-" + String(Date.now()).slice(-4);
+        set((s) => {
+          const items = s.cart.flatMap((c) => {
+            const b = s.books.find((x) => x.id === c.bookId);
+            return b ? [{ bookId: b.id, qty: c.qty, price: b.price }] : [];
+          });
+          const order: BookOrder = { ...o, id, items, total: orderTotal(items, o.delivery), status: o.payment === "Cash at the stall" ? "pending" : "paid", at: new Date().toISOString() };
+          const books = s.books.map((b) => {
+            const it = items.find((i) => i.bookId === b.id);
+            return it ? { ...b, stock: isDigital(b) ? b.stock : Math.max(0, b.stock - it.qty), sold: b.sold + it.qty } : b;
+          });
+          return { bookOrders: [order, ...s.bookOrders], books, cart: [] };
+        });
+        return id;
+      },
+      setOrderStatus: (id, status) => set((s) => ({ bookOrders: s.bookOrders.map((o) => (o.id === id ? { ...o, status } : o)) })),
     }),
     [state, ready, toasts, toast],
   );

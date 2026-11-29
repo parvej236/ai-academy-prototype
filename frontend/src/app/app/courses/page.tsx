@@ -37,7 +37,7 @@ export default function MyCourses() {
                   <Cover code={c.code} hue={c.hue} category={c.category} className="h-28" />
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-center justify-between">
-                      <Badge tone="indigo">{c.category}</Badge>
+                      <Badge tone="accent">{c.category}</Badge>
                       {p === 100 && <Badge tone="mint">Completed</Badge>}
                     </div>
                     <h2 className="mt-3 font-semibold leading-snug">{c.title}</h2>

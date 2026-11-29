@@ -32,7 +32,7 @@ export default function Thread() {
       </Link>
       <article className="glass mt-4 p-6">
         <div className="flex gap-4">
-          <button onClick={() => voteThread(t.id)} className="flex h-fit w-12 shrink-0 flex-col items-center rounded-xl border border-line py-2 text-muted hover:border-indigo/40 hover:text-indigo" aria-label="Upvote">
+          <button onClick={() => voteThread(t.id)} className="flex h-fit w-12 shrink-0 flex-col items-center rounded-xl border border-line py-2 text-muted hover:border-accent/40 hover:text-accent-ink" aria-label="Upvote">
             <ArrowBigUp size={20} />
             <span className="tnum text-sm font-semibold">{t.votes}</span>
           </button>
@@ -63,7 +63,7 @@ export default function Thread() {
             <div className="flex items-center gap-2.5 text-sm">
               <Avatar name={r.author} size={28} />
               <span className="font-semibold">{r.author}</span>
-              {r.role === "Moderator" ? <Badge tone="indigo">Moderator</Badge> : <span className="text-xs text-faint">{r.role}</span>}
+              {r.role === "Moderator" ? <Badge tone="accent">Moderator</Badge> : <span className="text-xs text-faint">{r.role}</span>}
               <span className="text-xs text-faint">{ago(r.at)}</span>
               {r.accepted && (
                 <span className="ml-auto flex items-center gap-1 text-xs font-semibold text-mint">

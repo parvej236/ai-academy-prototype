@@ -56,7 +56,7 @@ export function SimConsole() {
                   onClick={() => setPick(i)}
                   className={cx(
                     "w-full rounded-xl border px-3.5 py-2.5 text-left text-[0.8rem] leading-snug transition-colors",
-                    pick === null && "border-line bg-tint/[0.03] hover:border-indigo/40 hover:bg-indigo/[0.06]",
+                    pick === null && "border-line bg-tint/[0.03] hover:border-accent/40 hover:bg-accent/[0.06]",
                     pick !== null && isPick && best && "border-mint/50 bg-mint/10",
                     pick !== null && isPick && !best && "border-rose/40 bg-rose/10",
                     pick !== null && !isPick && best && "border-mint/30 bg-transparent",
@@ -81,7 +81,7 @@ export function SimConsole() {
                 {chosen.score === 100 && <Check size={14} className="mt-0.5 shrink-0 text-mint" />}
                 {chosen.feedback}
               </p>
-              <button onClick={() => setPick(null)} className="mt-2.5 inline-flex items-center gap-1.5 text-[0.75rem] text-indigo hover:underline">
+              <button onClick={() => setPick(null)} className="mt-2.5 inline-flex items-center gap-1.5 text-[0.75rem] text-accent-ink hover:underline">
                 <RotateCcw size={12} /> Try another answer
               </button>
             </div>

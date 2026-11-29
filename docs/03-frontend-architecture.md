@@ -10,8 +10,10 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, lucide
 ```
 frontend/src/
   app/
-    (site)/            public site: landing, courses, course page, live, pricing, verify
-    (auth)/            login, sign-up with email OTP step
+    (site)/            public site: landing, departments, courses, book stall, live, pricing, verify
+      books/           stall catalogue, [slug] book page, cart, order/[id] receipt, scan
+    (auth)/            login and sign-up: Google / Apple one-tap, or email + 6-digit code
+    api/assistant/     server route: asks Gemini, validates links (see 04-tech-stack.md)
     app/               learner workspace       → <PortalShell role="student">
     mentor/            mentor & tutor portal   → <PortalShell role="mentor">
     admin/             admin portal            → <PortalShell role="admin">
@@ -21,10 +23,15 @@ frontend/src/
     ui/                shared primitives
     charts/            SVG charts
     shell/             site header/footer, portal shell + Paywall
-    landing/           hero simulator console, product tour video player
+    landing/           simulator console, clearance journey, tour video, page backdrop
+    books.tsx          book cover, book card, QR renderer and download, stall illustration
+    plan-picker.tsx    plan cards + checkout, and the PlanGate shown to accounts without a plan
+    social-auth.tsx    Google and Apple sign-in buttons
+    assistant.tsx      "Ask AI Academy" panel: mascot, docked resizable right sidebar, Gemini + fallback matcher
     illustrations/     SVG illustrations and course category glyphs
   lib/
     data.ts            all dummy data and types (the future API contract)
+    books.ts           book stall data: books, orders, stall details
     store.tsx          client state + actions (stand-in for API calls)
     i18n.tsx           Bangla/English dictionary, useT(), LangToggle
     time.ts, next.ts   small helpers
@@ -39,10 +46,18 @@ frontend/src/
 - forum threads
 - exam and lab results
 - live-class reminders and notifications
+- the book stall: catalogue (editable from `/admin/books`), cart and orders
+- accounts created on this device, so a returning Google/Apple or email sign-in keeps its plan
 
 Admin screens keep their edits in local component state, seeded from `lib/data.ts`.
 
-`PortalShell` redirects to `/login` when there's no user, and enforces portal access: admin-only for `/admin`, mentor or admin for `/mentor`. `Paywall` hides paid features from users without a plan.
+`PortalShell` redirects to `/login` when there's no user, and enforces portal access: admin-only for `/admin`, mentor or admin for `/mentor`. A student account without a plan sees `PlanGate` (account → verify → choose a plan) on every workspace page except settings; `Paywall` also guards individual paid features.
+
+## Assistant
+`components/assistant.tsx` opens as a right-hand panel from the launcher on every public and portal page. Drag its left edge to resize; the width is remembered, and double-clicking the edge resets it. When at least 1180px stay free, the page makes room for it (`html.assistant-docked`); otherwise it floats over the page. Other code can open it with `window.dispatchEvent(new Event("open-assistant"))`.
+
+## Book stall
+Books are sold at their own price, separate from the subscription. Anyone can buy, with or without an account. Each book has a QR code that encodes `https://<site>/books/<id>?src=qr`, so a phone camera opens the book page directly. The same codes are printed from `/admin/books` → QR labels. Each order has its own QR (`/books/order/<id>`); stall staff signed in as admin can scan it at `/books/scan` and mark the order handed over. QR codes are generated with `qrcode`, and in-app scanning uses `jsqr` (works in every browser; camera needs HTTPS or localhost).
 
 ## Bangla / English
 `useT()` returns `t(english)`, which looks up a Bangla string keyed by the English text and falls back to English, plus `n()` for Bangla numerals.
@@ -57,6 +72,9 @@ Course content, questions and forum posts stay in their authored language. The C
 |---|---|
 | `lib/data.ts` exports | `GET` endpoints with the same shapes |
 | `store.login/signup` | Auth API: email or mobile + password, 6-digit email OTP, JWT/session cookie |
+| `store.socialLogin` | Google OAuth and Sign in with Apple; find or create the account by verified email |
+| `store.books`, `saveBook`, `deleteBook` | Book catalogue API with stock movements |
+| `store.placeOrder`, `setOrderStatus` | Orders API, payment (bKash / card) and SMS on status change; eBook download links |
 | `store.subscribe` + `/pricing` checkout | Payment gateway redirect (bKash, Nagad, SSLCommerz) and webhook |
 | Lab answers scored in `app/app/lab/[id]` | Simulator Agent + Evaluation Engine API (stream turns, return rubric scores) |
 | Exam question draw in `app/app/exams/[id]` | Examiner Agent endpoint that returns a fresh question set per attempt |

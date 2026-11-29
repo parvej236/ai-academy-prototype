@@ -7,13 +7,15 @@ import { useState } from "react";
 import { Logo, cx } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { LangToggle, useT } from "@/lib/i18n";
+import { CartLink } from "@/components/books";
 
 const links = [
   { href: "/departments", label: "Departments" },
+  { href: "/books", label: "Book stall" },
   { href: "/live", label: "Live classes" },
-  { href: "/#lab", label: "Practical lab" },
   { href: "/pricing", label: "Pricing" },
   { href: "/verify", label: "Verify certificate" },
+  { href: "/about", label: "About" },
 ];
 
 export function portalHome(role?: string) {
@@ -45,9 +47,10 @@ export function SiteHeader() {
           ))}
         </ul>
         <div className="flex items-center gap-1.5">
+          <CartLink />
           <LangToggle className="hidden sm:flex" />
           {ready && user ? (
-            <Link href={portalHome(user.role)} className="btn btn-primary btn-sm">
+            <Link href={portalHome(user.role)} className="btn btn-dark btn-sm">
               {t("Open my workspace")}
             </Link>
           ) : (
@@ -55,7 +58,7 @@ export function SiteHeader() {
               <Link href="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">
                 {t("Log in")}
               </Link>
-              <Link href="/signup" className="btn btn-primary btn-sm">
+              <Link href="/signup" className="btn btn-dark btn-sm">
                 {t("Start learning")}
               </Link>
             </>
@@ -90,11 +93,11 @@ export function SiteFooter() {
   const { t } = useT();
   const cols = [
     { h: "Departments", l: [["Customs", "/departments/customs"], ["VAT", "/departments/vat"], ["Tax", "/departments/tax"], ["Judgement", "/departments/judgement"]] },
-    { h: "Learn", l: [["All courses", "/courses"], ["Live classes", "/live"], ["Practical lab", "/#lab"], ["Pricing", "/pricing"]] },
-    { h: "Company", l: [["Tradevics AI", "/"], ["Verify a certificate", "/verify"], ["Terms", "/"], ["Privacy", "/"]] },
+    { h: "Learn", l: [["All courses", "/courses"], ["Book stall", "/books"], ["Live classes", "/live"], ["Practical lab", "/#lab"], ["Pricing", "/pricing"]] },
+    { h: "Company", l: [["About AI Academy", "/about"], ["Tradevics AI", "/"], ["Verify a certificate", "/verify"], ["Terms", "/"], ["Privacy", "/"]] },
   ];
   return (
-    <footer className="mt-28 border-t border-line bg-white/60 px-4 pb-10 pt-14 sm:px-6">
+    <footer className="on-dark mt-28 bg-[#141210] px-4 pb-10 pt-14 sm:px-6">
       <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />
@@ -108,7 +111,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2">
               {c.l.map(([label, h]) => (
                 <li key={label}>
-                  <Link href={h} className="text-sm text-muted hover:text-text">
+                  <Link href={h} className="text-sm text-muted transition-colors hover:text-accent">
                     {t(label)}
                   </Link>
                 </li>
@@ -117,7 +120,7 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <p className="mx-auto mt-12 max-w-7xl text-xs text-faint">© 2026 Tradevics AI. {t("AI Academy is Module 13 of the Tradevics AI platform.")}</p>
+      <p className="mx-auto mt-12 max-w-7xl border-t border-line pt-6 text-xs text-faint">© 2026 Tradevics AI. {t("AI Academy is Module 13 of the Tradevics AI platform.")}</p>
     </footer>
   );
 }

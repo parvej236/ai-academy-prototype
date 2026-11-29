@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Bengali } from "next/font/google";
+import { Inter, Noto_Serif_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import { StoreProvider } from "@/lib/store";
 import { Toaster } from "@/components/ui";
 import { SkipLink } from "@/components/shell/skip-link";
 import "./globals.css";
 
-// Inter for Latin, Noto Sans Bengali for Bangla: Noto is drawn to match Inter's
-// x-height and weight range, so mixed-script lines sit together cleanly.
+// English: Inter for reading text, Plus Jakarta Sans for headings.
+// Bangla: SutonnyOMJ when the visitor has it (see globals.css), otherwise
+// Noto Serif Bengali, the closest free Unicode face with real bold weights.
 const inter = Inter({ variable: "--font-body", subsets: ["latin"], display: "swap" });
-const bangla = Noto_Sans_Bengali({ variable: "--font-bangla", subsets: ["bengali"], weight: ["400", "500", "600", "700"], display: "swap" });
+const heading = Plus_Jakarta_Sans({ variable: "--font-heading", subsets: ["latin"], weight: ["500", "600", "700", "800"], display: "swap" });
+const bangla = Noto_Serif_Bengali({ variable: "--font-bangla", subsets: ["bengali"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "AI Academy — trade and customs training by Tradevics AI", template: "%s · AI Academy" },
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${bangla.variable}`}>
+    <html lang="en" className={`${inter.variable} ${heading.variable} ${bangla.variable}`}>
       <body className="min-h-dvh">
         <div className="ambient" aria-hidden />
         <StoreProvider>

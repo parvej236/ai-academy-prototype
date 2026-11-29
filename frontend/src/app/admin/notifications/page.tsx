@@ -44,7 +44,7 @@ export default function Notifications() {
                     <td className="text-muted">{r.audience}</td>
                     {channels.map((c) => (
                       <td key={c} className="text-center">
-                        <input type="checkbox" checked={r.channels.includes(c)} onChange={() => toggleCh(r.id, c)} className="accent-[var(--indigo)]" aria-label={`${r.event} by ${c}`} />
+                        <input type="checkbox" checked={r.channels.includes(c)} onChange={() => toggleCh(r.id, c)} className="accent-[var(--accent)]" aria-label={`${r.event} by ${c}`} />
                       </td>
                     ))}
                     <td>
@@ -93,7 +93,7 @@ export default function Notifications() {
                       type="button"
                       key={c}
                       onClick={() => setB({ ...b, channels: on ? b.channels.filter((x) => x !== c) : [...b.channels, c] })}
-                      className={cx("rounded-full border px-3.5 py-1.5 text-sm", on ? "border-indigo/40 bg-indigo/10 text-indigo" : "border-line text-muted")}
+                      className={cx("rounded-full border px-3.5 py-1.5 text-sm", on ? "border-accent/40 bg-accent/10 text-accent-ink" : "border-line text-muted")}
                       aria-pressed={on}
                     >
                       {c}

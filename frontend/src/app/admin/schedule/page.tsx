@@ -10,7 +10,7 @@ const days = ["Sun 23", "Mon 24", "Tue 25", "Wed 26", "Thu 27", "Fri 28", "Sat 2
 const hours = Array.from({ length: 14 }, (_, i) => 8 + i); // 8:00–21:00
 const typeStyle: Record<string, string> = {
   Live: "border-rose/30 bg-rose/10 text-rose",
-  Release: "border-indigo/30 bg-indigo/10 text-indigo",
+  Release: "border-accent/30 bg-accent/10 text-accent-ink",
   Exam: "border-amber/35 bg-amber/10 text-amber",
   Internal: "border-line bg-tint/5 text-muted",
 };
@@ -75,7 +75,7 @@ export default function Schedule() {
           const dayItems = items.filter((i) => i.day === di && filter.includes(i.type)).sort((a, b) => a.start - b.start);
           return (
             <section key={dname} className="glass p-4">
-              <h2 className={cx("text-sm font-semibold", di === 3 && "text-indigo")}>
+              <h2 className={cx("text-sm font-semibold", di === 3 && "text-accent-ink")}>
                 {dname}
                 {di === 3 && " (today)"}
               </h2>
@@ -107,7 +107,7 @@ export default function Schedule() {
         <div className="grid min-w-[880px]" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
           <div />
           {days.map((d, i) => (
-            <div key={d} className={cx("border-b border-l border-line px-3 py-3 text-xs font-semibold", i === 3 ? "text-indigo" : "text-muted")}>
+            <div key={d} className={cx("border-b border-l border-line px-3 py-3 text-xs font-semibold", i === 3 ? "text-accent-ink" : "text-muted")}>
               {d}
               {i === 3 && " (today)"}
             </div>

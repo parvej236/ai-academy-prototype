@@ -33,11 +33,15 @@ import {
   BellRing,
   ListChecks,
   Gavel,
+  BookMarked,
+  Globe,
 } from "lucide-react";
 import { Avatar, Logo, cx } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { LangToggle, useT } from "@/lib/i18n";
 import type { Role } from "@/lib/data";
+import { PlanGate } from "@/components/plan-picker";
+import { Assistant } from "@/components/assistant";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutGrid; exact?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
@@ -49,6 +53,7 @@ const nav: Record<Role, NavGroup[]> = {
         { href: "/app", label: "Dashboard", icon: LayoutGrid, exact: true },
         { href: "/app/courses", label: "My courses", icon: BookOpen },
         { href: "/departments", label: "Departments", icon: Building2 },
+        { href: "/books", label: "Book stall", icon: BookMarked },
         { href: "/app/lab", label: "Practical lab", icon: FlaskConical },
         { href: "/app/exams", label: "Exams", icon: ClipboardCheck },
         { href: "/app/live", label: "Live classes", icon: Radio },
@@ -90,6 +95,7 @@ const nav: Record<Role, NavGroup[]> = {
         { href: "/admin/documents", label: "Documents", icon: FileStack },
         { href: "/admin/enrolments", label: "Enrolments", icon: Users },
         { href: "/admin/live", label: "Live and video", icon: Radio },
+        { href: "/admin/books", label: "Book stall", icon: BookMarked },
       ],
     },
     {
@@ -157,7 +163,7 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   if (!ready || !user) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 rotate-45 animate-pulse rounded-lg border border-indigo/40 bg-indigo/10" />
+        <div className="h-8 w-8 rotate-45 animate-pulse rounded-lg border border-accent/40 bg-accent/10" />
       </div>
     );
   }
@@ -220,7 +226,8 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
                         active ? "bg-tint/[0.09] text-text shadow-sm" : "text-muted hover:bg-tint/[0.04] hover:text-text",
                       )}
                     >
-                      <i.icon size={17} strokeWidth={1.8} className={active ? "text-indigo" : "text-faint group-hover:text-muted"} />
+                      {active && <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" aria-hidden />}
+                      <i.icon size={17} strokeWidth={1.8} className={active ? "text-accent-ink" : "text-faint group-hover:text-muted"} />
                       {t(i.label)}
                     </Link>
                   </li>
@@ -231,7 +238,7 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
         ))}
       </nav>
       {role === "student" && user.plan === "none" && (
-        <div className="m-3 rounded-2xl border border-indigo/30 bg-indigo/10 p-4">
+        <div className="m-3 rounded-2xl border border-accent/30 bg-accent/10 p-4">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <Lock size={14} /> {t("No active plan")}
           </p>
@@ -250,7 +257,7 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
       <aside className="glass fixed inset-y-3 left-3 z-30 hidden w-[248px] !rounded-[24px] lg:block">{sidebar}</aside>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-[#1b2266]/20 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-0 bg-[#1c1917]/20 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
           <aside className="glass-strong drawer-in absolute inset-y-2 left-2 w-[272px]">{sidebar}</aside>
         </div>
       )}
@@ -267,6 +274,10 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
             <input className="field !h-9 !rounded-full !bg-tint/[0.04] pl-9 text-sm" placeholder={t("Search courses, cases, threads")} />
           </label>
           <div className="ml-auto flex items-center gap-1">
+            <Link href="/" className="btn btn-ghost btn-sm mr-1 !px-2.5 sm:!px-3" aria-label={t("Visit website")}>
+              <Globe size={16} />
+              <span className="hidden xl:inline">{t("Visit website")}</span>
+            </Link>
             <LangToggle className="mr-1" />
             {/* demo role switcher */}
             <div className="mr-1 hidden items-center rounded-full border border-line bg-tint/[0.04] p-0.5 md:flex" title="Demo: switch portal">
@@ -292,13 +303,13 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
                 <div className="glass-strong pop-menu absolute right-0 top-11 w-[min(88vw,360px)] p-2">
                   <div className="flex items-center justify-between px-3 py-2">
                     <span className="text-sm font-semibold">{t("Notifications")}</span>
-                    <button className="text-xs text-indigo hover:underline" onClick={markAllRead}>
+                    <button className="text-xs text-accent-ink hover:underline" onClick={markAllRead}>
                       {t("Mark all read")}
                     </button>
                   </div>
                   {notifications.map((n) => (
                     <Link key={n.id} href={n.href} className="flex gap-3 rounded-xl px-3 py-2.5 hover:bg-tint/5">
-                      <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read ? "bg-tint/15" : "bg-indigo")} />
+                      <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read ? "bg-tint/15" : "bg-accent")} />
                       <span className="min-w-0">
                         <span className="block text-sm leading-snug">{n.title}</span>
                         <span className="block text-xs text-muted">{n.body}</span>
@@ -320,7 +331,7 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
               {menu && (
                 <div className="glass-strong pop-menu absolute right-0 top-12 w-56 p-1.5">
                   <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-tint/5 hover:text-text">
-                    {t("Public site")}
+                    {t("Visit website")}
                   </Link>
                   {role === "student" && (
                     <Link href="/app/settings" className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-tint/5 hover:text-text">
@@ -344,8 +355,9 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
       </header>
 
       <main id="main" tabIndex={-1} className="mx-auto max-w-[1320px] px-3 pb-16 pt-6 outline-none sm:px-5 lg:pt-8">
-        {children}
+        {role === "student" && user.role === "student" && user.plan === "none" && !path.startsWith("/app/settings") ? <PlanGate /> : children}
       </main>
+      <Assistant />
     </div>
   );
 }
@@ -357,8 +369,8 @@ export function Paywall({ children, what }: { children: ReactNode; what: string 
   if (hasAccess) return <>{children}</>;
   return (
     <div className="glass edge-lit mx-auto max-w-xl p-8 text-center">
-      <div className="mx-auto mb-5 flex h-12 w-12 rotate-45 items-center justify-center rounded-xl border border-indigo/40 bg-indigo/15">
-        <Lock size={18} className="-rotate-45 text-indigo" />
+      <div className="mx-auto mb-5 flex h-12 w-12 rotate-45 items-center justify-center rounded-xl border border-accent/40 bg-accent/15">
+        <Lock size={18} className="-rotate-45 text-accent-ink" />
       </div>
       <h2 className="font-display text-xl font-semibold">{lang === "bn" ? `${t(what)} ${t("needs a subscription")}` : `${what} needs a subscription`}</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted">

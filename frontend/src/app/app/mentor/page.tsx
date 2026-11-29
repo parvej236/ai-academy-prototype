@@ -55,7 +55,7 @@ export default function MyMentor() {
               <ul className="divide-y divide-line">
                 {sessions.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 px-5 py-3.5">
-                    <Video size={16} className="text-indigo" />
+                    <Video size={16} className="text-accent-ink" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{s.topic}</p>
                       <p className="tnum text-xs text-faint">
@@ -92,7 +92,7 @@ export default function MyMentor() {
               <div className="space-y-3 px-5">
                 {msgs.map((x, i) => (
                   <div key={i} className={`flex ${x.from === "you" ? "justify-end" : ""}`}>
-                    <p className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${x.from === "you" ? "rounded-br-md bg-indigo/25" : "rounded-bl-md border border-line bg-tint/5 text-muted"}`}>{x.text}</p>
+                    <p className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${x.from === "you" ? "rounded-br-md bg-accent/25" : "rounded-bl-md border border-line bg-tint/5 text-muted"}`}>{x.text}</p>
                   </div>
                 ))}
               </div>

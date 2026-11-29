@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Video } from "lucide-react";
+import { AlertTriangle, FileText, TrendingUp, TriangleAlert, UsersRound, Video } from "lucide-react";
 import { BarList } from "@/components/charts";
 import { Avatar, Badge, PageHeader, Panel, PanelHead, Stat } from "@/components/ui";
 import { fmtDateTime, gradingQueue, mentorSessions, riskTone, students } from "@/lib/data";
@@ -24,10 +24,10 @@ export default function MentorHome() {
     <>
       <PageHeader title={`Welcome, ${user?.name.split(" ")[0]}`} sub="Your mentees, their progress, and what needs your attention this week." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Assigned students" value={mine.length} foot="Capacity 25" />
-        <Stat label="Need attention" value={atRisk.length} foot="Watch or at risk" />
-        <Stat label="Average score" value={`${Math.round(mine.reduce((n, s) => n + s.avgScore, 0) / mine.length)}%`} delta={{ v: "+4", up: true }} />
-        <Stat label="Reports due" value={2} foot="Monthly reports close on 30 Nov" />
+        <Stat label="Assigned students" value={mine.length} foot="Capacity 25" icon={UsersRound} />
+        <Stat label="Need attention" value={atRisk.length} foot="Watch or at risk" icon={TriangleAlert} />
+        <Stat label="Average score" value={`${Math.round(mine.reduce((n, s) => n + s.avgScore, 0) / mine.length)}%`} delta={{ v: "+4", up: true }} icon={TrendingUp} spark={[61, 63, 62, 66, 68, 70]} />
+        <Stat label="Reports due" value={2} foot="Monthly reports close on 30 Nov" icon={FileText} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -60,7 +60,7 @@ export default function MentorHome() {
             <ul className="divide-y divide-line">
               {mentorSessions.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 px-5 py-3.5">
-                  <Video size={16} className="text-indigo" />
+                  <Video size={16} className="text-accent-ink" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{s.topic}</p>
                     <p className="tnum text-xs text-faint">

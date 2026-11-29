@@ -75,14 +75,14 @@ export default function Dashboard() {
           <div className="glass flex flex-col justify-between p-5">
             <p className="text-sm text-muted">Lab cases passed</p>
             <p className="tnum font-display text-[2rem] font-semibold">{Object.values(labResults).filter((r) => r.score >= 60).length}</p>
-            <Link href="/app/lab" className="text-xs text-indigo hover:underline">
+            <Link href="/app/lab" className="text-xs text-accent-ink hover:underline">
               Open the lab
             </Link>
           </div>
           <div className="glass flex flex-col justify-between p-5">
             <p className="text-sm text-muted">Exams taken</p>
             <p className="tnum font-display text-[2rem] font-semibold">{Object.keys(examResults).length}</p>
-            <Link href="/app/exams" className="text-xs text-indigo hover:underline">
+            <Link href="/app/exams" className="text-xs text-accent-ink hover:underline">
               Next: Mock paper 1
             </Link>
           </div>
@@ -134,7 +134,7 @@ export default function Dashboard() {
                   className={cx(
                     "tnum relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
                     p.state === "done" && "border-mint/40 bg-mint/15 text-mint",
-                    p.state === "current" && "border-indigo/60 bg-indigo/15 text-indigo",
+                    p.state === "current" && "border-accent/60 bg-accent/15 text-accent-ink",
                     (p.state === "next" || p.state === "later") && "border-line bg-tint/5 text-faint",
                   )}
                 >

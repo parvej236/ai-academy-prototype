@@ -1,37 +1,41 @@
 # Design system
 
-Light theme only. The goal is a calm, premium product for professionals: flat paper ground, frosted white panels, hairline borders, one accent colour. No decorative gradients.
+Light theme only. The goal is a calm, premium product for professionals in an **orange and black** theme: warm paper ground, frosted white panels, hairline borders, orange for the one action that matters, black for type and secondary emphasis. No decorative gradients.
 
 ## Colour
 
-Tokens live in `frontend/src/app/globals.css` (`:root`) and are exposed to Tailwind through `@theme`.
+Tokens live in `frontend/src/app/globals.css` (`:root`) and are exposed to Tailwind through `@theme` (`bg-accent`, `text-accent-ink`, `bg-ink`, …).
 
 | Token | Value | Use |
 |---|---|---|
-| `--paper` | `#f5f6fa` | Page background |
-| `--text` | `#0f1433` | Body text, headings |
-| `--muted` | `#4a5276` | Secondary text |
-| `--faint` | `#7a82a5` | Captions, meta |
-| `--line` | `rgba(27,34,102,.10)` | Borders and dividers |
-| `--indigo` | `#4646e8` | The single accent: primary buttons, links, active nav, selection |
-| `--cyan` | `#0b93ab` | Data series 1, progress bars |
-| `--orchid` | `#b02fd1` | Data series 2, AI-generated content markers |
-| `--mint` / `--amber` / `--rose` | `#0f9a68` / `#b86e00` / `#d6304f` | Status only: good / warning / bad |
+| `--paper` | `#f7f5f2` | Page background (warm) |
+| `--text` / `--ink` | `#141210` | Body text, headings, dark panels, footer, black buttons |
+| `--muted` | `#57534e` | Secondary text |
+| `--faint` | `#6b665f` | Captions, meta (5.3:1 on white) |
+| `--line` | `rgba(28,25,23,.10)` | Borders and dividers |
+| `--accent` | `#f26b1d` | Orange fills: primary button, active states, progress, highlights |
+| `--accent-ink` | `#c2410c` | Orange text and links on light surfaces (5.2:1) |
+| `--cyan` | `#0a7c90` | Second data colour |
+| `--orchid` | `#9a3412` | Burnt orange, secondary badge tone |
+| `--mint` / `--amber` / `--rose` | `#0b7a52` / `#955800` / `#c4284a` | Status only: good / warning / bad |
 
-Cyan and orchid come from the Tradevics logo. On white they are deepened to hold contrast.
+**How orange is used.** Text on an orange fill is always near-black (6.2:1); white on orange fails contrast. Each screen has one orange call to action (`.btn-primary`). Secondary emphasis is black (`.btn-dark`: the header button, the language toggle). Links, icons in chips and the active nav item use `--accent-ink`, and the active sidebar item gets an orange bar.
 
-`.on-dark` re-scopes the text tokens for dark artwork: video stage, course covers, certificates.
+`.on-dark` re-scopes the text tokens for dark surfaces: the footer, the video stage, course covers, certificates.
 
-**Charts.** Series colours were checked with a palette validator against the white surface: S1 `#0b93ab`, S2 `#b02fd1`, colour-blind ΔE 9.6, contrast ≥ 3:1. There is one y-axis per chart, and two-series charts always carry a legend.
+**Charts.** S1 orange `#e8590c` is the series that matters (you, the current period). S2 `#57534e` is the comparison (cohort, earlier periods) and is dashed in line charts. Bar charts draw earlier periods in warm black and the latest in orange. Stat cards carry an icon chip, a change pill and an optional sparkline.
 
 ## Type
 
 | Script | Face | Notes |
 |---|---|---|
-| Latin | Inter | Body and headings. Headings are semibold with −0.025em tracking |
-| Bangla | Noto Sans Bengali | Swapped in when `<html lang="bn">`; headings get 1.35 line-height |
+| Latin headings | Plus Jakarta Sans | `.font-display`, semibold to bold, −0.02em |
+| Latin body | Inter | Reading text, tables, controls |
+| Bangla | SutonnyOMJ, then Noto Serif Bengali | Used when `<html lang="bn">` and for any Bengali characters; headings get 1.35 line-height |
 
-Both fonts are loaded with `next/font/google` and self-hosted at build time. Numbers use tabular figures (`.tnum`). In Bangla mode, `n()` from `useT()` renders Bangla numerals.
+**About Sutonny.** SutonnyMJ is Bijoy-encoded and can't render Unicode Bangla, so the site uses SutonnyOMJ, its Unicode build. It's picked up from the visitor's computer through `local()`. To serve it to everyone, add a licensed `frontend/public/fonts/SutonnyOMJ.woff2` and a `url()` to the `@font-face` in `globals.css`. Until then, Noto Serif Bengali (free, Unicode, real bold weights) is the fallback.
+
+The Google fonts are loaded with `next/font/google` and self-hosted at build time. Numbers use tabular figures (`.tnum`). In Bangla mode, `n()` from `useT()` renders Bangla numerals.
 
 ## Surfaces
 
@@ -84,11 +88,13 @@ All illustrations are decorative (`aria-hidden`), and the text next to them says
 
 The player loads the version that matches the site language and switches when the language changes.
 
+**Painted home backdrop.** The sky, hills, tea garden, trees, meadow, soil, beach and sea behind the home page are painted stroke by stroke by `tools/backdrop-painter/` and served from `frontend/public/paint/` as edge images plus seamless tiles. To change the painting, edit `paint.js` and run `render.mjs` (instructions at the top of the file).
+
 The video is only downloaded when someone presses play. To re-record it after screens change, see `tools/tour-video/` and [03-frontend-architecture.md](03-frontend-architecture.md#product-tour-video).
 
 ## Rules we hold to
 
-- One accent colour. Status colours never carry decoration.
+- Orange marks the one main action per screen; black carries the rest. Status colours never carry decoration.
 - No gradients, glows or floating badges.
 - Motion only on the hero entrance and in response to user actions. `prefers-reduced-motion` turns all of it off.
 - Sentence case everywhere, plain verbs on buttons ("Save score", not "Submit"), and errors that say how to fix the problem.

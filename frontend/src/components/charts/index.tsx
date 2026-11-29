@@ -1,15 +1,19 @@
 "use client";
 
-/* Hand-built SVG charts. Series colours are validated against the white
-   chart surface with the dataviz validator:
-   S1 #0b93ab, S2 #b02fd1 — CVD ΔE 9.6, normal ΔE 28.8, contrast ≥ 3:1. */
+/* Hand-built SVG charts in the orange and black theme.
+   S1 orange #e8590c (3.6:1 on white) is the series that matters: "you",
+   the current period. S2 #57534e warm black-grey is the comparison
+   (cohort, earlier periods). They differ in lightness as well as hue, so
+   they stay distinct for colour-blind readers; dashes mark S2 in lines. */
 
 import { useState } from "react";
 
-export const S1 = "#0b93ab";
-export const S2 = "#b02fd1";
-const GRID = "rgba(27,34,102,0.08)";
-const AXIS = "#656c90";
+export const S1 = "#e8590c";
+export const S2 = "#57534e";
+/* bars: earlier periods in warm black, the latest in orange */
+const BAR = "#2b2724";
+const GRID = "rgba(28, 25, 23,0.08)";
+const AXIS = "#6b665f";
 
 function Tip({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
   return (
@@ -67,7 +71,7 @@ export function LineChart({
         <path d={path} fill="none" stroke={S1} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {hover !== null && (
           <>
-            <line x1={xs(hover)} x2={xs(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(27,34,102,.25)" strokeDasharray="3 3" />
+            <line x1={xs(hover)} x2={xs(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(28, 25, 23,.25)" strokeDasharray="3 3" />
             <circle cx={xs(hover)} cy={ys(data[hover].y)} r="5" fill={S1} stroke="#ffffff" strokeWidth="2" />
           </>
         )}
@@ -124,8 +128,8 @@ export function BarChart({ data, height = 180, unit = "", label, fmt }: { data: 
               <rect x={pad.l + i * slot} y={pad.t} width={slot} height={H - pad.t - pad.b} fill="transparent" />
               <path
                 d={`M${x},${H - pad.b} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${H - pad.b} Z`}
-                fill={S1}
-                opacity={hover === null || hover === i ? 1 : 0.45}
+                fill={i === data.length - 1 ? S1 : BAR}
+                opacity={hover === null || hover === i ? (i === data.length - 1 ? 1 : 0.82) : 0.4}
               />
               <text x={x + bw / 2} y={H - 8} fontSize="10" fill={AXIS} textAnchor="middle">
                 {d.x}
@@ -173,11 +177,11 @@ export function Radar({ data, size = 300 }: { data: { name: string; score: numbe
             <g key={d.name} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} className="cursor-default">
               <circle cx={x} cy={y} r={hover === i ? 6 : 4} fill={S1} stroke="#ffffff" strokeWidth="2" />
               <circle cx={x} cy={y} r="14" fill="transparent" />
-              <text x={lx} y={ly + 4} fontSize="10.5" fill={hover === i ? "#0f1433" : "#4a5276"} textAnchor="middle">
+              <text x={lx} y={ly + 4} fontSize="10.5" fill={hover === i ? "#141210" : "#57534e"} textAnchor="middle">
                 {d.name}
               </text>
               {hover === i && (
-                <text x={lx} y={ly + 17} fontSize="10" fill="#0f1433" textAnchor="middle" className="tnum">
+                <text x={lx} y={ly + 17} fontSize="10" fill="#141210" textAnchor="middle" className="tnum">
                   {d.score} vs {d.cohort}
                 </text>
               )}
@@ -204,7 +208,7 @@ export function Ring({ value, size = 120, stroke = 10, label, color = S1 }: { va
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`${label ?? "Value"} ${value}%`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(27,34,102,.08)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(28, 25, 23,.08)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}

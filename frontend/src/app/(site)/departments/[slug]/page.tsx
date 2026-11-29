@@ -119,7 +119,7 @@ export default function DepartmentPage() {
                   aria-pressed={on}
                   className={cx(
                     "flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors duration-150",
-                    on ? "border-indigo bg-indigo text-white" : "border-line bg-white text-muted hover:text-text",
+                    on ? "border-accent bg-accent text-ink" : "border-line bg-white text-muted hover:text-text",
                   )}
                 >
                   {t(c)}
@@ -176,7 +176,7 @@ export default function DepartmentPage() {
           {cat !== "All" && <> {lang === "bn" ? `(${t(cat)})` : `in ${cat}`}</>}
         </p>
         {filtered && (
-          <button onClick={clear} className="font-semibold text-indigo hover:underline">
+          <button onClick={clear} className="font-semibold text-accent-ink hover:underline">
             {t("Clear filters")}
           </button>
         )}

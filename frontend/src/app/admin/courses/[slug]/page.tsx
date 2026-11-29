@@ -212,7 +212,7 @@ export default function CourseEditor() {
               {flow.map((s, i) => {
                 const reached = flow.indexOf(state) >= i;
                 return (
-                  <li key={s} className={cx("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold", reached ? "border-indigo/40 bg-indigo/10 text-indigo" : "border-line text-faint")}>
+                  <li key={s} className={cx("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold", reached ? "border-accent/40 bg-accent/10 text-accent-ink" : "border-line text-faint")}>
                     <span className="tnum">{i + 1}</span> {s[0].toUpperCase() + s.slice(1)}
                   </li>
                 );

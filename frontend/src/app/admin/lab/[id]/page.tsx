@@ -147,7 +147,7 @@ export default function CaseBuilder() {
           {steps.map((s, si) => (
             <Panel key={si} className="p-5">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="tnum flex h-7 w-7 items-center justify-center rounded-full bg-indigo/10 text-xs font-semibold text-indigo">{si + 1}</span>
+                <span className="tnum flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent-ink">{si + 1}</span>
                 <input className="field !h-9 max-w-xs" value={s.officer} onChange={(e) => setSteps(steps.map((x, i) => (i === si ? { ...x, officer: e.target.value } : x)))} aria-label="Speaker" />
                 <select className="field !h-9 !w-56" value={s.criterion} onChange={(e) => setSteps(steps.map((x, i) => (i === si ? { ...x, criterion: e.target.value } : x)))} aria-label="Rubric criterion">
                   {criteria.map((cr) => (

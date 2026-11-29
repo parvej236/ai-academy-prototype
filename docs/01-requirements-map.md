@@ -109,3 +109,20 @@ A multi-agent framework combining an Examiner Agent, a Simulator Agent and an Ev
 
 ## Paid platform note
 Paid features are wrapped in `<Paywall>` (`src/components/shell/portal.tsx`). Users without a plan see preview lessons only. The FAQ on `/pricing` states that curriculum is authored by the academy's experts (Clause 9.3).
+
+## Additions beyond Module 13
+
+### Book stall
+Faculty-written books sold at their own price, outside the subscription.
+
+| Feature | Where |
+|---|---|
+| Catalogue with department, format and sort filters | `/books` |
+| Book page with contents, details, stock and its QR code | `/books/[slug]` |
+| Cart and checkout (stall pickup or courier; cash, bKash or card); no account needed | `/books/cart` |
+| Order receipt with pickup QR and status | `/books/order/[id]` |
+| QR scanner (camera, photo or typed code) | `/books/scan` |
+| Admin: catalogue, stock, on-sale toggle, orders, printable QR labels | `/admin/books` |
+
+### Sign-up and plan flow
+Google or Apple one-tap, or email and a 6-digit code (`/signup`, `/login`). New accounts land on the plan step inside the workspace, and every course feature waits until a plan is chosen. The book stall is open without a plan.

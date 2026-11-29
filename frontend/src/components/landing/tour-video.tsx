@@ -33,7 +33,7 @@ export function TourVideo() {
 
   return (
     <div className="glass-strong relative overflow-hidden p-2 sm:p-3">
-      <div className="relative aspect-video overflow-hidden rounded-[16px] bg-[#0f1433]">
+      <div className="relative aspect-video overflow-hidden rounded-[16px] bg-[#141210]">
         {started ? (
           <video
             key={lang}
@@ -52,9 +52,9 @@ export function TourVideo() {
           <button onClick={start} className="group absolute inset-0 block h-full w-full" aria-label={t("Play the product tour")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/media/ai-academy-tour-poster.jpg" alt="" className="h-full w-full object-cover" />
-            <span className="absolute inset-0 bg-[#0f1433]/35 transition-colors group-hover:bg-[#0f1433]/25" />
+            <span className="absolute inset-0 bg-[#141210]/35 transition-colors group-hover:bg-[#141210]/25" />
             <span className="absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-xl transition-transform group-hover:scale-105">
-              <Play size={30} className="ml-1 text-indigo" fill="currentColor" />
+              <Play size={30} className="ml-1 text-accent-ink" fill="currentColor" />
             </span>
             <span className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-text">
               {t("Narrated tour, under 2 minutes")}
