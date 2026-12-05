@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-2.5-flash"
     GEMINI_TIMEOUT_SECONDS: int = 180
 
+    # Uploaded lesson videos are stored here (relative paths are under backend/)
+    MEDIA_DIR: str = "media"
+    MAX_VIDEO_MB: int = 2048
+    MAX_FILE_MB: int = 50
+
     # Initial accounts, created when the API starts if they don't exist yet
     # (app/services/bootstrap.py). Leave an email empty to skip that account.
     # Later changes here don't touch an existing account's password.

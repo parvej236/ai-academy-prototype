@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DeptArt } from "@/components/illustrations";
 import { Avatar } from "@/components/ui";
-import { courses, type Department } from "@/lib/data";
+import { type Department } from "@/lib/data";
+import { useCourses } from "@/lib/public-courses";
 import { useT } from "@/lib/i18n";
 
 /* Compact department card: illustration on the left, facts on the right.
@@ -12,7 +13,8 @@ import { useT } from "@/lib/i18n";
 export function DeptCard({ d, showHead = false }: { d: Department; showHead?: boolean }) {
   const { t, n, lang } = useT();
   const Art = DeptArt[d.id];
-  const count = courses.filter((c) => c.department === d.id && c.status !== "draft").length;
+  const { courses } = useCourses();
+  const count = (courses ?? []).filter((c) => c.department === d.id).length;
   return (
     <Link href={`/departments/${d.id}`} className="glass lift group flex items-stretch gap-4 overflow-hidden p-3">
       <Art className="h-auto w-[38%] max-w-[200px] shrink-0 self-center rounded-[14px] sm:w-[40%]" />

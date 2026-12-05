@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Calculator, FileText, FlaskConical, Gavel, ScanSearch, Ship, TriangleAlert } from "lucide-react";
 import { Badge, cx } from "@/components/ui";
-import { getCourse, getDepartment, type DeptId } from "@/lib/data";
+import { getDepartment, type DeptId } from "@/lib/data";
+import { useCourses } from "@/lib/public-courses";
 import { useT } from "@/lib/i18n";
 
 type Station = {
@@ -96,6 +97,7 @@ const total = stack.reduce((n, s) => n + s.v, 0);
 
 export function ClearanceJourney() {
   const { t, n, lang } = useT();
+  const { courses } = useCourses();
   const [i, setI] = useState(1);
   const s = stations[i];
 
@@ -174,7 +176,7 @@ export function ClearanceJourney() {
             </div>
             <ul className="mt-3 space-y-1.5">
               {s.courses.map((slug) => {
-                const c = getCourse(slug);
+                const c = courses?.find((x) => x.slug === slug);
                 if (!c) return null;
                 return (
                   <li key={slug}>

@@ -41,7 +41,7 @@ const pages: [string, string][] = [
   ["/app/settings", "Plan and account settings"],
   ["/admin", "Admin overview (admins only)"],
   ["/admin/books", "Admin: books, stock, orders, QR labels"],
-  ["/admin/courses", "Admin: courses and CMS"],
+  ["/admin/courses", "Admin: courses"],
   ["/mentor", "Mentor portal (mentors only)"],
 ];
 

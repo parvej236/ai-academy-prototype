@@ -4,7 +4,8 @@ import Link from "next/link";
 import { BookMarked, Clock, FlaskConical, Mail, MapPin, Phone, ScaleIcon, UsersRound } from "lucide-react";
 import { DeptArt, PortScene } from "@/components/illustrations";
 import { Avatar } from "@/components/ui";
-import { courses, departments } from "@/lib/data";
+import { departments } from "@/lib/data";
+import { useCourses } from "@/lib/public-courses";
 import { stall } from "@/lib/books";
 import { useT } from "@/lib/i18n";
 
@@ -28,7 +29,8 @@ const principles = [
 
 export default function About() {
   const { t, n, lang } = useT();
-  const live = courses.filter((c) => c.status === "published").length;
+  const { courses } = useCourses();
+  const live = (courses ?? []).filter((c) => c.status === "published").length;
   const stats: [string, string][] = [
     [n("14,800"), t("practitioners trained")],
     [n(departments.length), t("departments")],

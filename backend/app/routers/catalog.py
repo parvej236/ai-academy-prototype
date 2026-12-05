@@ -1,7 +1,6 @@
-"""Departments and courses (public), course management (admin), and
-enrolments with lesson progress (signed-in learners with a plan)."""
+"""Departments and courses (public), and enrolments with lesson progress
+(signed-in learners with a plan). Course management is in admin_courses.py."""
 
-import re
 from typing import Literal
 
 from fastapi import APIRouter, Query, Request
@@ -9,9 +8,23 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, not_found
-from app.deps import DB, AdminUser, CurrentUser, PaidUser
-from app.models import Course, CourseModule, Department, Enrolment, Lesson, LessonProgress
-from app.schemas import CourseDetail, CourseOut, CourseStatusIn, CourseWriteIn, DepartmentOut, EnrolIn, EnrolmentOut, Message, ProgressIn
+from app.deps import DB, CurrentUser, OptionalUser, PaidUser
+from app.models import Course, CourseModule, Department, Enrolment, Lesson, LessonProgress, Role, User
+from app.schemas import (
+    CheckIn,
+    CheckOut,
+    CourseDetail,
+    CourseOut,
+    DepartmentOut,
+    EnrolIn,
+    EnrolmentOut,
+    LessonContent,
+    Message,
+    ProgressIn,
+    PublicQuestion,
+    QuestionResult,
+    Quiz,
+)
 from app.services.auth import audit
 
 router = APIRouter(tags=["catalog"])
@@ -55,7 +68,8 @@ async def courses(
     if q:
         like = f"%{q.lower()}%"
         stmt = stmt.where(or_(func.lower(Course.title).like(like), func.lower(Course.summary).like(like), func.lower(Course.category).like(like)))
-    return [CourseOut.model_validate(c) for c in (await db.scalars(stmt.order_by(Course.learners.desc()))).all()]
+    rows = (await db.scalars(stmt.options(selectinload(Course.modules).selectinload(CourseModule.lessons)).order_by(Course.learners.desc()))).all()
+    return [CourseOut.model_validate(c) for c in rows]
 
 
 async def _course(db: DB, slug: str, any_status: bool = False) -> Course:
@@ -65,60 +79,70 @@ async def _course(db: DB, slug: str, any_status: bool = False) -> Course:
     return c
 
 
+def _staff(user: User | None) -> bool:
+    return bool(user and user.role in (Role.admin, Role.mentor))
+
+
 @router.get("/courses/{slug}", response_model=CourseDetail)
-async def course(slug: str, db: DB) -> CourseDetail:
-    return CourseDetail.model_validate(await _course(db, slug))
+async def course(slug: str, db: DB, user: OptionalUser) -> CourseDetail:
+    """Staff can open drafts too, to preview them as learners will see them."""
+    return CourseDetail.model_validate(await _course(db, slug, any_status=_staff(user)))
 
 
-# ---------- admin ----------
-@router.get("/admin/courses", response_model=list[CourseOut])
-async def admin_courses(db: DB, _: AdminUser, status: str | None = None, department: str | None = None) -> list[CourseOut]:
-    stmt = select(Course)
-    if status:
-        stmt = stmt.where(Course.status == status)
-    if department:
-        stmt = stmt.where(Course.department_id == department)
-    return [CourseOut.model_validate(c) for c in (await db.scalars(stmt.order_by(Course.updated_at.desc()))).all()]
+async def _lesson(db: DB, slug: str, lesson_id: str, user: User | None) -> tuple[Course, Lesson]:
+    """Free-preview lessons of published courses are open to everyone; staff
+    see every lesson; enrolled learners see the lessons of their course."""
+    c = await _course(db, slug, any_status=_staff(user))
+    lesson = next((l for m in c.modules for l in m.lessons if l.id == lesson_id), None)
+    if not lesson:
+        raise not_found("Lesson not found.")
+    if _staff(user) or (lesson.preview and c.status == "published"):
+        return c, lesson
+    if user and await db.scalar(select(Enrolment.id).where(Enrolment.user_id == user.id, Enrolment.course_id == c.id)):
+        return c, lesson
+    raise ApiError(403, "locked", "Enrol in the course to open this lesson." if user else "Sign in and enrol to open this lesson.")
 
 
-def _slugify(title: str) -> str:
-    return re.sub(r"(^-|-$)", "", re.sub(r"[^a-z0-9]+", "-", title.lower()))[:70] or "course"
+@router.get("/courses/{slug}/lessons/{lesson_id}", response_model=LessonContent)
+async def lesson_content(slug: str, lesson_id: str, db: DB, user: OptionalUser) -> LessonContent:
+    _, l = await _lesson(db, slug, lesson_id, user)
+    quiz = Quiz.model_validate(l.quiz or {})
+    return LessonContent(
+        id=l.id,
+        title=l.title,
+        kind=l.kind,
+        minutes=l.minutes,
+        preview=l.preview,
+        body=l.body,
+        video_source=l.video_source,
+        video_url=l.video_url,
+        attachments=l.attachments or [],
+        # answers stay on the server until the learner checks
+        questions=[PublicQuestion(id=q.id, type=q.type, prompt=q.prompt, options=q.options, points=q.points, word_limit=q.word_limit) for q in quiz.questions],
+        pass_mark=quiz.pass_mark,
+    )
 
 
-@router.post("/admin/courses", response_model=CourseDetail, status_code=201)
-async def create_course(body: CourseWriteIn, request: Request, db: DB, admin: AdminUser) -> CourseDetail:
-    if not await db.get(Department, body.department_id):
-        raise ApiError(422, "bad_department", "Pick one of the four departments.")
-    base = _slugify(body.title)
-    slug, n = base, 2
-    while await db.scalar(select(Course.id).where(Course.slug == slug)):
-        slug, n = f"{base}-{n}", n + 1
-    c = Course(slug=slug, code=body.title[:2].upper(), **body.model_dump())
-    c.modules = [CourseModule(title="Module 1", position=0)]
-    db.add(c)
-    await audit(db, "admin.course_created", admin, "course", slug, request=request)
-    await db.commit()
-    return CourseDetail.model_validate(await _course(db, slug, any_status=True))
-
-
-@router.put("/admin/courses/{slug}", response_model=CourseDetail)
-async def update_course(slug: str, body: CourseWriteIn, request: Request, db: DB, admin: AdminUser) -> CourseDetail:
-    c = await _course(db, slug, any_status=True)
-    for k, v in body.model_dump().items():
-        setattr(c, k, v)
-    await audit(db, "admin.course_updated", admin, "course", slug, request=request)
-    await db.commit()
-    return CourseDetail.model_validate(await _course(db, slug, any_status=True))
-
-
-@router.patch("/admin/courses/{slug}/status", response_model=CourseOut)
-async def course_status(slug: str, body: CourseStatusIn, request: Request, db: DB, admin: AdminUser) -> CourseOut:
-    c = await _course(db, slug, any_status=True)
-    before = c.status
-    c.status = body.status
-    await audit(db, "admin.course_status", admin, "course", slug, {"from": before, "to": body.status}, request)
-    await db.commit()
-    return CourseOut.model_validate(c)
+@router.post("/courses/{slug}/lessons/{lesson_id}/check", response_model=CheckOut)
+async def check_quiz(slug: str, lesson_id: str, body: CheckIn, db: DB, user: OptionalUser) -> CheckOut:
+    """Mark a quiz. Choice questions are marked here; written answers get the
+    model answer to compare against (a person marks them for real)."""
+    _, l = await _lesson(db, slug, lesson_id, user)
+    quiz = Quiz.model_validate(l.quiz or {})
+    score = total = 0
+    results: list[QuestionResult] = []
+    for q in quiz.questions:
+        given = body.answers.get(q.id)
+        if q.type == "text":
+            results.append(QuestionResult(id=q.id, correct=None, correct_options=[], explanation=q.explanation, model_answer=q.model_answer))
+            continue
+        total += q.points
+        picked = set(given) if isinstance(given, list) else {given} if isinstance(given, str) and given else set()
+        ok = picked == set(q.correct)
+        score += q.points if ok else 0
+        results.append(QuestionResult(id=q.id, correct=ok, correct_options=q.correct, explanation=q.explanation, model_answer=""))
+    percent = round(score * 100 / total) if total else 0
+    return CheckOut(score=score, total=total, percent=percent, passed=percent >= quiz.pass_mark, results=results)
 
 
 # ---------- enrolments and progress ----------

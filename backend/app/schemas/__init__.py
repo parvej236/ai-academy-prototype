@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 PHONE_RE = re.compile(r"^01[3-9]\d{8}$")
 
@@ -237,6 +237,7 @@ class LessonOut(ORM):
     kind: str
     minutes: int
     preview: bool
+    has_video: bool = False
 
 
 class ModuleOut(ORM):
@@ -262,6 +263,8 @@ class CourseOut(ORM):
     hue: int
     status: str
     updated_at: datetime
+    lesson_count: int = 0
+    ai_generated: bool = False
 
 
 class CourseDetail(CourseOut):
@@ -328,6 +331,11 @@ class AdminLessonOut(ORM):
     minutes: int
     preview: bool
     body: str
+    video_source: str
+    video_url: str
+    video_name: str
+    quiz: dict
+    attachments: list
 
 
 class AdminModuleOut(ORM):
@@ -393,6 +401,72 @@ class AdminCourseIn(BaseModel):
         return v
 
 
+FILE_URL = re.compile(r"^/api/v1/media/files/[0-9a-f]{32}\.(pdf|docx?|pptx?|xlsx?|txt|csv|png|jpe?g)$")
+
+
+class QuizOption(BaseModel):
+    id: str = Field(min_length=1, max_length=20)
+    text: str = Field(max_length=500)
+
+
+class QuizQuestion(BaseModel):
+    """single: one right option; multiple: one or more; text: a written answer
+    marked by a person against the model answer."""
+
+    id: str = Field(min_length=1, max_length=40)
+    type: Literal["single", "multiple", "text"] = "single"
+    prompt: str = Field(max_length=3000)
+    options: list[QuizOption] = Field(default=[], max_length=8)
+    correct: list[str] = Field(default=[], max_length=8)
+    explanation: str = Field(default="", max_length=3000)
+    model_answer: str = Field(default="", max_length=6000)
+    points: int = Field(default=1, ge=1, le=100)
+    word_limit: int = Field(default=0, ge=0, le=5000)
+
+    @model_validator(mode="after")
+    def _check(self) -> "QuizQuestion":
+        self.prompt = self.prompt.strip()
+        if not self.prompt:
+            raise ValueError("Every question needs its question text.")
+        if self.type == "text":
+            self.options, self.correct = [], []
+            return self
+        self.options = [QuizOption(id=o.id, text=o.text.strip()) for o in self.options if o.text.strip()]
+        if len(self.options) < 2:
+            raise ValueError("A choice question needs at least two options.")
+        ids = {o.id for o in self.options}
+        self.correct = [c for c in dict.fromkeys(self.correct) if c in ids]
+        if not self.correct:
+            raise ValueError("Mark the right answer for every choice question.")
+        if self.type == "single" and len(self.correct) != 1:
+            raise ValueError("A single-choice question has exactly one right answer.")
+        self.model_answer, self.word_limit = "", 0
+        return self
+
+
+class Quiz(BaseModel):
+    pass_mark: int = Field(default=60, ge=0, le=100)  # percent
+    shuffle: bool = False
+    questions: list[QuizQuestion] = Field(default=[], max_length=100)
+
+
+class Attachment(BaseModel):
+    url: str = Field(max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    size: int = Field(default=0, ge=0)
+
+    @field_validator("url")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        if not FILE_URL.match(v):
+            raise ValueError("That file can't be found. Upload it again.")
+        return v
+
+
+UPLOAD_URL = re.compile(r"^/api/v1/media/videos/[0-9a-f]{32}\.(mp4|webm|mov)$")
+VIDEO_HOSTS = {"youtube": ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"), "vimeo": ("vimeo.com", "www.vimeo.com", "player.vimeo.com")}
+
+
 class LessonIn(BaseModel):
     id: str | None = Field(default=None, max_length=60)  # keep to preserve learners' progress
     title: str = Field(min_length=1, max_length=200)
@@ -400,6 +474,41 @@ class LessonIn(BaseModel):
     minutes: int = Field(default=10, ge=0, le=600)
     preview: bool = False
     body: str = Field(default="", max_length=20000)
+    video_source: Literal["", "upload", "youtube", "vimeo", "link"] = ""
+    video_url: str = Field(default="", max_length=500)
+    video_name: str = Field(default="", max_length=200)
+    quiz: Quiz | None = None
+    attachments: list[Attachment] = Field(default=[], max_length=20)
+
+    @model_validator(mode="after")
+    def _video(self) -> "LessonIn":
+        from urllib.parse import urlparse
+
+        # each type keeps only what it uses: videos on video lessons, questions on quizzes
+        if self.kind != "quiz":
+            self.quiz = None
+        if self.kind == "quiz":
+            self.attachments = []
+        if self.kind != "video":
+            self.video_url = ""
+        self.video_url = self.video_url.strip()
+        if not self.video_url:
+            self.video_source, self.video_name = "", ""
+            return self
+        if self.video_source == "upload":
+            if not UPLOAD_URL.match(self.video_url):
+                raise ValueError("That uploaded video can't be found. Upload it again.")
+            return self
+        u = urlparse(self.video_url)
+        if u.scheme != "https" or not u.netloc:
+            raise ValueError("Video links must start with https://")
+        host = u.netloc.lower()
+        if self.video_source in VIDEO_HOSTS and host not in VIDEO_HOSTS[self.video_source]:
+            raise ValueError(f"That isn't a {self.video_source.capitalize()} link.")
+        if not self.video_source:
+            self.video_source = next((k for k, hosts in VIDEO_HOSTS.items() if host in hosts), "link")  # type: ignore[assignment]
+        self.video_name = ""
+        return self
 
 
 class ModuleIn(BaseModel):
@@ -695,3 +804,120 @@ class CertificateIssueIn(BaseModel):
 
 class RevokeIn(BaseModel):
     reason: str = Field(min_length=5, max_length=300)
+
+
+# ---------- AI connection (admin panel) ----------
+class AiConnectionOut(BaseModel):
+    configured: bool
+    source: Literal["admin", "env", "none"]  # where the key in use comes from
+    key_hint: str  # last four characters only; the key itself is never returned
+    model: str
+    models: list[str]
+    unreadable: bool  # a saved key can't be decrypted (JWT_SECRET changed): enter it again
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class AiConnectionIn(BaseModel):
+    api_key: str | None = Field(default=None, min_length=20, max_length=200)  # empty: keep the saved key
+    model: str = Field(min_length=3, max_length=60, pattern=r"^[a-z0-9][a-z0-9.\-]*$")
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def _blank(cls, v: object) -> object:
+        return (v.strip() or None) if isinstance(v, str) else v
+
+
+class AiTestIn(BaseModel):
+    api_key: str | None = Field(default=None, min_length=20, max_length=200)  # test this key; empty: the one in use
+    model: str | None = Field(default=None, min_length=3, max_length=60, pattern=r"^[a-z0-9][a-z0-9.\-]*$")
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def _blank(cls, v: object) -> object:
+        return (v.strip() or None) if isinstance(v, str) else v
+
+
+class AiTestOut(BaseModel):
+    ok: bool
+    message: str
+    ms: int
+    model: str
+
+
+class VideoUploadOut(BaseModel):
+    url: str
+    name: str
+    size: int
+
+
+class FileUploadOut(BaseModel):
+    url: str
+    name: str
+    size: int
+
+
+# ---------- AI help inside the lesson editor ----------
+class AssistIn(BaseModel):
+    course_slug: str = Field(max_length=80)
+    lesson_title: str = Field(min_length=1, max_length=200)
+    kind: LessonKind
+    # write: draft the lesson text; improve/simplify/expand/bangla: rework `text`;
+    # quiz: write questions; lab: write a case scenario with tasks
+    action: Literal["write", "improve", "simplify", "expand", "bangla", "quiz", "lab"]
+    text: str = Field(default="", max_length=20000)
+    instructions: str = Field(default="", max_length=1000)
+    single: int = Field(default=4, ge=0, le=20)
+    multiple: int = Field(default=0, ge=0, le=10)
+    written: int = Field(default=1, ge=0, le=10)
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+
+
+class AssistOut(BaseModel):
+    text: str = ""
+    questions: list[QuizQuestion] = []
+    model: str
+
+
+# ---------- public lesson preview ----------
+class PublicQuestion(BaseModel):
+    id: str
+    type: str
+    prompt: str
+    options: list[QuizOption]
+    points: int
+    word_limit: int
+
+
+class LessonContent(BaseModel):
+    id: str
+    title: str
+    kind: str
+    minutes: int
+    preview: bool
+    body: str
+    video_source: str
+    video_url: str
+    attachments: list[Attachment]
+    questions: list[PublicQuestion]
+    pass_mark: int
+
+
+class CheckIn(BaseModel):
+    answers: dict[str, list[str] | str] = Field(default={}, max_length=100)
+
+
+class QuestionResult(BaseModel):
+    id: str
+    correct: bool | None  # None: a written answer, marked by a person
+    correct_options: list[str]
+    explanation: str
+    model_answer: str
+
+
+class CheckOut(BaseModel):
+    score: int
+    total: int
+    percent: int
+    passed: bool
+    results: list[QuestionResult]

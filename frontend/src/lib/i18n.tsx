@@ -52,7 +52,6 @@ const bn: Record<string, string> = {
   Reports: "রিপোর্ট",
   Sessions: "সেশন",
   "Course management": "কোর্স ব্যবস্থাপনা",
-  "Courses and CMS": "কোর্স ও সিএমএস",
   "Master schedule": "মাস্টার সময়সূচি",
   Documents: "ডকুমেন্ট",
   Enrolments: "এনরোলমেন্ট",

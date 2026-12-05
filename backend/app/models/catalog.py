@@ -57,6 +57,15 @@ class Course(Timestamps, Base):
         back_populates="course", cascade="all, delete-orphan", order_by="CourseInstructor.position", lazy="selectin"
     )
 
+    @property
+    def lesson_count(self) -> int:
+        """0 when the modules weren't loaded with the course (never lazy-loads)."""
+        from sqlalchemy import inspect
+
+        if "modules" in inspect(self).unloaded:
+            return 0
+        return sum(len(m.lessons) for m in self.modules if "lessons" not in inspect(m).unloaded)
+
 
 class CourseInstructor(Base):
     """A staff account teaching a course. `role` is lead or co; one lead per course."""
@@ -112,8 +121,20 @@ class Lesson(Base):
     minutes: Mapped[int] = mapped_column(Integer, default=0)
     preview: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(Integer, default=0)
+    # the lesson's video: an uploaded file, a YouTube or Vimeo page, or a direct link
+    video_source: Mapped[str] = mapped_column(String(10), default="", server_default="")  # "" | upload | youtube | vimeo | link
+    video_url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    video_name: Mapped[str] = mapped_column(String(200), default="", server_default="")  # original file name, for uploads
+    # quiz lessons: {"pass_mark", "shuffle", "questions": [...]}; see schemas.Quiz
+    quiz: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    # files learners download: [{"url", "name", "size"}] (reading material, case documents)
+    attachments: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
 
     module: Mapped[CourseModule] = relationship(back_populates="lessons")
+
+    @property
+    def has_video(self) -> bool:
+        return bool(self.video_url)
 
 
 class Enrolment(Base):

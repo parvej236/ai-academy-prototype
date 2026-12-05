@@ -86,3 +86,6 @@ desktop.ini
 # Deploy tooling
 .vercel
 .turbo
+
+# uploaded lesson videos
+backend/media/

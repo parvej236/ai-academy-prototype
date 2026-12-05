@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ChevronLeft, Radio, Search } from "lucide-react";
+import { ChevronLeft, Loader2, Radio, Search } from "lucide-react";
 import { CourseCard } from "@/components/course-card";
 import { DeptArt } from "@/components/illustrations";
 import { Avatar, Badge, Empty, cx } from "@/components/ui";
-import { courseLanguages, courseTypes, courses, departments, fmtDateTime, getDepartment, liveClasses, type CourseLanguage, type CourseType } from "@/lib/data";
+import { courseLanguages, courseTypes, departments, fmtDateTime, getDepartment, liveClasses, type CourseLanguage, type CourseType } from "@/lib/data";
 import { useT } from "@/lib/i18n";
+import { useCourses } from "@/lib/public-courses";
 
 const levels = ["Foundation", "Intermediate", "Advanced"] as const;
 type Sort = "popular" | "rating" | "newest" | "short";
@@ -24,7 +25,8 @@ export default function DepartmentPage() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("popular");
 
-  const all = useMemo(() => courses.filter((c) => c.department === slug && c.status !== "draft"), [slug]);
+  const { courses, error } = useCourses();
+  const all = useMemo(() => (courses ?? []).filter((c) => c.department === slug), [courses, slug]);
   const list = useMemo(() => {
     const r = all
       .filter((c) => cat === "All" || c.category === cat)
@@ -182,7 +184,11 @@ export default function DepartmentPage() {
         )}
       </div>
 
-      {list.length === 0 ? (
+      {!courses ? (
+        <p className="mt-10 flex items-center justify-center gap-2 text-sm text-muted">
+          {error ? t("Couldn't load the courses. Refresh to try again.") : <><Loader2 size={16} className="animate-spin" /> {t("Loading courses…")}</>}
+        </p>
+      ) : list.length === 0 ? (
         <div className="glass mt-4">
           <Empty title="No courses match those filters" body="Try another category or clear the filters." action={<button className="btn btn-glass" onClick={clear}>{t("Clear filters")}</button>} />
         </div>

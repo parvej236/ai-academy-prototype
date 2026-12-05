@@ -197,7 +197,7 @@ const intents: { k: string[]; reply: (s: Ctx) => Reply }[] = [
             text: "From the admin portal you can manage courses, books, stock, orders and QR labels.",
             actions: [
               { label: "Book stall admin", sub: "Books, stock, orders, QR labels", href: "/admin/books", icon: BookMarked },
-              { label: "Courses and CMS", href: "/admin/courses", icon: BookOpen },
+              { label: "Courses", href: "/admin/courses", icon: BookOpen },
             ],
           }
         : { text: "The admin portal is for academy staff. Sign in with an admin account to use it.", actions: [{ label: "Log in", href: "/login", icon: UserRound }] },

@@ -43,6 +43,8 @@ The frontend reaches the API through its own origin. `next.config.ts` proxies `/
 | `SMTP_*` | Email for verification and reset codes. Without `SMTP_HOST`, codes are written to the server log. |
 | `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` | Turn on Google and Apple sign-in for learners (ID-token verification). The buttons only appear when these are set. |
 | `SEED_DEMO_PASSWORD` | Only for `python -m app.seed --demo-users` (local testing) |
+| `MEDIA_DIR`, `MAX_VIDEO_MB`, `MAX_FILE_MB` | Where uploads are kept (`media`), and the size limits for videos (2048) and lesson files (50) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS` | Optional fallback for AI course writing (Google Gemini). Admins normally set the key in **Admin → AI agents → Connection** instead; a key saved there wins. Without any key, **Write with AI** answers 503 and everything else works. |
 
 ### Accounts and roles
 
@@ -124,6 +126,107 @@ In the frontend, `/admin/users` lists accounts. **Add user** opens its own page 
 
 Guards stop an admin from removing their own admin role, suspending or closing their own account, or removing the last admin.
 
+## Course management
+
+Admins manage every course. Mentors manage only the courses they teach.
+
+**Instructors.** A course can have one or more instructors, up to 10. They are stored in `course_instructors`. The first one in `instructor_ids` is the **lead**, and the rest are **co**-instructors. The lead's name is copied to `courses.instructor` so the public pages keep showing one name. Only active mentor or admin accounts can teach a course.
+
+**Who can do what:**
+
+| | Admin | Instructor (mentor on the course) |
+|---|---|---|
+| See courses | All of them | Only the courses they teach |
+| Details, instructors, delete | Yes | No |
+| Curriculum (modules, lessons, lesson notes) | Yes | Yes, while the course isn't published |
+| Status | Any status | Draft ↔ review only |
+
+**Rules:**
+- A course needs at least one lesson before it can go to review, be scheduled or be published.
+- Publishing also needs an instructor.
+- A course with enrolled learners can't be deleted. Archive it instead.
+- When the curriculum is saved, lessons that come back with their `id` are updated in place, so learners keep their progress.
+
+**AI drafts.** An admin sends a short brief: topic, department, category, type, level, language, 2–12 modules × 2–8 lessons, audience, notes, and optionally instructors. The API answers `202` with a job, and Gemini writes the course in the background. The frontend polls the job. The result is saved as a **draft** marked `ai_generated`. Every lesson has a body:
+- lesson notes
+- a video script outline
+- a 4-question quiz
+- or a lab scenario
+
+Figures that need checking against current law are marked `[Verify: …]` for the subject expert. Only the brief goes to Gemini, never learner or staff data. Each admin can have at most two jobs running at once.
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `GET /admin/courses` | staff | Search and filter by status, department, instructor and `ai`; sort; paginate |
+| `GET /admin/courses/stats` | admin | Totals by status, AI drafts, courses without an instructor |
+| `GET /admin/instructors` | admin | Mentors and admins who can teach, with how many courses each has |
+| `POST /admin/courses` | admin | Create a draft with its instructors and an empty first module |
+| `GET /admin/courses/{slug}` | staff | Details, instructors, modules and lessons with bodies; `can_manage` says whether details can be edited |
+| `PUT /admin/courses/{slug}` | admin | Details and instructors |
+| `PUT /admin/courses/{slug}/curriculum` | staff | Replace modules and lessons, keeping lesson ids that are sent back |
+| `PATCH /admin/courses/{slug}/status` | staff | Change status, with the rules above |
+| `DELETE /admin/courses/{slug}` | admin | Delete, unless learners are enrolled |
+| `POST /admin/courses/generate` | admin | Start an AI draft (`202`) |
+| `GET /admin/courses/generate/{job}`, `GET /admin/course-generations` | admin | Job status (`queued`, `running`, `done` with `course_slug`, or `failed` with `error`) and recent jobs |
+
+### Lesson types
+
+Each lesson has a type, and the editor shows only the fields that type uses. The API also clears fields that don't belong, so a quiz never keeps a stray video.
+
+| Type | What it holds |
+|---|---|
+| Video | A video (below) plus Markdown notes |
+| Reading | Markdown text plus files to read or download |
+| Quiz | Instructions plus questions: single choice, multiple choice or written. Each has points, an explanation, and for written ones a model answer and word limit. The quiz has a pass mark (default 60%) and can shuffle. |
+| Lab | A Markdown case (scenario, documents, tasks, what a good answer covers) plus case documents |
+
+**Files.** `POST /admin/uploads/file` takes PDF, Word, PowerPoint, Excel, text, CSV, PNG and JPG up to `MAX_FILE_MB` (default 50), checked by first bytes. Files are stored under `MEDIA_DIR/files` with random names, at most 20 per lesson. `GET /media/files/{name}?download=<name>` serves them; unused files are deleted like videos.
+
+**AI help.** `POST /admin/ai/assist` (admins, or the course's instructors) works on one lesson at a time:
+- `write` and `lab`: draft a reading or a lab case
+- `improve`, `simplify`, `expand`, `bangla`: rework the current text
+- `quiz`: write a set number of single, multiple and written questions at a chosen difficulty, from the module's lesson notes when there are any
+
+The editor shows the result first; nothing changes until the author accepts it. Only course and lesson content is sent to Gemini. Each call is in the audit log.
+
+### Public course pages
+
+- `GET /courses` lists published courses (and "coming soon" ones in review); `GET /courses/{slug}` shows one. Staff can open drafts too, and the site marks them with a banner.
+- `GET /courses/{slug}/lessons/{id}` returns a lesson without quiz answers. Anyone can open a **free preview** lesson of a published course; other lessons need staff or an enrolment (403 `locked`).
+- `POST /courses/{slug}/lessons/{id}/check` marks a quiz. Choice questions are scored; written answers come back with the model answer and aren't in the score.
+- Videos and files of free-preview lessons in published courses are public; the rest need sign-in.
+- Authors' `[Verify: …]` notes are hidden from learners.
+
+### Lesson videos
+
+A video lesson's video comes in one of two ways:
+- **An uploaded file.** `POST /admin/uploads/video` takes MP4, WebM or MOV up to `MAX_VIDEO_MB` (default 2 GB). The file is checked by its first bytes, not just its name. It is stored under `MEDIA_DIR/videos` with a random name; `backend/media/` is git-ignored.
+- **A link.** YouTube, Vimeo or a direct `https://` video link. The source is detected from the link, and anything that isn't `https` is refused.
+
+The lesson stores `video_source` (`upload`, `youtube`, `vimeo` or `link`), `video_url` and, for uploads, the original file name.
+
+`GET /media/videos/{name}` streams uploaded files to signed-in users (and to anyone for a free preview). It supports range requests, so the player can seek.
+
+An uploaded file is deleted when the last lesson using it drops it, or when its course is deleted.
+
+### Gemini connection (admin panel)
+
+Admins set the Gemini API key and model in **Admin → AI agents → Connection**, and can test a key before saving it.
+
+- **Storage:** the key is encrypted with Fernet in `app_settings`. The encryption key is derived from `JWT_SECRET`.
+- **Never returned:** responses show only the key's last four characters.
+- **Changing `JWT_SECRET`:** the saved key can no longer be read, and the panel asks for it again.
+- **Fallback:** without a saved key, `GEMINI_API_KEY` from `.env` is used.
+- **The test:** it sends a one-line prompt ("Reply with OK"). Google's errors are translated into plain messages: rejected key, API not enabled, unknown model, or quota.
+- **Audit log:** saving, removing and testing are recorded, with the key's last four characters only.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/ai/connection` | Whether a key is set, where it comes from (`admin`, `env` or `none`), its last four characters, the model, and who last changed it |
+| `PUT /admin/ai/connection` | Save a key and/or model. Send an empty key to keep the current one. |
+| `POST /admin/ai/connection/test` | Test a pasted key, or the saved one |
+| `DELETE /admin/ai/connection/key` | Remove the saved key |
+
 ## API map
 
 Everything is under `/api/v1`. The interactive docs at `/api/docs` list request and response shapes.
@@ -132,7 +235,7 @@ Everything is under `/api/v1`. The interactive docs at `/api/docs` list request 
 |---|---|
 | Auth | `GET /auth/providers`; `POST /auth/signup`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login` (optional `role`), `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/oauth/{google,apple}`; `GET /auth/sessions`, `DELETE /auth/sessions/{id}` |
 | Me | `GET`/`PATCH /users/me`, `POST /users/me/password`, `GET /me/subscription`, `POST /me/subscription`, `POST /me/subscription/cancel`, `GET`/`POST /me/enrolments`, `PUT /me/progress/{lesson}`, `GET /me/orders`, `GET /me/certificates` |
-| Catalogue | `GET /departments`, `/departments/{id}`, `/courses`, `/courses/{slug}`; admin `GET`/`POST /admin/courses`, `PUT /admin/courses/{slug}`, `PATCH /admin/courses/{slug}/status` |
+| Catalogue | `GET /departments`, `/departments/{id}`, `/courses`, `/courses/{slug}`; course management under `/admin/courses` (see above) |
 | Plans | `GET /plans`; admin `GET /admin/payments` |
 | Book stall | `GET /books`, `/books/{id}`, `/books/lookup/{sku-or-isbn}`; `POST /orders` (guests welcome; stock is locked per row), `GET /orders/{code}`; admin `GET`/`POST /admin/books`, `PATCH`/`DELETE /admin/books/{id}`, `GET /admin/orders`, `PATCH /admin/orders/{id}` (cancelling restocks) |
 | Live | `GET /live`, `POST /live/{id}/register` (toggle) |
@@ -143,7 +246,7 @@ Checkout is a demo. Payments are recorded as paid straight away, with a `DEMO-` 
 
 ## Database
 
-25 tables. The SQLAlchemy models in `backend/app/models/` are the source of truth, and Alembic migrations are generated from them:
+28 tables. The SQLAlchemy models in `backend/app/models/` are the source of truth, and Alembic migrations are generated from them:
 
 ```bash
 .venv/bin/alembic revision --autogenerate -m "describe the change"
@@ -162,7 +265,7 @@ node --no-warnings tools/seed-export/export.mjs
 cd backend && .venv/bin/pytest -q
 ```
 
-The 30 tests run against `TEST_DATABASE_URL`, rebuilding the schema each run. They cover:
+The 46 tests run against `TEST_DATABASE_URL`, rebuilding the schema each run. They cover:
 - sign-up and verification, duplicate emails and mobiles, validation messages
 - unverified login, code attempt limits, login by mobile, lockout, account enumeration
 - refresh rotation and stolen-token detection, logout and reset ending access at once
@@ -170,6 +273,25 @@ The 30 tests run against `TEST_DATABASE_URL`, rebuilding the schema each run. Th
 - admin guards: role changes, suspension, self-lockout, closing accounts
 - the plan gate and subscriptions
 - guest book orders, stock and restocking, and delivery and payment rules
+- course management:
+  - several instructors on one course, with lead and co-instructors
+  - curriculum saves that keep lesson ids
+  - instructor permissions and publishing rules
+  - deleting courses that have learners
+  - AI drafts with Gemini mocked: success, failure and a missing key
+- the Gemini key: admins only, stored encrypted, never returned, used by AI writing, removable
+- lesson videos:
+  - only real video files are accepted
+  - links are checked
+  - seeking works
+  - files are cleaned up
+  - only staff can upload
+- lesson content:
+  - quiz rules (choices, right answers, single versus multiple)
+  - fields cleared by lesson type
+  - file uploads and cleanup
+  - free-preview access, locked lessons and quiz marking
+  - AI help with Gemini mocked
 
 ## What the frontend uses today
 
@@ -179,8 +301,10 @@ Wired to the API:
 - plan checkout and cancellation
 - profile, password and signed-in devices in settings
 - the admin Users page
+- course management (list, create, AI drafts, lesson editor, publishing) and the Gemini connection
+- the public course list, department pages and course pages, with free previews
 
-The other screens still read the browser's demo data. Their endpoints exist and are tested, so moving each screen over is a frontend change. Suggested order: book stall, courses and enrolments, live classes, community, certificates.
+The other screens still read the browser's demo data. Their endpoints exist and are tested, so moving each screen over is a frontend change. Suggested order: book stall, enrolments and the learner player, live classes, community, certificates.
 
 ## Not built yet
 

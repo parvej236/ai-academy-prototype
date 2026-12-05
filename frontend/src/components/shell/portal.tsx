@@ -95,7 +95,7 @@ const nav: Record<Role, NavGroup[]> = {
     {
       title: "Course management",
       items: [
-        { href: "/admin/courses", label: "Courses and CMS", icon: LibraryBig },
+        { href: "/admin/courses", label: "Courses", icon: LibraryBig },
         { href: "/admin/schedule", label: "Master schedule", icon: CalendarRange },
         { href: "/admin/documents", label: "Documents", icon: FileStack },
         { href: "/admin/enrolments", label: "Enrolments", icon: Users },

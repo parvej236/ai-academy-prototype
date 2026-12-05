@@ -6,9 +6,9 @@ import { useT } from "@/lib/i18n";
 /* Plain form building blocks for the admin user pages: one bordered sheet
    with the fields in a simple two-column grid. */
 
-export function FormSheet({ children, footer, onSubmit }: { children: ReactNode; footer: ReactNode; onSubmit: (e: React.FormEvent) => void }) {
+export function FormSheet({ children, footer, onSubmit, className = "max-w-3xl" }: { children: ReactNode; footer: ReactNode; onSubmit: (e: React.FormEvent) => void; className?: string }) {
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl rounded-lg border border-line bg-white">
+    <form onSubmit={onSubmit} noValidate className={`${className} rounded-lg border border-line bg-white`}>
       <div className="grid gap-x-5 gap-y-4 p-4 sm:grid-cols-2 sm:p-6">{children}</div>
       <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-line bg-[#faf9f7] px-4 py-3 sm:px-6 sm:py-4">{footer}</div>
     </form>

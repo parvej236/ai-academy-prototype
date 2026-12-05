@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { CourseCard } from "@/components/course-card";
 import { Empty, Tabs } from "@/components/ui";
-import { courseTypes, courses, departments, type CourseType, type DeptId } from "@/lib/data";
+import { courseTypes, departments, type CourseType, type DeptId } from "@/lib/data";
+import { useCourses } from "@/lib/public-courses";
 import { useT } from "@/lib/i18n";
 
 const levels = ["Any level", "Foundation", "Intermediate", "Advanced"] as const;
@@ -18,18 +19,19 @@ export default function CoursesPage() {
   const [type, setType] = useState<CourseType | "Any">("Any");
   const [level, setLevel] = useState<(typeof levels)[number]>("Any level");
   const [q, setQ] = useState("");
+  const { courses, error } = useCourses();
 
   const cats = dept === "all" ? [] : departments.find((d) => d.id === dept)!.categories;
   const list = useMemo(
     () =>
-      courses
+      (courses ?? [])
         .filter((c) => c.status === "published" || c.status === "review")
         .filter((c) => dept === "all" || c.department === dept)
         .filter((c) => cat === "All" || c.category === cat)
         .filter((c) => type === "Any" || c.type === type)
         .filter((c) => level === "Any level" || c.level === level)
         .filter((c) => (c.title + c.summary + c.audience.join(" ") + c.category).toLowerCase().includes(q.toLowerCase())),
-    [dept, cat, type, level, q],
+    [courses, dept, cat, type, level, q],
   );
   const clear = () => {
     setDept("all");
@@ -90,11 +92,17 @@ export default function CoursesPage() {
         </select>
       </div>
 
-      <p className="tnum mt-5 text-sm text-muted">
-        {n(list.length)} {list.length === 1 ? t("course") : t("courses")}
-      </p>
+      {courses && (
+        <p className="tnum mt-5 text-sm text-muted">
+          {n(list.length)} {list.length === 1 ? t("course") : t("courses")}
+        </p>
+      )}
 
-      {list.length === 0 ? (
+      {!courses ? (
+        <p className="mt-10 flex items-center justify-center gap-2 text-sm text-muted">
+          {error ? t("Couldn't load the courses. Refresh to try again.") : <><Loader2 size={16} className="animate-spin" /> {t("Loading courses…")}</>}
+        </p>
+      ) : list.length === 0 ? (
         <div className="glass mt-4">
           <Empty title="No courses match those filters" body="Clear the search or pick a different department." action={<button className="btn btn-glass" onClick={clear}>{t("Clear filters")}</button>} />
         </div>

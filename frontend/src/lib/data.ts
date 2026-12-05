@@ -14,6 +14,7 @@ export interface Lesson {
   kind: "video" | "reading" | "quiz" | "lab";
   minutes: number;
   preview?: boolean;
+  hasVideo?: boolean;
 }
 export interface CourseModule {
   title: string;
@@ -44,6 +45,7 @@ export interface Course {
   status: PublishState;
   updated: string;
   modules: CourseModule[];
+  lessonTotal?: number; // from the course list, where modules aren't sent
 }
 
 const L = (id: string, title: string, kind: Lesson["kind"], minutes: number, preview = false): Lesson => ({
@@ -703,7 +705,7 @@ export const courseDept = (c: Course) => departments.find((d) => d.id === c.depa
 export const categories = ["All", ...Array.from(new Set(departments.flatMap((d) => d.categories)))];
 
 export const getCourse = (slug: string) => courses.find((c) => c.slug === slug);
-export const lessonCount = (c: Course) => c.modules.reduce((n, m) => n + m.lessons.length, 0);
+export const lessonCount = (c: Course) => (c.modules.length ? c.modules.reduce((n, m) => n + m.lessons.length, 0) : (c.lessonTotal ?? 0));
 
 /* ------------------------------------------------------------------
    Practical lab — cases run by the Simulator Agent
