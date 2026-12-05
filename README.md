@@ -15,7 +15,7 @@
 
 AI Academy is the training arm of Tradevics AI and is delivered as **Module 13** of the Tradevics platform. It's a paid platform: every feature, including expert-led live classes, requires a subscription. The academy's subject experts author the curriculum. The AI generates questions, simulations and grading from that material, not the syllabus itself.
 
-> **Status:** the front end is complete and runs on dummy data stored in the browser. The backend and database aren't built yet. [docs/03-frontend-architecture.md](docs/03-frontend-architecture.md) lists where each API plugs in.
+> **Status:** the front end is complete. The FastAPI + PostgreSQL backend (`backend/`) runs accounts, sessions, user management and plans, and already has tested endpoints for the catalogue, book stall, enrolments, live classes, community and certificates. Screens not yet switched to the API still use browser demo data. See [docs/06-backend.md](docs/06-backend.md).
 
 ## Features
 
@@ -38,21 +38,55 @@ The interface is available in **English and Bangla**, with a light, glass-style 
 - [Next.js 16](https://nextjs.org) (App Router, Turbopack) with React 19 and TypeScript
 - [Tailwind CSS 4](https://tailwindcss.com) with custom design tokens
 - [lucide-react](https://lucide.dev) icons
-- Inter and Noto Sans Bengali via `next/font`
+- Inter and Noto Serif Bengali via `next/font` (SutonnyOMJ when installed)
 - Charts are hand-built SVG, with no chart library
+- Backend: [FastAPI](https://fastapi.tiangolo.com), SQLAlchemy 2 (async), Alembic, PostgreSQL, Argon2, JWT cookies
 
 ## Getting started
 
-Requires **Node.js 20 or newer** and npm.
+Requires **Node.js 20 or newer**, **Python 3.12** and **PostgreSQL**.
+
+### The quick way
+
+```bash
+cd ai-academy
+./run.sh                # sets up whatever is missing, then runs the API and the website
+```
+
+The first start creates an admin, a mentor and a student from the `INIT_*` settings in `backend/.env`. Their emails and passwords are there.
+
+| Command | What it does |
+|---|---|
+| `./run.sh` | Set up anything missing, then run both servers with labelled logs. Ctrl+C stops both. |
+| `./run.sh setup` | Only set up: virtualenv, Python and npm packages, database migrations, seed content |
+| `./run.sh api` / `./run.sh web` | Run just one of the two |
+| `./run.sh test` | Backend tests, frontend type check and lint |
+| `./run.sh create-admin` | Create an extra admin by hand (asks for email, name and password) |
+| `./run.sh stop` | Stop servers left running on ports 8000 and 3000 |
+
+On the first run it creates `backend/.env` from the example and asks you to add your PostgreSQL details. Ports can be changed: `API_PORT=8001 WEB_PORT=3001 ./run.sh`.
+
+### Step by step
 
 ```bash
 git clone <repository-url> ai-academy
-cd ai-academy/frontend
+cd ai-academy
+
+# backend (terminal 1): see docs/06-backend.md for details
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env            # fill in DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET
+createdb ai_academy && createdb ai_academy_test
+.venv/bin/alembic upgrade head && .venv/bin/python -m app.seed   # also creates the INIT_* accounts
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# frontend (terminal 2)
+cd frontend
 npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. The frontend proxies `/api/v1` to the backend on port 8000. API docs are at <http://localhost:8000/api/docs>.
 
 ### Scripts
 
@@ -65,21 +99,18 @@ Run these from `frontend/`:
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 
-No environment variables are needed yet.
+Optional frontend variables live in `frontend/.env.local` (template: `frontend/.env.example`): `GEMINI_API_KEY` for the assistant and `BACKEND_URL` if the API isn't on `127.0.0.1:8000`. Backend settings live in `backend/.env` (template: `backend/.env.example`). Run the backend tests with `cd backend && .venv/bin/pytest -q`.
 
-## Demo accounts
+## Accounts and roles
 
-Go to `/login` and choose a sample account under **Explore the demo**:
+There are no demo logins.
+- **Students** create their own account at `/signup`, verifying it with an email code.
+- **An initial admin, mentor and student** are created automatically on the first start, from the `INIT_*` settings in `backend/.env`.
+- **Mentors and other admins** are added by an admin in **Admin → Users**.
 
-| Account | Lands on | Shows |
-|---|---|---|
-| Student | `/app` | Learner workspace with an active Professional plan |
-| Mentor | `/mentor` | Mentor and tutor portal |
-| Admin | `/admin` | Full admin portal |
+At `/login`, choose **Student**, **Mentor** or **Admin**. The server checks the account's role and sends each person to their portal (`/app`, `/mentor`, `/admin`). "Forgot password?" resets the password by email code.
 
-- Once signed in, the switcher in the top bar moves between portals.
-- To see the paywall, sign up as a new user. A new account has no plan until checkout on `/pricing`. Checkout is simulated, and any 6-digit code works for email verification.
-- Demo data is saved in the browser's `localStorage` under `ai-academy-demo-v1`. Clear site data to reset it.
+Without SMTP in development, codes appear on screen and in the API log. Set up SMTP and `APP_ENV=prod` for real users. Google and Apple buttons appear once their client IDs are set in `backend/.env`.
 
 ## Project structure
 
@@ -110,13 +141,15 @@ ai-academy/
 | [Front-end architecture](docs/03-frontend-architecture.md) | Code layout, state, translations and backend integration points |
 | [Tech stack](docs/04-tech-stack.md) | Current front-end stack and the recommended backend, database, AI services and hosting |
 | [Work plan](docs/05-work-plan.md) | Six-month, week-by-week plan for a team of two |
+| [Backend](docs/06-backend.md) | Running the API, configuration, security design, endpoints and tests |
 
 ## Roadmap
 
 - [x] Front end with dummy data for all modules
 - [x] English and Bangla interface
-- [ ] Backend API and database
-- [ ] Authentication with email OTP
+- [x] Backend API and database (FastAPI, PostgreSQL)
+- [x] Authentication with email OTP, sessions and admin user management
+- [ ] Remaining screens switched from demo data to the API
 - [ ] Payments: bKash, Nagad, SSLCommerz
 - [ ] AI agent services: Examiner Agent, Simulator Agent, Evaluation Engine
 - [ ] Live class provider and transcription pipeline

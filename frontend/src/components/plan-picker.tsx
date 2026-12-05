@@ -8,6 +8,7 @@ import { Modal, cx } from "@/components/ui";
 import { fmtBDT, plans, type PlanId } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { errorText } from "@/lib/api";
 
 const methods = ["bKash", "Nagad", "Card (SSLCommerz)", "Bank transfer"];
 
@@ -30,15 +31,18 @@ export function PlanPicker({ after }: { after?: string }) {
     setCheckout(id);
   };
 
-  const pay = () => {
+  const pay = async () => {
     setPaying(true);
-    setTimeout(() => {
-      subscribe(checkout!);
-      setPaying(false);
+    try {
+      await subscribe(checkout as "monthly" | "professional" | "firm", method, plan?.id === "firm" ? seats : 1);
       setCheckout(null);
       toast(`${t(plan!.name)} ${t("plan is active. Payment received:")} ${fmtBDT(total)}`);
       if (after) router.push(after);
-    }, 1200);
+    } catch (e) {
+      toast(errorText(e), "err");
+    } finally {
+      setPaying(false);
+    }
   };
 
   return (

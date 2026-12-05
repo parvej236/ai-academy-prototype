@@ -1,43 +1,138 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useStore } from "@/lib/store";
+import { useEffect, useRef, useState } from "react";
+import { useStore, type User } from "@/lib/store";
 import { nextParam } from "@/lib/next";
 import { useT } from "@/lib/i18n";
+import { api, errorText } from "@/lib/api";
 
-/* One-tap sign in. Front-end stand-in for OAuth (Google / Sign in with
-   Apple): the backend will exchange the provider token and create or find
-   the account. New accounts land on the plan step; ?next= is honoured so a
-   book buyer goes straight back to their cart. */
+/* Sign in with Google or Apple, for learners.
+
+   Shown only when the backend has client IDs (GET /auth/providers); nothing
+   is faked when they're missing. Google uses its own official button (Google
+   Identity Services), Apple its JS SDK in popup mode. Both hand back a signed
+   ID token, which the backend verifies against the provider's keys before it
+   finds or creates the account. */
+
+type Providers = { google: { client_id: string } | null; apple: { client_id: string; redirect_uri: string } | null };
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (o: { client_id: string; callback: (r: { credential: string }) => void; ux_mode?: string; context?: string }) => void;
+          renderButton: (el: HTMLElement, o: Record<string, unknown>) => void;
+        };
+      };
+    };
+    AppleID?: {
+      auth: {
+        init: (o: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }) => void;
+        signIn: () => Promise<{ authorization: { id_token: string }; user?: { name?: { firstName?: string; lastName?: string } } }>;
+      };
+    };
+  }
+}
+
+const loaded: Record<string, Promise<void>> = {};
+function loadScript(src: string): Promise<void> {
+  loaded[src] ??= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("load failed"));
+    document.head.appendChild(s);
+  });
+  return loaded[src];
+}
+
+let providersCache: Promise<Providers> | null = null;
+const getProviders = () => (providersCache ??= api<Providers>("/auth/providers").catch(() => ({ google: null, apple: null })));
+
 export function SocialAuth({ mode }: { mode: "login" | "signup" }) {
-  const { socialLogin, toast } = useStore();
+  const { oauthLogin, toast } = useStore();
   const { t } = useT();
   const router = useRouter();
-  const [busy, setBusy] = useState<"google" | "apple" | null>(null);
+  const [prov, setProv] = useState<Providers | null>(null);
+  const [busy, setBusy] = useState(false);
+  const googleBox = useRef<HTMLDivElement>(null);
 
-  const go = (p: "google" | "apple") => {
-    setBusy(p);
-    setTimeout(() => {
-      const u = socialLogin(p);
-      toast(u.plan === "none" ? `${t("Signed in as")} ${u.name}. ${t("One step left: choose a plan.")}` : `${t("Welcome back")}, ${u.name}`);
-      router.push(nextParam("/app"));
-    }, 700);
+  useEffect(() => {
+    let live = true;
+    getProviders().then((p) => live && setProv(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const arrive = (u: User) => {
+    toast(u.plan === "none" && u.role === "student" ? `${t("Signed in as")} ${u.name}. ${t("One step left: choose a plan.")}` : `${t("Welcome back")}, ${u.name}`);
+    router.push(u.role === "admin" ? "/admin" : u.role === "mentor" ? "/mentor" : nextParam("/app"));
   };
 
-  const label = (p: string) => (mode === "signup" ? `${t("Sign up with")} ${p}` : `${t("Continue with")} ${p}`);
+  // Google's official button
+  useEffect(() => {
+    if (!prov?.google || !googleBox.current) return;
+    const box = googleBox.current;
+    const clientId = prov.google.client_id;
+    loadScript("https://accounts.google.com/gsi/client")
+      .then(() => {
+        window.google?.accounts.id.initialize({
+          client_id: clientId,
+          ux_mode: "popup",
+          context: mode === "signup" ? "signup" : "signin",
+          callback: async ({ credential }) => {
+            setBusy(true);
+            try {
+              arrive(await oauthLogin("google", credential));
+            } catch (e) {
+              toast(errorText(e), "err");
+            } finally {
+              setBusy(false);
+            }
+          },
+        });
+        window.google?.accounts.id.renderButton(box, { theme: "outline", size: "large", shape: "pill", text: mode === "signup" ? "signup_with" : "continue_with", width: Math.min(box.clientWidth || 380, 400) });
+      })
+      .catch(() => toast(t("Google sign-in couldn't load. Use your email instead."), "warn"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- render once per provider config
+  }, [prov?.google?.client_id, mode]);
+
+  const apple = async () => {
+    if (!prov?.apple) return;
+    setBusy(true);
+    try {
+      await loadScript("https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js");
+      window.AppleID!.auth.init({ clientId: prov.apple.client_id, scope: "name email", redirectURI: prov.apple.redirect_uri, usePopup: true });
+      const r = await window.AppleID!.auth.signIn();
+      const name = [r.user?.name?.firstName, r.user?.name?.lastName].filter(Boolean).join(" ") || undefined;
+      arrive(await oauthLogin("apple", r.authorization.id_token, name));
+    } catch (e) {
+      // closing the Apple popup isn't an error worth showing
+      if (!(e && typeof e === "object" && "error" in e && (e as { error: string }).error === "popup_closed_by_user")) toast(errorText(e, t("Apple sign-in didn't finish.")), "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!prov || (!prov.google && !prov.apple)) return null;
 
   return (
-    <div className="grid gap-2.5">
-      <button type="button" onClick={() => go("google")} disabled={!!busy} className="btn btn-glass btn-lg w-full !justify-center gap-3 !bg-white">
-        {busy === "google" ? <Spinner /> : <GoogleMark />}
-        {busy === "google" ? t("Connecting to Google") : label("Google")}
-      </button>
-      <button type="button" onClick={() => go("apple")} disabled={!!busy} className="btn btn-lg w-full !justify-center gap-3 bg-[#141210] text-white hover:bg-[#1c1917]">
-        {busy === "apple" ? <Spinner light /> : <AppleMark />}
-        {busy === "apple" ? t("Connecting to Apple") : label("Apple")}
-      </button>
-    </div>
+    <>
+      <div className="grid gap-2.5" aria-busy={busy}>
+        {prov.google && <div ref={googleBox} className="flex min-h-[44px] justify-center" />}
+        {prov.apple && (
+          <button type="button" onClick={apple} disabled={busy} className="btn btn-lg w-full !justify-center gap-3 bg-[#141210] text-white hover:bg-[#1c1917]">
+            <AppleMark />
+            {mode === "signup" ? t("Sign up with Apple") : t("Continue with Apple")}
+          </button>
+        )}
+      </div>
+      <OrDivider />
+    </>
   );
 }
 
@@ -49,21 +144,6 @@ export function OrDivider() {
       {t("or use your email")}
       <span className="h-px flex-1 bg-line" />
     </div>
-  );
-}
-
-function Spinner({ light }: { light?: boolean }) {
-  return <span className={`h-[18px] w-[18px] animate-spin rounded-full border-2 ${light ? "border-white/30 border-t-white" : "border-accent/25 border-t-accent"}`} aria-hidden />;
-}
-
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden>
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-    </svg>
   );
 }
 

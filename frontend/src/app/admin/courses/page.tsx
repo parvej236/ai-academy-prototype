@@ -1,57 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { Avatar, Cover, Modal, PageHeader, StateBadge, Tabs } from "@/components/ui";
-import { courseLanguages, courseTypes, courses as seed, departments, getDepartment, lessonCount, type Course, type CourseLanguage, type CourseType, type DeptId, type PublishState } from "@/lib/data";
+import { BookCheck, FilePen, Hourglass, LibraryBig, Pencil, Plus, Trash2 } from "lucide-react";
+import { Avatar, Cover, Modal, PageHeader, StateBadge } from "@/components/ui";
+import {
+  CardAction,
+  ConfirmButtons,
+  EmptyRow,
+  FilterBar,
+  FilterSelect,
+  ListPanel,
+  MobileList,
+  Pager,
+  RowAction,
+  SearchField,
+  StatStrip,
+  TableBox,
+  headerBtn,
+  usePaging,
+} from "@/components/admin-list";
+import { courseTypes, courses as seed, departments, fmtDate, getDepartment, lessonCount, type Course } from "@/lib/data";
 import { useStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
+/* All courses. "New course" and "Edit" open the course editor as its own page. */
 export default function AdminCourses() {
   const { toast } = useStore();
-  const router = useRouter();
+  const { t, n } = useT();
   const [list, setList] = useState<Course[]>(seed);
-  const [f, setF] = useState<"all" | PublishState>("all");
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-  const [dept, setDept] = useState<DeptId | "all">("all");
-  const [d, setD] = useState({ title: "", department: "customs" as DeptId, category: departments[0].categories[0], type: "Video course" as CourseType, language: "Bilingual" as CourseLanguage, level: "Foundation", instructor: "" });
+  const [dept, setDept] = useState("");
+  const [status, setStatus] = useState("");
+  const [type, setType] = useState("");
+  const [sort, setSort] = useState("updated");
+  const [toDelete, setToDelete] = useState<Course | null>(null);
 
-  const rows = list.filter((c) => (f === "all" || c.status === f) && (dept === "all" || c.department === dept) && c.title.toLowerCase().includes(q.toLowerCase()));
-  const count = (s: PublishState) => list.filter((c) => c.status === s).length;
-
-  const create = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (d.title.trim().length < 5) return toast("Give the course a title.", "warn");
-    const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    const c: Course = {
-      slug,
-      code: d.title.slice(0, 2).toUpperCase(),
-      title: d.title,
-      summary: "",
-      department: d.department,
-      category: d.category,
-      type: d.type,
-      language: d.language,
-      level: d.level as Course["level"],
-      hours: 0,
-      rating: 0,
-      learners: 0,
-      instructor: d.instructor || "Unassigned",
-      instructorTitle: "",
-      audience: [],
-      outcomes: [],
-      hue: Math.floor(Math.random() * 360),
-      status: "draft",
-      updated: new Date().toISOString(),
-      modules: [{ title: "Module 1", lessons: [] }],
-    };
-    setList([c, ...list]);
-    setOpen(false);
-    toast(`Draft "${d.title}" created`);
-    router.push(`/admin/courses/new?${new URLSearchParams({ title: d.title, department: d.department, category: d.category, type: d.type, language: d.language, level: d.level, instructor: d.instructor })}`);
-  };
+  const rows = list
+    .filter((c) => {
+      const s = q.trim().toLowerCase();
+      return (!s || `${c.title} ${c.instructor} ${c.category}`.toLowerCase().includes(s)) && (!dept || c.department === dept) && (!status || c.status === status) && (!type || c.type === type);
+    })
+    .sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : sort === "learners" ? b.learners - a.learners : b.updated.localeCompare(a.updated)));
+  const paging = usePaging(rows);
+  const reset = <T,>(set: (v: T) => void) => (v: T) => (set(v), paging.reset());
+  const count = (s: Course["status"]) => list.filter((c) => c.status === s).length;
+  const editHref = (c: Course) => `/admin/courses/${c.slug}`;
 
   return (
     <>
@@ -59,171 +53,131 @@ export default function AdminCourses() {
         title="Courses and CMS"
         sub="Create courses, edit lessons and control what is published. Curriculum is authored by the academy's subject experts."
         actions={
-          <button className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>
-            <Plus size={15} /> New course
-          </button>
+          <Link href="/admin/courses/new" className={headerBtn}>
+            <Plus size={16} strokeWidth={2.4} /> {t("New course")}
+          </Link>
         }
       />
-      <Tabs
-        className="mb-3"
-        value={dept}
-        onChange={setDept}
-        tabs={[
-          { id: "all" as const, label: `All departments (${list.length})` },
-          ...departments.map((x) => ({ id: x.id, label: `${x.name} (${list.filter((c) => c.department === x.id).length})` })),
+
+      <StatStrip
+        items={[
+          { label: "All courses", value: n(list.length), icon: LibraryBig },
+          { label: "Published", value: n(count("published")), icon: BookCheck },
+          { label: "In review", value: n(count("review")), icon: Hourglass, note: count("review") ? t("needs action") : "", tone: "amber" },
+          { label: "Drafts", value: n(count("draft")), icon: FilePen },
         ]}
       />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs
-          value={f}
-          onChange={setF}
-          tabs={[
-            { id: "all", label: `All (${list.length})` },
-            { id: "published", label: `Published (${count("published")})` },
-            { id: "review", label: `In review (${count("review")})` },
-            { id: "draft", label: `Draft (${count("draft")})` },
-          ]}
-        />
-        <label className="relative sm:w-64">
-          <span className="sr-only">Search</span>
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} className="field !h-9 !rounded-full pl-9" placeholder="Search courses" />
-        </label>
-      </div>
-      <div className="glass overflow-x-auto">
-        <table className="tbl">
+
+      <FilterBar cols="lg:grid-cols-[1.6fr_repeat(4,1fr)]">
+        <SearchField label="Search courses" placeholder="Title, instructor or category" value={q} onChange={reset(setQ)} />
+        <FilterSelect any="Any department" value={dept} onChange={reset(setDept)} options={departments.map((d) => [d.id, d.name] as const)} />
+        <FilterSelect any="Any status" value={status} onChange={reset(setStatus)} options={[["published", "Published"], ["review", "In review"], ["draft", "Draft"]]} />
+        <FilterSelect any="Any type" value={type} onChange={reset(setType)} options={courseTypes.map((x) => [x, x] as const)} />
+        <FilterSelect any="" value={sort} onChange={setSort} options={[["updated", "Recently updated"], ["title", "Title A to Z"], ["learners", "Most learners"]]} />
+      </FilterBar>
+
+      <ListPanel>
+        <MobileList isEmpty={rows.length === 0} empty="No courses match those filters.">
+          {paging.rows.map((c) => (
+            <li key={c.slug} className="p-4">
+              <div className="flex items-start gap-3">
+                <Cover code={c.code} hue={c.hue} category={c.category} className="h-11 w-11 shrink-0 rounded-lg [&>span]:hidden" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold leading-snug">{c.title}</p>
+                  <p className="mt-0.5 text-xs text-faint">
+                    {getDepartment(c.department)?.name} · {t(c.type)} · {c.instructor}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <StateBadge state={c.status} />
+                    <span className="tnum">
+                      {n(lessonCount(c))} {t("lessons")} · {n(c.learners.toLocaleString("en-IN"))} {t("learners")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <CardAction icon={Pencil} label="Edit" href={editHref(c)} />
+                <CardAction icon={Trash2} label="Delete" danger onClick={() => setToDelete(c)} srLabel={`${t("Delete")} ${c.title}`} />
+              </div>
+            </li>
+          ))}
+        </MobileList>
+        <TableBox>
           <thead>
             <tr>
-              <th>Course</th>
-              <th>Department</th>
-              <th>Type</th>
-              <th>Instructor</th>
-              <th>Lessons</th>
-              <th>Learners</th>
-              <th>Status</th>
-              <th>Updated</th>
-              <th />
+              <th>{t("Course")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Department")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Instructor")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Lessons")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Learners")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Updated")}</th>
+              <th className="w-px whitespace-nowrap text-right">
+                <span className="sr-only">{t("Actions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((c) => (
+            {paging.rows.map((c) => (
               <tr key={c.slug}>
                 <td>
-                  <div className="flex items-center gap-3">
-                    <Cover code={c.code} hue={c.hue} category={c.category} className="h-10 w-10 shrink-0 rounded-lg [&>span]:hidden" />
-                    <div>
-                      <p className="font-medium">{c.title}</p>
-                      <p className="text-xs text-faint">
-                        {c.category}, {c.level}, {c.language}
-                      </p>
-                    </div>
-                  </div>
+                  <span className="flex items-center gap-3">
+                    <Cover code={c.code} hue={c.hue} category={c.category} className="h-9 w-9 shrink-0 rounded-lg [&>span]:hidden" />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{c.title}</span>
+                      <span className="block text-xs text-faint">
+                        {t(c.type)} · {c.level} · {c.language}
+                      </span>
+                    </span>
+                  </span>
                 </td>
-                <td className="whitespace-nowrap text-muted">{getDepartment(c.department)?.name}</td>
-                <td className="whitespace-nowrap text-muted">{c.type}</td>
-                <td>
+                <td className="whitespace-nowrap !pl-6 text-muted">{getDepartment(c.department)?.name}</td>
+                <td className="!pl-6">
                   <span className="flex items-center gap-2 whitespace-nowrap text-muted">
                     <Avatar name={c.instructor} size={22} /> {c.instructor}
                   </span>
                 </td>
-                <td className="tnum text-muted">{lessonCount(c)}</td>
-                <td className="tnum text-muted">{c.learners.toLocaleString()}</td>
-                <td>
+                <td className="whitespace-nowrap !pl-6 text-muted">{n(lessonCount(c))}</td>
+                <td className="whitespace-nowrap !pl-6 text-muted">{n(c.learners.toLocaleString("en-IN"))}</td>
+                <td className="whitespace-nowrap !pl-6">
                   <StateBadge state={c.status} />
                 </td>
-                <td className="tnum whitespace-nowrap text-muted">{new Date(c.updated).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
-                <td className="text-right">
-                  <Link
-                    href={seed.some((s) => s.slug === c.slug) ? `/admin/courses/${c.slug}` : `/admin/courses/new?${new URLSearchParams({ title: c.title, department: c.department, category: c.category, type: c.type, language: c.language, level: c.level })}`}
-                    className="btn btn-glass btn-sm"
-                  >
-                    Edit
-                  </Link>
+                <td className="whitespace-nowrap !pl-6 text-muted">{fmtDate(c.updated)}</td>
+                <td className="whitespace-nowrap text-right">
+                  <span className="inline-flex gap-1">
+                    <RowAction icon={Pencil} label="Edit" href={editHref(c)} srLabel={`${t("Edit")} ${c.title}`} />
+                    <RowAction icon={Trash2} label="Delete" danger onClick={() => setToDelete(c)} srLabel={`${t("Delete")} ${c.title}`} />
+                  </span>
                 </td>
               </tr>
             ))}
+            {rows.length === 0 && <EmptyRow cols={8} text="No courses match those filters." />}
           </tbody>
-        </table>
-      </div>
+        </TableBox>
+        <Pager {...paging.pager} none="No courses" />
+      </ListPanel>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="New course">
-        <form onSubmit={create} className="space-y-4">
+      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title={t("Delete this course?")}>
+        {toDelete && (
           <div>
-            <label className="label" htmlFor="ct">
-              Title
-            </label>
-            <input id="ct" className="field" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder="e.g. Export documentation for RMG" />
+            <p className="font-semibold">{toDelete.title}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted">
+              {toDelete.learners > 0
+                ? `${n(toDelete.learners.toLocaleString("en-IN"))} ${t("learners are enrolled. They keep their certificates, but lose access to the lessons. This can't be undone.")}`
+                : t("Nobody is enrolled yet. This can't be undone.")}
+            </p>
+            <ConfirmButtons
+              confirm="Delete course"
+              icon={Trash2}
+              onCancel={() => setToDelete(null)}
+              onConfirm={() => {
+                setList(list.filter((c) => c.slug !== toDelete.slug));
+                toast(`${toDelete.title} ${t("deleted")}`, "warn");
+                setToDelete(null);
+              }}
+            />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label" htmlFor="cd">
-                Department
-              </label>
-              <select
-                id="cd"
-                className="field"
-                value={d.department}
-                onChange={(e) => {
-                  const id = e.target.value as DeptId;
-                  setD({ ...d, department: id, category: getDepartment(id)!.categories[0] });
-                }}
-              >
-                {departments.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="cc">
-                Category
-              </label>
-              <select id="cc" className="field" value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
-                {getDepartment(d.department)!.categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="cy">
-                Type
-              </label>
-              <select id="cy" className="field" value={d.type} onChange={(e) => setD({ ...d, type: e.target.value as CourseType })}>
-                {courseTypes.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="cg">
-                Language
-              </label>
-              <select id="cg" className="field" value={d.language} onChange={(e) => setD({ ...d, language: e.target.value as CourseLanguage })}>
-                {courseLanguages.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="cl">
-                Level
-              </label>
-              <select id="cl" className="field" value={d.level} onChange={(e) => setD({ ...d, level: e.target.value })}>
-                <option>Foundation</option>
-                <option>Intermediate</option>
-                <option>Advanced</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="label" htmlFor="ci">
-              Instructor
-            </label>
-            <input id="ci" className="field" value={d.instructor} onChange={(e) => setD({ ...d, instructor: e.target.value })} />
-          </div>
-          <button className="btn btn-primary w-full">Create draft</button>
-        </form>
+        )}
       </Modal>
     </>
   );

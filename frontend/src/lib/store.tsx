@@ -1,20 +1,30 @@
 "use client";
 
-/* Client-side state standing in for the backend. Persisted to
-   localStorage so the demo survives reloads. Replace each action with
-   an API call when the backend lands. */
+/* App state. Accounts, sessions and plans come from the FastAPI backend
+   (lib/api.ts): the signed-in user is fetched on load and never stored in
+   the browser. Other modules still run on local demo data persisted to
+   localStorage until their screens are switched to the API. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { forumThreads, notificationsSeed, type ForumThread, type PlanId, type Role } from "./data";
 import { booksSeed, isDigital, orderTotal, ordersSeed, type Book, type BookOrder, type OrderStatus } from "./books";
+import { api, ApiError, type ApiUser } from "./api";
 
 export interface User {
+  id: string;
   name: string;
   email: string;
+  phone: string | null;
   role: Role;
   plan: PlanId;
   org: string;
+  workGroup: string | null;
+  lang: "en" | "bn";
 }
+
+const toUser = (u: ApiUser): User => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, plan: u.plan, org: u.org, workGroup: u.work_group, lang: u.lang });
+
+export type SignupData = { name: string; email: string; phone?: string; password: string; workGroup?: string; lang: "en" | "bn" };
 
 interface Toast {
   id: number;
@@ -38,7 +48,6 @@ interface State {
   books: Book[];
   cart: { bookId: string; qty: number }[];
   bookOrders: BookOrder[];
-  accounts: Record<string, User>;
 }
 
 const initial: State = {
@@ -59,24 +68,22 @@ const initial: State = {
   books: booksSeed,
   cart: [],
   bookOrders: ordersSeed,
-  accounts: {},
-};
-
-export const demoUsers: Record<Role, User> = {
-  student: { name: "Nadia Karim", email: "nadia.k@example.com", role: "student", plan: "professional", org: "Karim Traders" },
-  mentor: { name: "Shirin Akter", email: "shirin@example.com", role: "mentor", plan: "professional", org: "AI Academy" },
-  admin: { name: "Academy Admin", email: "admin@example.com", role: "admin", plan: "firm", org: "Tradevics AI" },
 };
 
 interface Ctx extends State {
   ready: boolean;
   setLang: (l: Lang) => void;
-  login: (role: Role) => void;
-  signup: (name: string, email: string, org: string) => void;
-  logout: () => void;
-  loginAs: (u: User) => void;
-  socialLogin: (provider: "google" | "apple") => User;
-  subscribe: (plan: PlanId) => void;
+  /* accounts (backend) */
+  login: (identifier: string, password: string, role?: Role) => Promise<User>;
+  signup: (d: SignupData) => Promise<{ email: string; devCode: string | null }>;
+  verifyEmail: (email: string, code: string) => Promise<User>;
+  resendCode: (email: string, purpose?: "verify" | "reset") => Promise<string | null>;
+  oauthLogin: (provider: "google" | "apple", idToken: string, name?: string) => Promise<User>;
+  logout: () => Promise<void>;
+  reloadUser: () => Promise<User | null>;
+  setUser: (u: ApiUser) => User;
+  subscribe: (plan: Exclude<PlanId, "none">, method: string, seats?: number) => Promise<User>;
+  cancelPlan: () => Promise<string>;
   enroll: (slug: string) => void;
   toggleLesson: (slug: string, lessonId: string) => void;
   addThread: (t: Pick<ForumThread, "group" | "title" | "body" | "tags">) => string;
@@ -108,14 +115,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const tid = useRef(0);
 
   useEffect(() => {
+    let stored: Partial<State> = {};
     try {
       const raw = localStorage.getItem(KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from storage once on mount
-      if (raw) setState({ ...initial, ...JSON.parse(raw) });
+      if (raw) stored = JSON.parse(raw);
     } catch {
       /* storage unavailable: run with defaults */
     }
-    setReady(true);
+    // the session is the server's to say; a user left in old storage is ignored
+    delete (stored as Record<string, unknown>).user;
+    delete (stored as Record<string, unknown>).accounts;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from storage once on mount
+    setState((s) => ({ ...s, ...stored }));
+    // visitors who never signed in have no hint cookie: skip the check (and its 401s)
+    if (!document.cookie.split("; ").some((c) => c.startsWith("aia_hint="))) {
+      setReady(true);
+      return;
+    }
+    api<ApiUser>("/users/me")
+      .then((u) => setState((s) => ({ ...s, user: toUser(u) })))
+      .catch(() => setState((s) => ({ ...s, user: null })))
+      .finally(() => setReady(true));
   }, []);
 
   useEffect(() => {
@@ -125,7 +145,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      // everything except the account, which only the server holds
+      const { user: _user, ...rest } = state;
+      void _user;
+      localStorage.setItem(KEY, JSON.stringify(rest));
     } catch {
       /* ignore */
     }
@@ -145,33 +168,64 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ready,
       toasts,
       toast,
-      hasAccess: !!state.user && state.user.plan !== "none",
+      hasAccess: !!state.user && (state.user.plan !== "none" || state.user.role !== "student"),
       setLang: (lang) => set(() => ({ lang })),
-      login: (role) => set(() => ({ user: demoUsers[role] })),
-      signup: (name, email, org) =>
-        set((s) => {
-          const u: User = { name, email, org, role: "student", plan: "none" };
-          return { user: u, accounts: { ...s.accounts, [email.toLowerCase()]: u } };
-        }),
-      logout: () => set(() => ({ user: null })),
-      loginAs: (u) => set(() => ({ user: u })),
-      /* Demo stand-in for OAuth: the provider returns a profile; a returning
-         profile keeps its plan, a new one starts without a plan. */
-      socialLogin: (provider) => {
-        const profile: User =
-          provider === "google"
-            ? { name: "Rafiq Ahmed", email: "rafiq.ahmed@gmail.example", org: "Independent", role: "student", plan: "none" }
-            : { name: "Apple user", email: "k7x2p9@privaterelay.apple.example", org: "Independent", role: "student", plan: "none" };
-        const u = state.accounts[profile.email] ?? profile;
-        set((s) => ({ user: u, accounts: { ...s.accounts, [profile.email]: u } }));
+      setUser: (u) => {
+        const user = toUser(u);
+        set(() => ({ user }));
+        return user;
+      },
+      login: async (identifier, password, role) => {
+        const u = toUser(await api<ApiUser>("/auth/login", { method: "POST", body: { identifier, password, role } }));
+        set(() => ({ user: u }));
         return u;
       },
-      subscribe: (plan) =>
-        set((s) => {
-          if (!s.user) return {};
-          const u = { ...s.user, plan };
-          return { user: u, accounts: { ...s.accounts, [u.email.toLowerCase()]: u } };
-        }),
+      signup: async (d) => {
+        const r = await api<{ email: string; dev_code: string | null }>("/auth/signup", {
+          method: "POST",
+          body: { name: d.name, email: d.email, phone: d.phone || null, password: d.password, work_group: d.workGroup, lang: d.lang },
+        });
+        return { email: r.email, devCode: r.dev_code };
+      },
+      verifyEmail: async (email, code) => {
+        const u = toUser(await api<ApiUser>("/auth/verify-email", { method: "POST", body: { email, code } }));
+        set(() => ({ user: u }));
+        return u;
+      },
+      resendCode: async (email, purpose = "verify") => (await api<{ dev_code: string | null }>("/auth/resend-code", { method: "POST", body: { email, purpose } })).dev_code,
+      /* The provider's signed ID token is verified by the backend. */
+      oauthLogin: async (provider, idToken, name) => {
+        const u = toUser(await api<ApiUser>(`/auth/oauth/${provider}`, { method: "POST", body: { id_token: idToken, name } }));
+        set(() => ({ user: u }));
+        return u;
+      },
+      logout: async () => {
+        try {
+          await api("/auth/logout", { method: "POST" });
+        } catch {
+          /* signed out locally either way */
+        }
+        set(() => ({ user: null }));
+      },
+      reloadUser: async () => {
+        try {
+          const u = toUser(await api<ApiUser>("/users/me"));
+          set(() => ({ user: u }));
+          return u;
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) set(() => ({ user: null }));
+          return null;
+        }
+      },
+      subscribe: async (plan, method, seats = 1) => {
+        const u = toUser(await api<ApiUser>("/me/subscription", { method: "POST", body: { plan_id: plan, method, seats } }));
+        set(() => ({ user: u }));
+        return u;
+      },
+      cancelPlan: async () => {
+        const r = await api<{ message: string }>("/me/subscription/cancel", { method: "POST" });
+        return r.message;
+      },
       enroll: (slug) => set((s) => ({ enrolled: s.enrolled.includes(slug) ? s.enrolled : [...s.enrolled, slug] })),
       toggleLesson: (slug, lessonId) =>
         set((s) => {

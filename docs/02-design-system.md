@@ -29,9 +29,9 @@ Tokens live in `frontend/src/app/globals.css` (`:root`) and are exposed to Tailw
 
 | Script | Face | Notes |
 |---|---|---|
-| Latin headings | Plus Jakarta Sans | `.font-display`, semibold to bold, −0.02em |
+| Latin headings | Inter | `.font-display`, semibold to bold, −0.015em |
 | Latin body | Inter | Reading text, tables, controls |
-| Bangla | SutonnyOMJ, then Noto Serif Bengali | Used when `<html lang="bn">` and for any Bengali characters; headings get 1.35 line-height |
+| Bangla | SutonnyOMJ, then Noto Serif Bengali | Applies to Bengali characters only; English words inside Bangla pages stay in Inter. Headings get 1.35 line-height in Bangla mode |
 
 **About Sutonny.** SutonnyMJ is Bijoy-encoded and can't render Unicode Bangla, so the site uses SutonnyOMJ, its Unicode build. It's picked up from the visitor's computer through `local()`. To serve it to everyone, add a licensed `frontend/public/fonts/SutonnyOMJ.woff2` and a `url()` to the `@font-face` in `globals.css`. Until then, Noto Serif Bengali (free, Unicode, real bold weights) is the fallback.
 

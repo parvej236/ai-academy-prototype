@@ -85,7 +85,7 @@
   --color-amber: var(--amber);
   --color-rose: var(--rose);
   --font-sans: var(--font-body);
-  --font-display: var(--font-heading);
+  --font-display: var(--font-body);
 }
 
 * {
@@ -104,12 +104,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Bangla: switch body + display to the Bengali face, loosen leading */
+/* Bangla: Inter stays first so any English words keep the same face as in
+   English mode; Inter has no Bengali glyphs, so Bangla characters fall
+   through to SutonnyOMJ / Noto Serif Bengali. Loosen leading for Bangla. */
 html[lang="bn"] body {
-  font-family: "Sutonny", var(--font-bangla), var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-body), "Sutonny", var(--font-bangla), system-ui, sans-serif;
 }
 html[lang="bn"] .font-display {
-  font-family: "Sutonny", var(--font-bangla), var(--font-heading), sans-serif;
+  font-family: var(--font-body), "Sutonny", var(--font-bangla), system-ui, sans-serif;
   letter-spacing: 0;
   font-weight: 600;
 }
@@ -164,8 +166,8 @@ a {
 }
 
 .font-display {
-  font-family: var(--font-heading), "Sutonny", var(--font-bangla), sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-body), "Sutonny", var(--font-bangla), system-ui, sans-serif;
+  letter-spacing: -0.015em;
 }
 
 .tnum {

@@ -38,7 +38,7 @@ frontend/src/
 ```
 
 ## State
-`lib/store.tsx` is a React context persisted to `localStorage`. It holds:
+`lib/store.tsx` is a React context. The signed-in user comes from the backend on load (`GET /api/v1/users/me`, via `lib/api.ts`). It's never stored in the browser; login, sign-up, verification, logout and plan checkout all call the API. The rest of the store is still persisted to `localStorage` until those screens move to the API. It holds:
 
 - the session user and plan
 - language
@@ -71,11 +71,11 @@ Course content, questions and forum posts stay in their authored language. The C
 | Front-end piece | Replace with |
 |---|---|
 | `lib/data.ts` exports | `GET` endpoints with the same shapes |
-| `store.login/signup` | Auth API: email or mobile + password, 6-digit email OTP, JWT/session cookie |
+| `store.login/signup` | **Done:** `/api/v1/auth/*`, httpOnly cookie sessions (see 06-backend.md) |
 | `store.socialLogin` | Google OAuth and Sign in with Apple; find or create the account by verified email |
 | `store.books`, `saveBook`, `deleteBook` | Book catalogue API with stock movements |
 | `store.placeOrder`, `setOrderStatus` | Orders API, payment (bKash / card) and SMS on status change; eBook download links |
-| `store.subscribe` + `/pricing` checkout | Payment gateway redirect (bKash, Nagad, SSLCommerz) and webhook |
+| `store.subscribe` + `/pricing` checkout | **Done** against `/api/v1/me/subscription` (demo payment); next: gateway redirect and webhook |
 | Lab answers scored in `app/app/lab/[id]` | Simulator Agent + Evaluation Engine API (stream turns, return rubric scores) |
 | Exam question draw in `app/app/exams/[id]` | Examiner Agent endpoint that returns a fresh question set per attempt |
 | `/admin/questions` "Generate" | Examiner Agent generation job, results stored as drafts |

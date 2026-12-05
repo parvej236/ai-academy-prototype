@@ -1,0 +1,3944 @@
+{
+ "departments": [
+  {
+   "id": "customs",
+   "name": "Customs",
+   "nameBn": "কাস্টমস",
+   "tagline": "Classification, valuation, clearance and enforcement at the border.",
+   "description": "Everything that happens between a ship's arrival and the release order: HS codes, customs value, the Bill of Entry in ASYCUDA World, rules of origin, bonded warehouses and what happens when a declaration is challenged.",
+   "head": "Dr. Farhana Rahim",
+   "headTitle": "Former Joint Commissioner, Customs House Chattogram",
+   "hue": 190,
+   "learners": 9420,
+   "categories": [
+    "Classification",
+    "Valuation",
+    "Procedures",
+    "Origin",
+    "Bonded and export",
+    "Trade finance",
+    "Enforcement and penalties",
+    "Exam prep"
+   ],
+   "forWho": [
+    "C&F Agents",
+    "Importers",
+    "Exporters",
+    "Freight forwarders"
+   ]
+  },
+  {
+   "id": "vat",
+   "name": "VAT",
+   "nameBn": "ভ্যাট",
+   "tagline": "VAT and supplementary duty, from registration to the audit room.",
+   "description": "The VAT and Supplementary Duty Act 2012 as businesses live it: registration, Mushak returns and records, input tax and rebate, VAT deduction at source, sector rules and how to answer a demand notice.",
+   "head": "Nusrat Jahan, ACA",
+   "headTitle": "Partner, indirect tax practice",
+   "hue": 245,
+   "learners": 6180,
+   "categories": [
+    "Registration and returns",
+    "Input tax and rebate",
+    "VAT deduction at source",
+    "Supplementary duty",
+    "Mushak forms and records",
+    "Sector VAT",
+    "VAT audit and disputes",
+    "Practitioner certification"
+   ],
+   "forWho": [
+    "Tax practitioners",
+    "Accountants",
+    "Importers",
+    "Manufacturers"
+   ]
+  },
+  {
+   "id": "tax",
+   "name": "Tax",
+   "nameBn": "আয়কর",
+   "tagline": "Income tax for people, companies and withholding agents.",
+   "description": "Income tax under the Income Tax Act 2023: returns for individuals and companies, TDS and AIT, transfer pricing for related-party trade, assessment and audit, and lawful planning for trading businesses.",
+   "head": "Mahmuda Sultana, FCA",
+   "headTitle": "Head of tax, mid-sized audit firm",
+   "hue": 160,
+   "learners": 4870,
+   "categories": [
+    "Income Tax Act 2023",
+    "Income tax returns",
+    "Withholding tax (TDS and AIT)",
+    "Corporate tax",
+    "Transfer pricing",
+    "Assessment and audit",
+    "Tax planning",
+    "Exam prep"
+   ],
+   "forWho": [
+    "Tax practitioners",
+    "Finance teams",
+    "Business owners",
+    "Accountants"
+   ]
+  },
+  {
+   "id": "judgement",
+   "name": "Judgement",
+   "nameBn": "রায় ও আপিল",
+   "tagline": "Appeals, tribunal practice and the rulings that settle disputes.",
+   "description": "What happens after a dispute: appeals to the Commissioner (Appeals) and the appellate tribunals, writ petitions in the High Court Division, alternative dispute resolution, and digests of how rulings on valuation and classification tend to go.",
+   "head": "Barrister Sabrina Haque",
+   "headTitle": "Advocate, Supreme Court of Bangladesh",
+   "hue": 30,
+   "learners": 2340,
+   "categories": [
+    "Appellate tribunal",
+    "High Court and writs",
+    "ADR and settlement",
+    "Appeal drafting",
+    "Evidence and hearings",
+    "Case law digests"
+   ],
+   "forWho": [
+    "Lawyers",
+    "Tax practitioners",
+    "C&F Agents",
+    "In-house counsel"
+   ]
+  }
+ ],
+ "plans": [
+  {
+   "id": "monthly",
+   "name": "Monthly",
+   "price": 1500,
+   "period": "month",
+   "for": "Try the academy on your own schedule.",
+   "features": [
+    "All published courses",
+    "Practical lab, 10 attempts a month",
+    "Quizzes and mock exams",
+    "Community forum"
+   ]
+  },
+  {
+   "id": "professional",
+   "name": "Professional",
+   "price": 3900,
+   "period": "quarter",
+   "for": "For agents and practitioners preparing seriously.",
+   "features": [
+    "Everything in Monthly",
+    "Unlimited lab attempts",
+    "Expert-led live classes and recordings",
+    "Assigned mentor and monthly report",
+    "Viva board practice",
+    "Verifiable certificates"
+   ]
+  },
+  {
+   "id": "firm",
+   "name": "Firm",
+   "price": 2900,
+   "period": "seat / quarter",
+   "for": "C&F firms, importers and tax practices with 5+ staff.",
+   "features": [
+    "Everything in Professional",
+    "Firm workspace and admin",
+    "Staff progress reports",
+    "Custom cases from your own consignments",
+    "Invoice billing"
+   ]
+  }
+ ],
+ "courses": [
+  {
+   "slug": "hs-classification",
+   "code": "HS",
+   "title": "HS classification in practice",
+   "summary": "Classify goods the way an assessing officer will check them: the six General Interpretative Rules, section and chapter notes, and Bangladesh's 8-digit operative tariff.",
+   "department": "customs",
+   "category": "Classification",
+   "type": "Video course",
+   "language": "Bilingual",
+   "level": "Intermediate",
+   "hours": 14,
+   "rating": 4.8,
+   "learners": 3120,
+   "instructor": "Dr. Farhana Rahim",
+   "instructorTitle": "Former Joint Commissioner, Customs House Chattogram",
+   "audience": [
+    "C&F Agents",
+    "Importers",
+    "Customs consultants"
+   ],
+   "outcomes": [
+    "Apply GIR 1 to 6 in the correct order",
+    "Read section, chapter and subheading notes without guessing",
+    "Defend a classification during physical examination",
+    "Spot classification risk before the Bill of Entry is lodged"
+   ],
+   "hue": 190,
+   "status": "published",
+   "updated": "2026-11-12",
+   "modules": [
+    {
+     "title": "How the Harmonized System is built",
+     "lessons": [
+      {
+       "id": "hs-1",
+       "title": "Sections, chapters, headings and subheadings",
+       "kind": "video",
+       "minutes": 18,
+       "preview": true
+      },
+      {
+       "id": "hs-2",
+       "title": "Bangladesh operative tariff and the 8-digit code",
+       "kind": "video",
+       "minutes": 22,
+       "preview": true
+      },
+      {
+       "id": "hs-3",
+       "title": "Reading the legal notes",
+       "kind": "reading",
+       "minutes": 12,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "The General Interpretative Rules",
+     "lessons": [
+      {
+       "id": "hs-4",
+       "title": "GIR 1: terms of headings come first",
+       "kind": "video",
+       "minutes": 20,
+       "preview": false
+      },
+      {
+       "id": "hs-5",
+       "title": "GIR 2(a) and 2(b): unassembled and mixed goods",
+       "kind": "video",
+       "minutes": 26,
+       "preview": false
+      },
+      {
+       "id": "hs-6",
+       "title": "GIR 3: when two headings fit",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "hs-7",
+       "title": "GIR 4 to 6 and subheading-level choices",
+       "kind": "video",
+       "minutes": 24,
+       "preview": false
+      },
+      {
+       "id": "hs-8",
+       "title": "Checkpoint: rules in order",
+       "kind": "quiz",
+       "minutes": 15,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Classification under pressure",
+     "lessons": [
+      {
+       "id": "hs-9",
+       "title": "Machines, parts and accessories (Chapters 84–85)",
+       "kind": "video",
+       "minutes": 34,
+       "preview": false
+      },
+      {
+       "id": "hs-10",
+       "title": "Textiles and made-ups (Section XI)",
+       "kind": "video",
+       "minutes": 29,
+       "preview": false
+      },
+      {
+       "id": "hs-11",
+       "title": "Lab: mis-declared laptop consignment",
+       "kind": "lab",
+       "minutes": 40,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "customs-valuation",
+   "code": "CV",
+   "title": "Customs valuation under the WTO agreement",
+   "summary": "Transaction value and the five fallback methods, worked through real invoice disputes, related-party sales and the Customs Valuation Rules 2000.",
+   "department": "customs",
+   "category": "Valuation",
+   "type": "Video course",
+   "language": "English",
+   "level": "Advanced",
+   "hours": 11,
+   "rating": 4.7,
+   "learners": 1874,
+   "instructor": "Md. Tanvir Hasan, FCMA",
+   "instructorTitle": "Trade compliance advisor, 18 years in valuation disputes",
+   "audience": [
+    "Importers",
+    "Tax practitioners",
+    "Auditors"
+   ],
+   "outcomes": [
+    "Build a transaction value with every required addition",
+    "Know when an officer may reject the declared price",
+    "Work through Methods 2 to 6 in sequence",
+    "Prepare evidence for a valuation hearing"
+   ],
+   "hue": 265,
+   "status": "published",
+   "updated": "2026-10-30",
+   "modules": [
+    {
+     "title": "Transaction value",
+     "lessons": [
+      {
+       "id": "cv-1",
+       "title": "What counts as the price actually paid",
+       "kind": "video",
+       "minutes": 21,
+       "preview": true
+      },
+      {
+       "id": "cv-2",
+       "title": "Additions: freight, insurance, royalties, assists",
+       "kind": "video",
+       "minutes": 27,
+       "preview": false
+      },
+      {
+       "id": "cv-3",
+       "title": "Related-party transactions",
+       "kind": "video",
+       "minutes": 25,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "When the declared value is rejected",
+     "lessons": [
+      {
+       "id": "cv-4",
+       "title": "Grounds for doubt and the consultation process",
+       "kind": "video",
+       "minutes": 19,
+       "preview": false
+      },
+      {
+       "id": "cv-5",
+       "title": "Methods 2 and 3: identical and similar goods",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "cv-6",
+       "title": "Methods 4 to 6: deductive, computed, fallback",
+       "kind": "video",
+       "minutes": 30,
+       "preview": false
+      },
+      {
+       "id": "cv-7",
+       "title": "Lab: under-invoiced fabric consignment",
+       "kind": "lab",
+       "minutes": 45,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "asycuda-world",
+   "code": "AW",
+   "title": "ASYCUDA World: lodging a Bill of Entry",
+   "summary": "Field by field through the Bill of Entry, from manifest matching to assessment notice, with the errors that trigger amendment fees.",
+   "department": "customs",
+   "category": "Procedures",
+   "type": "Video course",
+   "language": "Bangla",
+   "level": "Foundation",
+   "hours": 8,
+   "rating": 4.9,
+   "learners": 4410,
+   "instructor": "Shirin Akter",
+   "instructorTitle": "Licensed C&F Agent, Benapole and Dhaka ICD",
+   "audience": [
+    "C&F Agents",
+    "New importers",
+    "Freight forwarders"
+   ],
+   "outcomes": [
+    "Complete every box of the Bill of Entry",
+    "Match against IGM and house BL correctly",
+    "Read the assessment notice and payment slip",
+    "Avoid the ten most common amendment triggers"
+   ],
+   "hue": 160,
+   "status": "published",
+   "updated": "2026-11-18",
+   "modules": [
+    {
+     "title": "Before you lodge",
+     "lessons": [
+      {
+       "id": "aw-1",
+       "title": "User roles and digital signature",
+       "kind": "video",
+       "minutes": 14,
+       "preview": true
+      },
+      {
+       "id": "aw-2",
+       "title": "Manifest, IGM and rotation numbers",
+       "kind": "video",
+       "minutes": 17,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "The Bill of Entry, box by box",
+     "lessons": [
+      {
+       "id": "aw-3",
+       "title": "General segment",
+       "kind": "video",
+       "minutes": 22,
+       "preview": false
+      },
+      {
+       "id": "aw-4",
+       "title": "Item segment and attached documents",
+       "kind": "video",
+       "minutes": 26,
+       "preview": false
+      },
+      {
+       "id": "aw-5",
+       "title": "Assessment, payment and release",
+       "kind": "video",
+       "minutes": 18,
+       "preview": false
+      },
+      {
+       "id": "aw-6",
+       "title": "Checkpoint: spot the error",
+       "kind": "quiz",
+       "minutes": 12,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "vat-sd-importers",
+   "code": "VT",
+   "title": "VAT and supplementary duty for importers",
+   "summary": "How import VAT, AT, AIT and supplementary duty stack on assessable value, and how to recover what you are entitled to under the VAT and SD Act 2012.",
+   "department": "vat",
+   "category": "Input tax and rebate",
+   "type": "Video course",
+   "language": "Bilingual",
+   "level": "Intermediate",
+   "hours": 9,
+   "rating": 4.6,
+   "learners": 2290,
+   "instructor": "Nusrat Jahan, ACA",
+   "instructorTitle": "Partner, indirect tax practice",
+   "audience": [
+    "Tax practitioners",
+    "Importers",
+    "Accountants"
+   ],
+   "outcomes": [
+    "Calculate the full duty stack on any consignment",
+    "Claim input tax on imported raw materials",
+    "Handle AT adjustment in the monthly return",
+    "Respond to a VAT audit query"
+   ],
+   "hue": 320,
+   "status": "published",
+   "updated": "2026-09-21",
+   "modules": [
+    {
+     "title": "The duty stack",
+     "lessons": [
+      {
+       "id": "vt-1",
+       "title": "CD, RD, SD, VAT, AIT, AT in order",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "vt-2",
+       "title": "Worked example: 40 ft container of ceramics",
+       "kind": "reading",
+       "minutes": 15,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Recovering tax",
+     "lessons": [
+      {
+       "id": "vt-3",
+       "title": "Input tax credit on imports",
+       "kind": "video",
+       "minutes": 22,
+       "preview": false
+      },
+      {
+       "id": "vt-4",
+       "title": "AT adjustment in Mushak 9.1",
+       "kind": "video",
+       "minutes": 19,
+       "preview": false
+      },
+      {
+       "id": "vt-5",
+       "title": "Lab: VAT rebate claim review",
+       "kind": "lab",
+       "minutes": 35,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "rules-of-origin",
+   "code": "RO",
+   "title": "Rules of origin and preferential tariffs",
+   "summary": "SAFTA, APTA and GSP origin criteria, certificate checks and what happens when a preference claim is challenged.",
+   "department": "customs",
+   "category": "Origin",
+   "type": "Short course",
+   "language": "English",
+   "level": "Advanced",
+   "hours": 7,
+   "rating": 4.5,
+   "learners": 980,
+   "instructor": "Arif Chowdhury",
+   "instructorTitle": "Trade policy researcher",
+   "audience": [
+    "Importers",
+    "Exporters",
+    "Customs consultants"
+   ],
+   "outcomes": [
+    "Apply wholly obtained and substantial transformation tests",
+    "Verify a certificate of origin",
+    "Calculate regional value content"
+   ],
+   "hue": 35,
+   "status": "review",
+   "updated": "2026-11-22",
+   "modules": [
+    {
+     "title": "Origin basics",
+     "lessons": [
+      {
+       "id": "ro-1",
+       "title": "Why origin matters at the border",
+       "kind": "video",
+       "minutes": 16,
+       "preview": true
+      },
+      {
+       "id": "ro-2",
+       "title": "Change in tariff heading vs value content",
+       "kind": "video",
+       "minutes": 28,
+       "preview": false
+      },
+      {
+       "id": "ro-3",
+       "title": "Lab: SAFTA claim on yarn",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "lc-trade-finance",
+   "code": "LC",
+   "title": "Letters of credit and trade documents",
+   "summary": "UCP 600 for the people who actually handle the papers: LC terms, discrepancies, and how bank documents line up with customs documents.",
+   "department": "customs",
+   "category": "Trade finance",
+   "type": "Short course",
+   "language": "Bilingual",
+   "level": "Foundation",
+   "hours": 6,
+   "rating": 4.7,
+   "learners": 1650,
+   "instructor": "Kamrul Islam",
+   "instructorTitle": "Former trade services head, private commercial bank",
+   "audience": [
+    "Importers",
+    "Bankers",
+    "Freight forwarders"
+   ],
+   "outcomes": [
+    "Read an LC line by line",
+    "Catch discrepancies before presentation",
+    "Align LCAF, invoice and BL"
+   ],
+   "hue": 215,
+   "status": "published",
+   "updated": "2026-08-14",
+   "modules": [
+    {
+     "title": "Working with LCs",
+     "lessons": [
+      {
+       "id": "lc-1",
+       "title": "Parties, types and the LCAF",
+       "kind": "video",
+       "minutes": 18,
+       "preview": true
+      },
+      {
+       "id": "lc-2",
+       "title": "Document checklist under UCP 600",
+       "kind": "video",
+       "minutes": 24,
+       "preview": false
+      },
+      {
+       "id": "lc-3",
+       "title": "Checkpoint: find the discrepancy",
+       "kind": "quiz",
+       "minutes": 10,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cf-licensing-prep",
+   "code": "CF",
+   "title": "C&F agent licensing exam preparation",
+   "summary": "Structured revision for the Customs Agent Licensing examination: Customs Act 1969, procedures, tariff and viva practice with past-style questions.",
+   "department": "customs",
+   "category": "Exam prep",
+   "type": "Exam prep",
+   "language": "Bangla",
+   "level": "Intermediate",
+   "hours": 20,
+   "rating": 4.8,
+   "learners": 2730,
+   "instructor": "Panel of examiners",
+   "instructorTitle": "Four former customs officials",
+   "audience": [
+    "Aspiring C&F Agents"
+   ],
+   "outcomes": [
+    "Cover the full written syllabus",
+    "Sit three timed mock papers",
+    "Practise the viva with the AI examiner"
+   ],
+   "hue": 250,
+   "status": "published",
+   "updated": "2026-11-02",
+   "modules": [
+    {
+     "title": "Customs Act 1969",
+     "lessons": [
+      {
+       "id": "cf-1",
+       "title": "Key sections every agent is asked about",
+       "kind": "video",
+       "minutes": 35,
+       "preview": true
+      },
+      {
+       "id": "cf-2",
+       "title": "Offences and penalties (Section 156)",
+       "kind": "video",
+       "minutes": 28,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Mock papers",
+     "lessons": [
+      {
+       "id": "cf-3",
+       "title": "Mock paper 1",
+       "kind": "quiz",
+       "minutes": 90,
+       "preview": false
+      },
+      {
+       "id": "cf-4",
+       "title": "Viva practice with the examiner agent",
+       "kind": "lab",
+       "minutes": 25,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "bonded-warehouse",
+   "code": "BW",
+   "title": "Bonded warehouse and export incentives",
+   "summary": "Bond licensing, entitlement, UD and UP, and duty drawback for export-oriented factories.",
+   "department": "customs",
+   "category": "Bonded and export",
+   "type": "Video course",
+   "language": "Bangla",
+   "level": "Advanced",
+   "hours": 10,
+   "rating": 4.4,
+   "learners": 640,
+   "instructor": "Mahbubul Alam",
+   "instructorTitle": "Bond commissionerate consultant",
+   "audience": [
+    "Exporters",
+    "Factory compliance teams"
+   ],
+   "outcomes": [
+    "Maintain bond registers correctly",
+    "Calculate entitlement",
+    "Prepare for a bond audit"
+   ],
+   "hue": 290,
+   "status": "draft",
+   "updated": "2026-11-24",
+   "modules": [
+    {
+     "title": "Bond basics",
+     "lessons": [
+      {
+       "id": "bw-1",
+       "title": "Licence types and conditions",
+       "kind": "video",
+       "minutes": 20,
+       "preview": true
+      },
+      {
+       "id": "bw-2",
+       "title": "UD, UP and entitlement",
+       "kind": "video",
+       "minutes": 27,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "export-procedures",
+   "code": "EX",
+   "title": "Export procedures and the shipping bill",
+   "department": "customs",
+   "category": "Procedures",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "From EXP form to shipping bill and export general manifest, with the checks that hold export cargo at the port.",
+   "level": "Foundation",
+   "hours": 6,
+   "rating": 4.7,
+   "learners": 1980,
+   "instructor": "Shirin Akter",
+   "instructorTitle": "Licensed C&F Agent, Benapole and Dhaka ICD",
+   "audience": [
+    "Exporters",
+    "C&F Agents"
+   ],
+   "outcomes": [
+    "Prepare a shipping bill without amendments",
+    "Match EXP, invoice and packing list",
+    "Know what triggers export examination"
+   ],
+   "hue": 175,
+   "modules": [
+    {
+     "title": "Before shipment",
+     "lessons": [
+      {
+       "id": "export-procedures-1-1",
+       "title": "EXP form and bank endorsement",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "export-procedures-1-2",
+       "title": "Shipping bill in ASYCUDA World",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "export-procedures-1-3",
+       "title": "Checkpoint: export documents",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "At the port",
+     "lessons": [
+      {
+       "id": "export-procedures-2-1",
+       "title": "Examination and sealing",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "export-procedures-2-2",
+       "title": "Export general manifest",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "export-procedures-2-3",
+       "title": "Lab: shipping bill with a short shipment",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "customs-enforcement",
+   "code": "EN",
+   "title": "Offences, seizure and penalties",
+   "department": "customs",
+   "category": "Enforcement and penalties",
+   "type": "Video course",
+   "language": "Bilingual",
+   "summary": "What counts as a customs offence, how seizure and adjudication work, and how to protect a client's position from the first notice.",
+   "level": "Advanced",
+   "hours": 8,
+   "rating": 4.6,
+   "learners": 1120,
+   "instructor": "Md. Tanvir Hasan, FCMA",
+   "instructorTitle": "Trade compliance advisor",
+   "audience": [
+    "C&F Agents",
+    "Importers",
+    "Lawyers"
+   ],
+   "outcomes": [
+    "Tell a mis-declaration from smuggling",
+    "Respond to a show-cause notice",
+    "Estimate penalty exposure"
+   ],
+   "hue": 200,
+   "modules": [
+    {
+     "title": "Offences",
+     "lessons": [
+      {
+       "id": "customs-enforcement-1-1",
+       "title": "Mis-declaration, under-invoicing and smuggling",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "customs-enforcement-1-2",
+       "title": "Seizure and detention",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "customs-enforcement-1-3",
+       "title": "Reading: penalty table explained",
+       "kind": "reading",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Adjudication",
+     "lessons": [
+      {
+       "id": "customs-enforcement-2-1",
+       "title": "Show-cause notice: what to write",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "customs-enforcement-2-2",
+       "title": "Adjudication hearing",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "customs-enforcement-2-3",
+       "title": "Case: undeclared goods in a mixed container",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "duty-drawback",
+   "code": "DD",
+   "title": "Duty drawback and export incentives",
+   "department": "customs",
+   "category": "Bonded and export",
+   "type": "Video course",
+   "language": "Bilingual",
+   "summary": "Claiming back duty on inputs used in exported goods, cash incentives on export proceeds, and the records each claim needs.",
+   "level": "Intermediate",
+   "hours": 5,
+   "rating": 4.6,
+   "learners": 830,
+   "instructor": "Mahbubul Alam",
+   "instructorTitle": "Bond commissionerate consultant",
+   "audience": [
+    "Exporters",
+    "Factory compliance teams"
+   ],
+   "outcomes": [
+    "Prepare a drawback claim",
+    "Apply for export cash incentives",
+    "Keep the records an audit asks for"
+   ],
+   "hue": 195,
+   "modules": [
+    {
+     "title": "Drawback",
+     "lessons": [
+      {
+       "id": "duty-drawback-1-1",
+       "title": "Which duties can be claimed back",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "duty-drawback-1-2",
+       "title": "Input-output coefficients",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "duty-drawback-1-3",
+       "title": "Checkpoint: eligible inputs",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Incentives",
+     "lessons": [
+      {
+       "id": "duty-drawback-2-1",
+       "title": "Cash incentives on export proceeds",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "duty-drawback-2-2",
+       "title": "Case: a knitwear exporter's claim",
+       "kind": "lab",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "aeo-green-channel",
+   "code": "AE",
+   "title": "Authorised economic operator and green channel",
+   "department": "customs",
+   "category": "Procedures",
+   "type": "Short course",
+   "language": "English",
+   "summary": "How risk management selects consignments, what AEO status requires, and how compliant importers earn faster clearance.",
+   "level": "Intermediate",
+   "hours": 4,
+   "rating": 4.5,
+   "learners": 640,
+   "instructor": "Arif Chowdhury",
+   "instructorTitle": "Trade policy researcher",
+   "audience": [
+    "Importers",
+    "Compliance teams"
+   ],
+   "outcomes": [
+    "Explain red, yellow and green channel selection",
+    "Prepare an AEO self-assessment",
+    "Keep records that survive a post-clearance audit"
+   ],
+   "hue": 185,
+   "modules": [
+    {
+     "title": "Risk management",
+     "lessons": [
+      {
+       "id": "aeo-green-channel-1-1",
+       "title": "How channels are selected",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "aeo-green-channel-1-2",
+       "title": "Post-clearance audit",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "AEO",
+     "lessons": [
+      {
+       "id": "aeo-green-channel-2-1",
+       "title": "Eligibility and benefits",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "aeo-green-channel-2-2",
+       "title": "Template: AEO self-assessment",
+       "kind": "reading",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "customs-certificate",
+   "code": "CC",
+   "title": "Customs compliance certificate",
+   "department": "customs",
+   "category": "Exam prep",
+   "type": "Certificate programme",
+   "language": "Bilingual",
+   "summary": "A 12-week programme across classification, valuation, procedures and origin, ending in a proctored exam and a practical lab assessment.",
+   "level": "Intermediate",
+   "hours": 36,
+   "rating": 4.9,
+   "learners": 860,
+   "instructor": "Panel of examiners",
+   "instructorTitle": "Former customs officials and senior agents",
+   "audience": [
+    "C&F Agents",
+    "Compliance officers"
+   ],
+   "outcomes": [
+    "Pass the four-module assessment",
+    "Complete three graded lab cases",
+    "Earn a verifiable certificate"
+   ],
+   "hue": 210,
+   "modules": [
+    {
+     "title": "Core modules",
+     "lessons": [
+      {
+       "id": "customs-certificate-1-1",
+       "title": "Classification module",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "customs-certificate-1-2",
+       "title": "Valuation module",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "customs-certificate-1-3",
+       "title": "Procedures module",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "customs-certificate-1-4",
+       "title": "Origin module",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Assessment",
+     "lessons": [
+      {
+       "id": "customs-certificate-2-1",
+       "title": "Mock: full paper",
+       "kind": "quiz",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "customs-certificate-2-2",
+       "title": "Lab: graded case set",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      },
+      {
+       "id": "customs-certificate-2-3",
+       "title": "Final proctored exam",
+       "kind": "video",
+       "minutes": 15,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "vat-registration-returns",
+   "code": "VR",
+   "title": "VAT registration and the monthly return",
+   "department": "vat",
+   "category": "Registration and returns",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "Registration and turnover thresholds, the BIN, and filling in Mushak 9.1 line by line, including late and amended returns.",
+   "level": "Foundation",
+   "hours": 7,
+   "rating": 4.8,
+   "learners": 2640,
+   "instructor": "Nusrat Jahan, ACA",
+   "instructorTitle": "Partner, indirect tax practice",
+   "audience": [
+    "Accountants",
+    "Business owners"
+   ],
+   "outcomes": [
+    "Register or enlist a business correctly",
+    "Complete Mushak 9.1 without errors",
+    "Handle a late or amended return"
+   ],
+   "hue": 240,
+   "modules": [
+    {
+     "title": "Registration",
+     "lessons": [
+      {
+       "id": "vat-registration-returns-1-1",
+       "title": "Who must register, who enlists",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "vat-registration-returns-1-2",
+       "title": "The BIN and changes to registration",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "vat-registration-returns-1-3",
+       "title": "Checkpoint: thresholds",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "The monthly return",
+     "lessons": [
+      {
+       "id": "vat-registration-returns-2-1",
+       "title": "Mushak 9.1, part by part",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "vat-registration-returns-2-2",
+       "title": "Late returns, interest and penalties",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "vat-registration-returns-2-3",
+       "title": "Lab: return with a credit note",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "vds-withholding",
+   "code": "VD",
+   "title": "VAT deduction at source for withholding entities",
+   "department": "vat",
+   "category": "VAT deduction at source",
+   "type": "Live cohort",
+   "language": "Bilingual",
+   "summary": "A four-week live cohort on VDS: who must deduct, at what rate, Mushak 6.6 certificates and depositing on time.",
+   "level": "Intermediate",
+   "hours": 8,
+   "rating": 4.7,
+   "learners": 1310,
+   "instructor": "Sadia Afrin",
+   "instructorTitle": "Tax practitioner, Afrin & Co.",
+   "audience": [
+    "Finance teams",
+    "Tax practitioners"
+   ],
+   "outcomes": [
+    "Identify withholding entities and services",
+    "Issue Mushak 6.6 correctly",
+    "Reconcile VDS in the return"
+   ],
+   "hue": 250,
+   "modules": [
+    {
+     "title": "Live sessions",
+     "lessons": [
+      {
+       "id": "vds-withholding-1-1",
+       "title": "Week 1: who deducts and when",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "vds-withholding-1-2",
+       "title": "Week 2: rates by service",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "vds-withholding-1-3",
+       "title": "Week 3: certificates and deposit",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "vds-withholding-1-4",
+       "title": "Week 4: reconciliation clinic",
+       "kind": "lab",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "mushak-forms-records",
+   "code": "MF",
+   "title": "Mushak forms and record keeping",
+   "department": "vat",
+   "category": "Mushak forms and records",
+   "type": "Short course",
+   "language": "Bangla",
+   "summary": "The purchase and sales registers, tax invoices, credit and debit notes: which form, when, and how long to keep it.",
+   "level": "Foundation",
+   "hours": 3,
+   "rating": 4.6,
+   "learners": 2210,
+   "instructor": "Imran Hossain, ITP",
+   "instructorTitle": "VAT consultant",
+   "audience": [
+    "Accountants",
+    "Shop and factory staff"
+   ],
+   "outcomes": [
+    "Keep Mushak 6.1 and 6.2 registers",
+    "Issue a valid Mushak 6.3 invoice",
+    "Use credit and debit notes correctly"
+   ],
+   "hue": 235,
+   "modules": [
+    {
+     "title": "Registers and invoices",
+     "lessons": [
+      {
+       "id": "mushak-forms-records-1-1",
+       "title": "Purchase and sales registers",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "mushak-forms-records-1-2",
+       "title": "The tax invoice",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "mushak-forms-records-1-3",
+       "title": "Credit and debit notes",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "mushak-forms-records-1-4",
+       "title": "Template: monthly record checklist",
+       "kind": "reading",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "sd-goods-services",
+   "code": "SD",
+   "title": "Supplementary duty on goods and services",
+   "department": "vat",
+   "category": "Supplementary duty",
+   "type": "Video course",
+   "language": "English",
+   "summary": "Where SD applies, how it stacks with VAT at import and at local supply, and the common errors that lead to demands.",
+   "level": "Intermediate",
+   "hours": 5,
+   "rating": 4.5,
+   "learners": 980,
+   "instructor": "Nusrat Jahan, ACA",
+   "instructorTitle": "Partner, indirect tax practice",
+   "audience": [
+    "Manufacturers",
+    "Importers"
+   ],
+   "outcomes": [
+    "Find the SD rate for a product",
+    "Calculate SD at import and local supply",
+    "Avoid double counting with VAT"
+   ],
+   "hue": 255,
+   "modules": [
+    {
+     "title": "SD basics",
+     "lessons": [
+      {
+       "id": "sd-goods-services-1-1",
+       "title": "Goods and services under SD",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "sd-goods-services-1-2",
+       "title": "SD at import vs local supply",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "Calculations",
+     "lessons": [
+      {
+       "id": "sd-goods-services-2-1",
+       "title": "Worked examples",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "sd-goods-services-2-2",
+       "title": "Checkpoint: SD and VAT together",
+       "kind": "quiz",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "vat-ecommerce",
+   "code": "VE",
+   "title": "VAT for e-commerce and digital services",
+   "department": "vat",
+   "category": "Sector VAT",
+   "type": "Short course",
+   "language": "English",
+   "summary": "Online sellers, platforms and foreign digital services: who registers, who collects, and how marketplace sales are reported.",
+   "level": "Intermediate",
+   "hours": 4,
+   "rating": 4.4,
+   "learners": 760,
+   "instructor": "Tahsin Ahmed",
+   "instructorTitle": "Digital tax advisor",
+   "audience": [
+    "Online sellers",
+    "Tax practitioners"
+   ],
+   "outcomes": [
+    "Apply VAT to marketplace sales",
+    "Handle foreign digital services",
+    "Report platform commission correctly"
+   ],
+   "hue": 230,
+   "modules": [
+    {
+     "title": "Selling online",
+     "lessons": [
+      {
+       "id": "vat-ecommerce-1-1",
+       "title": "Marketplace and own-website sales",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "vat-ecommerce-1-2",
+       "title": "Commission and delivery charges",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "Digital services",
+     "lessons": [
+      {
+       "id": "vat-ecommerce-2-1",
+       "title": "Foreign service providers",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "vat-ecommerce-2-2",
+       "title": "Case: a subscription app",
+       "kind": "lab",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "review",
+   "updated": "2026-11-10",
+   "slug": "vat-construction",
+   "code": "VC",
+   "title": "VAT in construction and procurement contracts",
+   "department": "vat",
+   "category": "Sector VAT",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "Contractors, sub-contractors and government procurement: VAT on bills, VDS on payments and input tax on materials.",
+   "level": "Advanced",
+   "hours": 6,
+   "rating": 4.5,
+   "learners": 0,
+   "instructor": "Imran Hossain, ITP",
+   "instructorTitle": "VAT consultant",
+   "audience": [
+    "Contractors",
+    "Procurement teams"
+   ],
+   "outcomes": [
+    "Apply VAT to running bills",
+    "Handle VDS on contract payments",
+    "Claim input tax on materials"
+   ],
+   "hue": 245,
+   "modules": [
+    {
+     "title": "Contracts",
+     "lessons": [
+      {
+       "id": "vat-construction-1-1",
+       "title": "VAT on running bills",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "vat-construction-1-2",
+       "title": "Sub-contracting chains",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "Payments",
+     "lessons": [
+      {
+       "id": "vat-construction-2-1",
+       "title": "VDS on contract payments",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "vat-construction-2-2",
+       "title": "Lab: a road project's monthly return",
+       "kind": "lab",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "vat-audit-response",
+   "code": "VA",
+   "title": "Answering a VAT audit and demand notice",
+   "department": "vat",
+   "category": "VAT audit and disputes",
+   "type": "Case clinic",
+   "language": "Bilingual",
+   "summary": "Small-group clinic on real-style audit files: reconciling records, writing the reply and deciding between ADR and appeal.",
+   "level": "Advanced",
+   "hours": 6,
+   "rating": 4.8,
+   "learners": 540,
+   "instructor": "Nusrat Jahan, ACA",
+   "instructorTitle": "Partner, indirect tax practice",
+   "audience": [
+    "Tax practitioners",
+    "Finance managers"
+   ],
+   "outcomes": [
+    "Reconcile records to an audit finding",
+    "Write a reply that addresses each point",
+    "Choose ADR or appeal"
+   ],
+   "hue": 260,
+   "modules": [
+    {
+     "title": "Clinic files",
+     "lessons": [
+      {
+       "id": "vat-audit-response-1-1",
+       "title": "Case: input tax disallowed",
+       "kind": "lab",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "vat-audit-response-1-2",
+       "title": "Case: turnover gap from bank statements",
+       "kind": "lab",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "vat-audit-response-1-3",
+       "title": "Case: VDS not deposited",
+       "kind": "lab",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Responding",
+     "lessons": [
+      {
+       "id": "vat-audit-response-2-1",
+       "title": "Writing the reply",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "vat-audit-response-2-2",
+       "title": "ADR or appeal: deciding",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "certified-vat-practitioner",
+   "code": "CV",
+   "title": "Certified VAT practitioner programme",
+   "department": "vat",
+   "category": "Practitioner certification",
+   "type": "Certificate programme",
+   "language": "Bilingual",
+   "summary": "Ten weeks covering the whole Act with weekly assessments, two live clinics and a final exam with a verifiable certificate.",
+   "level": "Intermediate",
+   "hours": 30,
+   "rating": 4.9,
+   "learners": 690,
+   "instructor": "Panel of practitioners",
+   "instructorTitle": "Senior VAT consultants",
+   "audience": [
+    "Accountants",
+    "Aspiring VAT consultants"
+   ],
+   "outcomes": [
+    "Cover the VAT and SD Act end to end",
+    "Pass weekly assessments",
+    "Earn a verifiable certificate"
+   ],
+   "hue": 240,
+   "modules": [
+    {
+     "title": "Programme",
+     "lessons": [
+      {
+       "id": "certified-vat-practitioner-1-1",
+       "title": "Registration and returns",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "certified-vat-practitioner-1-2",
+       "title": "Input tax and rebate",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "certified-vat-practitioner-1-3",
+       "title": "VDS and SD",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "certified-vat-practitioner-1-4",
+       "title": "Audit and disputes",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Assessment",
+     "lessons": [
+      {
+       "id": "certified-vat-practitioner-2-1",
+       "title": "Mock: final paper",
+       "kind": "quiz",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "certified-vat-practitioner-2-2",
+       "title": "Final exam",
+       "kind": "video",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "income-tax-act-2023",
+   "code": "IT",
+   "title": "Income Tax Act 2023: what changed",
+   "department": "tax",
+   "category": "Income Tax Act 2023",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "The structure of the new Act, the main changes from the 1984 Ordinance, and what they mean for returns, withholding and assessment.",
+   "level": "Foundation",
+   "hours": 5,
+   "rating": 4.7,
+   "learners": 2080,
+   "instructor": "Mahmuda Sultana, FCA",
+   "instructorTitle": "Head of tax, mid-sized audit firm",
+   "audience": [
+    "Tax practitioners",
+    "Accountants"
+   ],
+   "outcomes": [
+    "Find your way around the new Act",
+    "Know the main changes from the Ordinance",
+    "Update client checklists"
+   ],
+   "hue": 155,
+   "modules": [
+    {
+     "title": "The new Act",
+     "lessons": [
+      {
+       "id": "income-tax-act-2023-1-1",
+       "title": "Structure and key definitions",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "income-tax-act-2023-1-2",
+       "title": "Main changes from the Ordinance",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "income-tax-act-2023-1-3",
+       "title": "Checkpoint: where is it now?",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "In practice",
+     "lessons": [
+      {
+       "id": "income-tax-act-2023-2-1",
+       "title": "Returns and assessment",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "income-tax-act-2023-2-2",
+       "title": "Withholding provisions",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "individual-returns",
+   "code": "IR",
+   "title": "Filing individual returns, including e-return",
+   "department": "tax",
+   "category": "Income tax returns",
+   "type": "Short course",
+   "language": "Bangla",
+   "summary": "Income heads, investment rebate, wealth statement and filing online, with the mistakes that trigger a notice.",
+   "level": "Foundation",
+   "hours": 3,
+   "rating": 4.8,
+   "learners": 3120,
+   "instructor": "Imran Hossain, ITP",
+   "instructorTitle": "Income tax practitioner",
+   "audience": [
+    "Salaried people",
+    "Small business owners"
+   ],
+   "outcomes": [
+    "Compute total income and rebate",
+    "Prepare the wealth statement",
+    "File an e-return"
+   ],
+   "hue": 150,
+   "modules": [
+    {
+     "title": "The return",
+     "lessons": [
+      {
+       "id": "individual-returns-1-1",
+       "title": "Income heads",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "individual-returns-1-2",
+       "title": "Investment rebate",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "individual-returns-1-3",
+       "title": "Wealth and expense statements",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "individual-returns-1-4",
+       "title": "Filing the e-return",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "tds-ait-traders",
+   "code": "TD",
+   "title": "TDS and AIT for importers and exporters",
+   "department": "tax",
+   "category": "Withholding tax (TDS and AIT)",
+   "type": "Video course",
+   "language": "Bilingual",
+   "summary": "Advance income tax at import, source tax on exports and supplier payments, and turning deductions into credits in the return.",
+   "level": "Intermediate",
+   "hours": 5,
+   "rating": 4.6,
+   "learners": 1450,
+   "instructor": "Mahmuda Sultana, FCA",
+   "instructorTitle": "Head of tax, mid-sized audit firm",
+   "audience": [
+    "Importers",
+    "Exporters",
+    "Finance teams"
+   ],
+   "outcomes": [
+    "Know when AIT is final or adjustable",
+    "Deduct TDS on supplier payments",
+    "Claim credits in the return"
+   ],
+   "hue": 165,
+   "modules": [
+    {
+     "title": "At the border",
+     "lessons": [
+      {
+       "id": "tds-ait-traders-1-1",
+       "title": "AIT at import",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "tds-ait-traders-1-2",
+       "title": "Source tax on export proceeds",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "Payments and credits",
+     "lessons": [
+      {
+       "id": "tds-ait-traders-2-1",
+       "title": "TDS on suppliers and services",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "tds-ait-traders-2-2",
+       "title": "Claiming credits",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "tds-ait-traders-2-3",
+       "title": "Lab: a trading company's tax credits",
+       "kind": "lab",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "corporate-tax",
+   "code": "CT",
+   "title": "Corporate tax computation and the return",
+   "department": "tax",
+   "category": "Corporate tax",
+   "type": "Video course",
+   "language": "English",
+   "summary": "From accounting profit to taxable income: disallowances, depreciation, minimum tax and preparing the company return.",
+   "level": "Advanced",
+   "hours": 9,
+   "rating": 4.7,
+   "learners": 920,
+   "instructor": "Mahmuda Sultana, FCA",
+   "instructorTitle": "Head of tax, mid-sized audit firm",
+   "audience": [
+    "Finance teams",
+    "Tax practitioners"
+   ],
+   "outcomes": [
+    "Reconcile accounting and taxable profit",
+    "Apply depreciation rules",
+    "Compute minimum tax"
+   ],
+   "hue": 170,
+   "modules": [
+    {
+     "title": "Computation",
+     "lessons": [
+      {
+       "id": "corporate-tax-1-1",
+       "title": "Accounting to taxable profit",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "corporate-tax-1-2",
+       "title": "Disallowances",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "corporate-tax-1-3",
+       "title": "Tax depreciation",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "The return",
+     "lessons": [
+      {
+       "id": "corporate-tax-2-1",
+       "title": "Minimum tax",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "corporate-tax-2-2",
+       "title": "Company return walkthrough",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "corporate-tax-2-3",
+       "title": "Checkpoint: computation",
+       "kind": "quiz",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "transfer-pricing",
+   "code": "TP",
+   "title": "Transfer pricing for related-party trade",
+   "department": "tax",
+   "category": "Transfer pricing",
+   "type": "Live cohort",
+   "language": "English",
+   "summary": "A live cohort on arm's-length pricing for import and export with group companies, documentation and the overlap with customs value.",
+   "level": "Advanced",
+   "hours": 8,
+   "rating": 4.6,
+   "learners": 410,
+   "instructor": "Tahsin Ahmed",
+   "instructorTitle": "Transfer pricing advisor",
+   "audience": [
+    "Group finance teams",
+    "Tax advisors"
+   ],
+   "outcomes": [
+    "Choose a transfer pricing method",
+    "Prepare documentation",
+    "Align customs value and transfer price"
+   ],
+   "hue": 160,
+   "modules": [
+    {
+     "title": "Live sessions",
+     "lessons": [
+      {
+       "id": "transfer-pricing-1-1",
+       "title": "Week 1: arm's-length principle",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "transfer-pricing-1-2",
+       "title": "Week 2: methods",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "transfer-pricing-1-3",
+       "title": "Week 3: documentation",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "transfer-pricing-1-4",
+       "title": "Week 4: customs value overlap clinic",
+       "kind": "lab",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "tax-assessment-audit",
+   "code": "TA",
+   "title": "Tax assessment, audit and responding",
+   "department": "tax",
+   "category": "Assessment and audit",
+   "type": "Case clinic",
+   "language": "Bilingual",
+   "summary": "How returns are selected, what a notice asks for, and how to respond with evidence before an assessment is finalised.",
+   "level": "Advanced",
+   "hours": 6,
+   "rating": 4.7,
+   "learners": 630,
+   "instructor": "Imran Hossain, ITP",
+   "instructorTitle": "Income tax practitioner",
+   "audience": [
+    "Tax practitioners",
+    "Business owners"
+   ],
+   "outcomes": [
+    "Read a notice correctly",
+    "Build an evidence file",
+    "Respond before the deadline"
+   ],
+   "hue": 150,
+   "modules": [
+    {
+     "title": "Clinic files",
+     "lessons": [
+      {
+       "id": "tax-assessment-audit-1-1",
+       "title": "Case: unexplained bank deposits",
+       "kind": "lab",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "tax-assessment-audit-1-2",
+       "title": "Case: disallowed expenses",
+       "kind": "lab",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "tax-assessment-audit-1-3",
+       "title": "Case: wealth statement mismatch",
+       "kind": "lab",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Responding",
+     "lessons": [
+      {
+       "id": "tax-assessment-audit-2-1",
+       "title": "Building the evidence file",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "tax-assessment-audit-2-2",
+       "title": "Hearing and assessment order",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "tax-planning-trading",
+   "code": "PL",
+   "title": "Lawful tax planning for trading companies",
+   "department": "tax",
+   "category": "Tax planning",
+   "type": "Short course",
+   "language": "English",
+   "summary": "Structuring purchases, credits and timing within the law, and the planning ideas that look attractive but invite audit.",
+   "level": "Intermediate",
+   "hours": 3,
+   "rating": 4.4,
+   "learners": 580,
+   "instructor": "Mahmuda Sultana, FCA",
+   "instructorTitle": "Head of tax, mid-sized audit firm",
+   "audience": [
+    "Business owners",
+    "Finance managers"
+   ],
+   "outcomes": [
+    "Use credits and timing lawfully",
+    "Spot planning that invites audit"
+   ],
+   "hue": 165,
+   "modules": [
+    {
+     "title": "Planning",
+     "lessons": [
+      {
+       "id": "tax-planning-trading-1-1",
+       "title": "Credits and timing",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "tax-planning-trading-1-2",
+       "title": "Structuring purchases",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "tax-planning-trading-1-3",
+       "title": "What invites audit",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "itp-exam-prep",
+   "code": "IP",
+   "title": "Income tax practitioner exam preparation",
+   "department": "tax",
+   "category": "Exam prep",
+   "type": "Exam prep",
+   "language": "Bangla",
+   "summary": "Revision for the NBR income tax practitioner exam: the Act, computation practice and three timed mock papers.",
+   "level": "Intermediate",
+   "hours": 18,
+   "rating": 4.8,
+   "learners": 1240,
+   "instructor": "Panel of practitioners",
+   "instructorTitle": "Senior income tax practitioners",
+   "audience": [
+    "Aspiring tax practitioners"
+   ],
+   "outcomes": [
+    "Cover the full syllabus",
+    "Sit three timed mocks",
+    "Practise computation under time"
+   ],
+   "hue": 155,
+   "modules": [
+    {
+     "title": "Syllabus",
+     "lessons": [
+      {
+       "id": "itp-exam-prep-1-1",
+       "title": "The Act, section by section",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "itp-exam-prep-1-2",
+       "title": "Computation practice",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      }
+     ]
+    },
+    {
+     "title": "Mocks",
+     "lessons": [
+      {
+       "id": "itp-exam-prep-2-1",
+       "title": "Mock: paper 1",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "itp-exam-prep-2-2",
+       "title": "Mock: paper 2",
+       "kind": "quiz",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "itp-exam-prep-2-3",
+       "title": "Mock: paper 3",
+       "kind": "quiz",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "cevat-tribunal-practice",
+   "code": "AT",
+   "title": "Practice before the Customs, Excise and VAT Appellate Tribunal",
+   "department": "judgement",
+   "category": "Appellate tribunal",
+   "type": "Video course",
+   "language": "Bilingual",
+   "summary": "Filing an appeal, the pre-deposit requirement, preparing the paper book and what the tribunal expects at a hearing.",
+   "level": "Advanced",
+   "hours": 7,
+   "rating": 4.8,
+   "learners": 520,
+   "instructor": "Barrister Sabrina Haque",
+   "instructorTitle": "Advocate, Supreme Court of Bangladesh",
+   "audience": [
+    "Lawyers",
+    "Tax practitioners",
+    "C&F Agents"
+   ],
+   "outcomes": [
+    "File an appeal within time",
+    "Prepare a paper book",
+    "Present grounds at a hearing"
+   ],
+   "hue": 30,
+   "modules": [
+    {
+     "title": "Filing",
+     "lessons": [
+      {
+       "id": "cevat-tribunal-practice-1-1",
+       "title": "Appealable orders and time limits",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "cevat-tribunal-practice-1-2",
+       "title": "Pre-deposit and stay",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "cevat-tribunal-practice-1-3",
+       "title": "Template: memorandum of appeal",
+       "kind": "reading",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Hearing",
+     "lessons": [
+      {
+       "id": "cevat-tribunal-practice-2-1",
+       "title": "The paper book",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "cevat-tribunal-practice-2-2",
+       "title": "What the bench asks",
+       "kind": "video",
+       "minutes": 23,
+       "preview": false
+      },
+      {
+       "id": "cevat-tribunal-practice-2-3",
+       "title": "Case: valuation appeal walkthrough",
+       "kind": "lab",
+       "minutes": 30,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "writs-customs-vat",
+   "code": "WR",
+   "title": "Writ petitions in customs and VAT matters",
+   "department": "judgement",
+   "category": "High Court and writs",
+   "type": "Live cohort",
+   "language": "English",
+   "summary": "When the High Court Division's writ jurisdiction is available in revenue matters, interim relief, and how petitions are drafted.",
+   "level": "Advanced",
+   "hours": 6,
+   "rating": 4.6,
+   "learners": 280,
+   "instructor": "Advocate Rezaul Karim",
+   "instructorTitle": "Advocate, High Court Division",
+   "audience": [
+    "Lawyers",
+    "In-house counsel"
+   ],
+   "outcomes": [
+    "Judge when a writ is maintainable",
+    "Seek interim relief",
+    "Draft a petition's grounds"
+   ],
+   "hue": 25,
+   "modules": [
+    {
+     "title": "Live sessions",
+     "lessons": [
+      {
+       "id": "writs-customs-vat-1-1",
+       "title": "Week 1: maintainability and alternative remedies",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "writs-customs-vat-1-2",
+       "title": "Week 2: interim relief",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "writs-customs-vat-1-3",
+       "title": "Week 3: drafting clinic",
+       "kind": "lab",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "adr-revenue-disputes",
+   "code": "AD",
+   "title": "Alternative dispute resolution for VAT and customs",
+   "department": "judgement",
+   "category": "ADR and settlement",
+   "type": "Short course",
+   "language": "Bangla",
+   "summary": "When ADR is available, how a facilitated settlement session runs, and how to decide between settling and appealing.",
+   "level": "Intermediate",
+   "hours": 3,
+   "rating": 4.5,
+   "learners": 610,
+   "instructor": "Sadia Afrin",
+   "instructorTitle": "Tax practitioner and ADR facilitator",
+   "audience": [
+    "Tax practitioners",
+    "Business owners"
+   ],
+   "outcomes": [
+    "Apply for ADR",
+    "Prepare for a settlement session",
+    "Weigh settlement against appeal"
+   ],
+   "hue": 35,
+   "modules": [
+    {
+     "title": "ADR",
+     "lessons": [
+      {
+       "id": "adr-revenue-disputes-1-1",
+       "title": "Eligibility and application",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "adr-revenue-disputes-1-2",
+       "title": "The settlement session",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "adr-revenue-disputes-1-3",
+       "title": "Settle or appeal?",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "appeal-drafting",
+   "code": "DR",
+   "title": "Drafting an appeal memo that gets read",
+   "department": "judgement",
+   "category": "Appeal drafting",
+   "type": "Case clinic",
+   "language": "English",
+   "summary": "A writing clinic: framing grounds, ordering facts, citing the law precisely and cutting what the bench will skip.",
+   "level": "Intermediate",
+   "hours": 5,
+   "rating": 4.9,
+   "learners": 340,
+   "instructor": "Barrister Sabrina Haque",
+   "instructorTitle": "Advocate, Supreme Court of Bangladesh",
+   "audience": [
+    "Lawyers",
+    "Tax practitioners"
+   ],
+   "outcomes": [
+    "Frame grounds of appeal",
+    "Order facts for the reader",
+    "Cite law precisely"
+   ],
+   "hue": 30,
+   "modules": [
+    {
+     "title": "Clinic",
+     "lessons": [
+      {
+       "id": "appeal-drafting-1-1",
+       "title": "Framing the grounds",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "appeal-drafting-1-2",
+       "title": "Facts in the order the bench needs",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "appeal-drafting-1-3",
+       "title": "Case: rewrite a weak memo",
+       "kind": "lab",
+       "minutes": 31,
+       "preview": false
+      },
+      {
+       "id": "appeal-drafting-1-4",
+       "title": "Template: appeal checklist",
+       "kind": "reading",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "review",
+   "updated": "2026-11-10",
+   "slug": "hearings-evidence",
+   "code": "HE",
+   "title": "Preparing evidence and arguing at a hearing",
+   "department": "judgement",
+   "category": "Evidence and hearings",
+   "type": "Live cohort",
+   "language": "Bilingual",
+   "summary": "Building documentary evidence, preparing witnesses and keeping oral argument short at adjudication and tribunal hearings.",
+   "level": "Intermediate",
+   "hours": 6,
+   "rating": 4.6,
+   "learners": 0,
+   "instructor": "Advocate Rezaul Karim",
+   "instructorTitle": "Advocate, High Court Division",
+   "audience": [
+    "Lawyers",
+    "Tax practitioners"
+   ],
+   "outcomes": [
+    "Assemble documentary evidence",
+    "Prepare a witness",
+    "Keep argument focused"
+   ],
+   "hue": 20,
+   "modules": [
+    {
+     "title": "Live sessions",
+     "lessons": [
+      {
+       "id": "hearings-evidence-1-1",
+       "title": "Documentary evidence",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "hearings-evidence-1-2",
+       "title": "Witnesses",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "hearings-evidence-1-3",
+       "title": "Mock hearing clinic",
+       "kind": "quiz",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "valuation-rulings-digest",
+   "code": "VG",
+   "title": "Valuation rulings digest",
+   "department": "judgement",
+   "category": "Case law digests",
+   "type": "Video course",
+   "language": "English",
+   "summary": "Patterns from appellate decisions on rejected transaction values, database prices and related-party sales, organised by issue.",
+   "level": "Advanced",
+   "hours": 5,
+   "rating": 4.7,
+   "learners": 470,
+   "instructor": "Md. Tanvir Hasan, FCMA",
+   "instructorTitle": "Trade compliance advisor",
+   "audience": [
+    "Lawyers",
+    "C&F Agents",
+    "Importers"
+   ],
+   "outcomes": [
+    "Know which arguments tend to succeed",
+    "Cite rulings by issue",
+    "Build a stronger valuation file"
+   ],
+   "hue": 40,
+   "modules": [
+    {
+     "title": "By issue",
+     "lessons": [
+      {
+       "id": "valuation-rulings-digest-1-1",
+       "title": "Rejection of transaction value",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "valuation-rulings-digest-1-2",
+       "title": "Use of database prices",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "valuation-rulings-digest-1-3",
+       "title": "Related-party sales",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Applying it",
+     "lessons": [
+      {
+       "id": "valuation-rulings-digest-2-1",
+       "title": "Building the file",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "valuation-rulings-digest-2-2",
+       "title": "Checkpoint: issue spotting",
+       "kind": "quiz",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "classification-rulings-digest",
+   "code": "CG",
+   "title": "Classification disputes digest",
+   "department": "judgement",
+   "category": "Case law digests",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "How classification disputes are argued and decided: GIR reasoning, chapter notes and the role of advance rulings.",
+   "level": "Intermediate",
+   "hours": 4,
+   "rating": 4.6,
+   "learners": 390,
+   "instructor": "Dr. Farhana Rahim",
+   "instructorTitle": "Former Joint Commissioner of Customs",
+   "audience": [
+    "Lawyers",
+    "C&F Agents"
+   ],
+   "outcomes": [
+    "Follow the reasoning in classification rulings",
+    "Use advance rulings",
+    "Frame a classification appeal"
+   ],
+   "hue": 30,
+   "modules": [
+    {
+     "title": "Patterns",
+     "lessons": [
+      {
+       "id": "classification-rulings-digest-1-1",
+       "title": "GIR reasoning in disputes",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "classification-rulings-digest-1-2",
+       "title": "Chapter notes decide it",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "classification-rulings-digest-1-3",
+       "title": "Advance rulings",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Applying it",
+     "lessons": [
+      {
+       "id": "classification-rulings-digest-2-1",
+       "title": "Case: parts or complete machine?",
+       "kind": "lab",
+       "minutes": 16,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "status": "published",
+   "updated": "2026-11-10",
+   "slug": "income-tax-appeals",
+   "code": "TX",
+   "title": "Income tax appeals: Commissioner (Appeals) to tribunal",
+   "department": "judgement",
+   "category": "Appellate tribunal",
+   "type": "Video course",
+   "language": "Bangla",
+   "summary": "The appeal path for income tax assessments, time limits, the Taxes Appellate Tribunal and references to the High Court Division.",
+   "level": "Advanced",
+   "hours": 6,
+   "rating": 4.7,
+   "learners": 360,
+   "instructor": "Mahmuda Sultana, FCA",
+   "instructorTitle": "Head of tax, mid-sized audit firm",
+   "audience": [
+    "Tax practitioners",
+    "Lawyers"
+   ],
+   "outcomes": [
+    "Follow the appeal path",
+    "Meet every time limit",
+    "Prepare for the tribunal"
+   ],
+   "hue": 25,
+   "modules": [
+    {
+     "title": "The path",
+     "lessons": [
+      {
+       "id": "income-tax-appeals-1-1",
+       "title": "Commissioner (Appeals)",
+       "kind": "video",
+       "minutes": 17,
+       "preview": true
+      },
+      {
+       "id": "income-tax-appeals-1-2",
+       "title": "Taxes Appellate Tribunal",
+       "kind": "video",
+       "minutes": 24,
+       "preview": true
+      },
+      {
+       "id": "income-tax-appeals-1-3",
+       "title": "Reference to the High Court Division",
+       "kind": "video",
+       "minutes": 31,
+       "preview": false
+      }
+     ]
+    },
+    {
+     "title": "Practice",
+     "lessons": [
+      {
+       "id": "income-tax-appeals-2-1",
+       "title": "Time limits and payment",
+       "kind": "video",
+       "minutes": 16,
+       "preview": false
+      },
+      {
+       "id": "income-tax-appeals-2-2",
+       "title": "Case: disallowed expenses on appeal",
+       "kind": "lab",
+       "minutes": 23,
+       "preview": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "books": [
+  {
+   "id": "hs-classification-in-practice",
+   "sku": "AIA-BK-001",
+   "title": "HS Classification in Practice",
+   "titleBn": "এইচএস শ্রেণিবিন্যাস: হাতে-কলমে",
+   "author": "Dr. Farhana Rahim",
+   "department": "customs",
+   "category": "Classification",
+   "format": "Paperback",
+   "language": "Bilingual",
+   "edition": "3rd edition",
+   "year": 2026,
+   "pages": 312,
+   "isbn": "978-984-0000-01-4",
+   "publisher": "AI Academy Press",
+   "price": 850,
+   "mrp": 950,
+   "stock": 42,
+   "shelf": "Rack A, shelf 1",
+   "hue": 190,
+   "rating": 4.8,
+   "sold": 1240,
+   "status": "published",
+   "featured": true,
+   "summary": "The General Interpretative Rules worked through 180 real declarations, from machinery parts to mixed sets. Each chapter ends with the mistakes assessing officers flag most, and how to argue a heading with section and chapter notes.",
+   "contents": [
+    "The six General Interpretative Rules",
+    "Section and chapter notes",
+    "Parts, accessories and incomplete goods",
+    "Sets put up for retail sale",
+    "Machinery and electrical goods (Chapters 84 and 85)",
+    "Textiles and garments",
+    "Advance rulings and how to ask for one",
+    "180 worked declarations"
+   ],
+   "course": "hs-classification"
+  },
+  {
+   "id": "customs-valuation-transaction-value",
+   "sku": "AIA-BK-002",
+   "title": "Customs Valuation: The Transaction Value Method",
+   "titleBn": "কাস্টমস মূল্যায়ন: লেনদেন মূল্য পদ্ধতি",
+   "author": "Dr. Farhana Rahim",
+   "department": "customs",
+   "category": "Valuation",
+   "format": "Hardcover",
+   "language": "English",
+   "edition": "2nd edition",
+   "year": 2025,
+   "pages": 268,
+   "isbn": "978-984-0000-02-1",
+   "publisher": "AI Academy Press",
+   "price": 1200,
+   "mrp": 1350,
+   "stock": 18,
+   "shelf": "Rack A, shelf 2",
+   "hue": 205,
+   "rating": 4.7,
+   "sold": 610,
+   "status": "published",
+   "summary": "Article VII of the GATT and the Customs Valuation Rules, method by method. Covers related-party sales, adjustments for royalties and assists, and how to answer when an officer reaches for a database price.",
+   "contents": [
+    "Transaction value and its conditions",
+    "Related parties and the test values",
+    "Additions: commissions, royalties, assists",
+    "Identical and similar goods",
+    "Deductive and computed value",
+    "The fall-back method",
+    "Answering a valuation query",
+    "Case notes from the tribunal"
+   ],
+   "course": "customs-valuation"
+  },
+  {
+   "id": "asycuda-world-field-guide",
+   "sku": "AIA-BK-003",
+   "title": "ASYCUDA World Field Guide",
+   "titleBn": "অ্যাসাইকুডা ওয়ার্ল্ড ফিল্ড গাইড",
+   "author": "Kamrul Islam",
+   "department": "customs",
+   "category": "Procedures",
+   "format": "Paperback + eBook",
+   "language": "Bangla",
+   "edition": "1st edition",
+   "year": 2026,
+   "pages": 196,
+   "isbn": "978-984-0000-03-8",
+   "publisher": "AI Academy Press",
+   "price": 650,
+   "mrp": 650,
+   "stock": 64,
+   "shelf": "Rack A, shelf 3",
+   "hue": 175,
+   "rating": 4.6,
+   "sold": 980,
+   "status": "published",
+   "featured": true,
+   "summary": "Screen-by-screen guide to lodging a Bill of Entry in ASYCUDA World, with annotated screenshots, the common rejection messages and what each one means. Comes with the PDF for your desk.",
+   "contents": [
+    "Logging in and the agent profile",
+    "Creating the declaration",
+    "Item lines, HS codes and values",
+    "Attaching documents",
+    "Assessment notice and payment",
+    "Amendments and cancellation",
+    "Rejection messages explained"
+   ],
+   "course": "asycuda-world"
+  },
+  {
+   "id": "rules-of-origin-exporters",
+   "sku": "AIA-BK-004",
+   "title": "Rules of Origin for Bangladesh Exporters",
+   "titleBn": "বাংলাদেশি রপ্তানিকারকের জন্য উৎস বিধি",
+   "author": "Arif Chowdhury",
+   "department": "customs",
+   "category": "Origin",
+   "format": "Paperback",
+   "language": "English",
+   "edition": "1st edition",
+   "year": 2025,
+   "pages": 184,
+   "isbn": "978-984-0000-04-5",
+   "publisher": "AI Academy Press",
+   "price": 720,
+   "mrp": 800,
+   "stock": 23,
+   "shelf": "Rack A, shelf 4",
+   "hue": 140,
+   "rating": 4.5,
+   "sold": 340,
+   "status": "published",
+   "summary": "GSP, EBA and the regional agreements explained for garment and leather exporters: which processing confers origin, cumulation, and preparing for LDC graduation.",
+   "contents": [
+    "Preferential and non-preferential origin",
+    "Wholly obtained and sufficient processing",
+    "Cumulation rules",
+    "Certificates and self-certification (REX)",
+    "Verification requests",
+    "Planning for LDC graduation"
+   ],
+   "course": "rules-of-origin"
+  },
+  {
+   "id": "customs-tariff-handbook-2026",
+   "sku": "AIA-BK-005",
+   "title": "Customs Tariff Handbook 2026-27",
+   "titleBn": "কাস্টমস ট্যারিফ হ্যান্ডবুক ২০২৬-২৭",
+   "author": "Panel of practitioners",
+   "department": "customs",
+   "category": "Classification",
+   "format": "Hardcover",
+   "language": "Bilingual",
+   "edition": "FY 2026-27",
+   "year": 2026,
+   "pages": 940,
+   "isbn": "978-984-0000-05-2",
+   "publisher": "AI Academy Press",
+   "price": 1850,
+   "mrp": 2100,
+   "stock": 6,
+   "shelf": "Rack A, bottom shelf",
+   "hue": 220,
+   "rating": 4.9,
+   "sold": 2210,
+   "status": "published",
+   "featured": true,
+   "summary": "The full tariff schedule with customs duty, supplementary and regulatory duty, VAT, AIT and AT for every eight-digit line, updated for the FY 2026-27 budget. Thumb-indexed by section.",
+   "contents": [
+    "How to read the schedule",
+    "Sections I to XXI",
+    "Budget changes at a glance",
+    "Concessionary SROs",
+    "Index of commodities"
+   ]
+  },
+  {
+   "id": "customs-act-2023-annotated",
+   "sku": "AIA-BK-006",
+   "title": "Customs Act 2023, Annotated",
+   "titleBn": "কাস্টমস আইন ২০২৩, টীকাসহ",
+   "author": "Advocate Rezaul Karim",
+   "department": "customs",
+   "category": "Enforcement and penalties",
+   "format": "Hardcover",
+   "language": "Bilingual",
+   "edition": "1st edition",
+   "year": 2025,
+   "pages": 620,
+   "isbn": "978-984-0000-06-9",
+   "publisher": "AI Academy Press",
+   "price": 2400,
+   "mrp": 2600,
+   "stock": 11,
+   "shelf": "Rack A, bottom shelf",
+   "hue": 260,
+   "rating": 4.7,
+   "sold": 420,
+   "status": "published",
+   "summary": "Every section of the Act with notes on how it is applied at the customs houses, the penalty table, and the court decisions that shaped each provision.",
+   "contents": [
+    "Preliminary and definitions",
+    "Import and export procedures",
+    "Valuation and assessment",
+    "Offences and penalties",
+    "Adjudication and appeal",
+    "Table of cases"
+   ],
+   "course": "customs-enforcement"
+  },
+  {
+   "id": "vat-sd-act-commentary",
+   "sku": "AIA-BK-007",
+   "title": "VAT and SD Act 2012: A Working Commentary",
+   "titleBn": "ভ্যাট ও সম্পূরক শুল্ক আইন ২০১২: ব্যবহারিক ভাষ্য",
+   "author": "Nusrat Jahan, ACA",
+   "department": "vat",
+   "category": "Registration and returns",
+   "format": "Hardcover",
+   "language": "Bilingual",
+   "edition": "4th edition",
+   "year": 2026,
+   "pages": 540,
+   "isbn": "978-984-0000-07-6",
+   "publisher": "AI Academy Press",
+   "price": 1650,
+   "mrp": 1800,
+   "stock": 27,
+   "shelf": "Rack B, shelf 1",
+   "hue": 245,
+   "rating": 4.8,
+   "sold": 1530,
+   "status": "published",
+   "featured": true,
+   "summary": "The Act and the Rules side by side, with worked examples for registration, returns, input tax and VDS. Updated for the FY 2026-27 Finance Act.",
+   "contents": [
+    "Scope and registration",
+    "Taxable supply and value",
+    "Input tax credit",
+    "VAT deduction at source",
+    "Supplementary duty",
+    "Returns and records",
+    "Audit, demand and appeal"
+   ],
+   "course": "vat-registration-returns"
+  },
+  {
+   "id": "mushak-forms-workbook",
+   "sku": "AIA-BK-008",
+   "title": "Mushak Forms Workbook",
+   "titleBn": "মূসক ফরম ওয়ার্কবুক",
+   "author": "Sadia Afrin",
+   "department": "vat",
+   "category": "Mushak forms and records",
+   "format": "Paperback",
+   "language": "Bangla",
+   "edition": "2nd edition",
+   "year": 2026,
+   "pages": 148,
+   "isbn": "978-984-0000-08-3",
+   "publisher": "AI Academy Press",
+   "price": 480,
+   "mrp": 520,
+   "stock": 55,
+   "shelf": "Rack B, shelf 2",
+   "hue": 280,
+   "rating": 4.6,
+   "sold": 870,
+   "status": "published",
+   "summary": "Fill-in practice for Mushak 6.1 to 9.1 with a small trading company's month of transactions. Answer pages at the back.",
+   "contents": [
+    "Purchase and sales books (6.1, 6.2)",
+    "Tax invoice (6.3)",
+    "Credit and debit notes (6.7, 6.8)",
+    "VDS certificate (6.6)",
+    "Monthly return (9.1)",
+    "Answer pages"
+   ],
+   "course": "mushak-forms-records"
+  },
+  {
+   "id": "input-tax-rebate-explained",
+   "sku": "AIA-BK-009",
+   "title": "Input Tax and Rebate, Explained",
+   "titleBn": "উপকরণ কর ও রেয়াত, সহজ ব্যাখ্যা",
+   "author": "Nusrat Jahan, ACA",
+   "department": "vat",
+   "category": "Input tax and rebate",
+   "format": "eBook (PDF)",
+   "language": "English",
+   "edition": "1st edition",
+   "year": 2026,
+   "pages": 96,
+   "isbn": "978-984-0000-09-0",
+   "publisher": "AI Academy Press",
+   "price": 350,
+   "mrp": 350,
+   "stock": 0,
+   "shelf": "Digital",
+   "hue": 230,
+   "rating": 4.4,
+   "sold": 640,
+   "status": "published",
+   "summary": "When input tax can be claimed, when it can't, and the documents an auditor will ask for. A short read with a checklist you can print.",
+   "contents": [
+    "Conditions for claiming",
+    "Blocked credits",
+    "Apportionment for mixed supplies",
+    "Time limits",
+    "Audit checklist"
+   ]
+  },
+  {
+   "id": "vds-practitioner-checklist",
+   "sku": "AIA-BK-010",
+   "title": "VAT Deduction at Source: A Practitioner's Checklist",
+   "titleBn": "উৎসে ভ্যাট কর্তন: চেকলিস্ট",
+   "author": "Tahsin Ahmed",
+   "department": "vat",
+   "category": "VAT deduction at source",
+   "format": "Paperback",
+   "language": "Bilingual",
+   "edition": "1st edition",
+   "year": 2025,
+   "pages": 120,
+   "isbn": "978-984-0000-10-6",
+   "publisher": "AI Academy Press",
+   "price": 420,
+   "mrp": 450,
+   "stock": 0,
+   "shelf": "Rack B, shelf 3",
+   "hue": 300,
+   "rating": 4.5,
+   "sold": 510,
+   "status": "published",
+   "summary": "Who must deduct, at what rate, by when, and what goes on Mushak 6.6. Built for accounts teams at withholding entities.",
+   "contents": [
+    "Withholding entities",
+    "Services and rates",
+    "Deposit and certificate",
+    "Reconciliation with returns",
+    "Penalties for default"
+   ],
+   "course": "vds-withholding"
+  },
+  {
+   "id": "income-tax-act-section-by-section",
+   "sku": "AIA-BK-011",
+   "title": "Income Tax Act 2023: Section by Section",
+   "titleBn": "আয়কর আইন ২০২৩: ধারা অনুযায়ী",
+   "author": "Mahmuda Sultana, FCA",
+   "department": "tax",
+   "category": "Income Tax Act 2023",
+   "format": "Hardcover",
+   "language": "Bilingual",
+   "edition": "2nd edition",
+   "year": 2026,
+   "pages": 710,
+   "isbn": "978-984-0000-11-3",
+   "publisher": "AI Academy Press",
+   "price": 1950,
+   "mrp": 2200,
+   "stock": 14,
+   "shelf": "Rack C, shelf 1",
+   "hue": 160,
+   "rating": 4.8,
+   "sold": 1120,
+   "status": "published",
+   "featured": true,
+   "summary": "Each section of the Income Tax Act 2023 with a plain-language note, a worked example and the cross-references that matter. Updated for the Finance Act 2026.",
+   "contents": [
+    "Charge and residence",
+    "Heads of income",
+    "Exemptions and allowances",
+    "Withholding and advance tax",
+    "Returns and assessment",
+    "Appeals and penalties"
+   ],
+   "course": "income-tax-act-2023"
+  },
+  {
+   "id": "tds-ait-for-traders",
+   "sku": "AIA-BK-012",
+   "title": "TDS and AIT for Traders",
+   "titleBn": "ব্যবসায়ীদের জন্য উৎসে কর ও অগ্রিম আয়কর",
+   "author": "Md. Tanvir Hasan, FCMA",
+   "department": "tax",
+   "category": "Withholding tax (TDS and AIT)",
+   "format": "Paperback",
+   "language": "Bilingual",
+   "edition": "1st edition",
+   "year": 2026,
+   "pages": 176,
+   "isbn": "978-984-0000-12-0",
+   "publisher": "AI Academy Press",
+   "price": 560,
+   "mrp": 600,
+   "stock": 31,
+   "shelf": "Rack C, shelf 2",
+   "hue": 150,
+   "rating": 4.6,
+   "sold": 690,
+   "status": "published",
+   "summary": "AIT at import, TDS on payments, and how both are adjusted against final tax. Includes the rate chart and a year-end reconciliation template.",
+   "contents": [
+    "AIT at the import stage",
+    "TDS on supplies and services",
+    "Certificates and challans",
+    "Adjusting against final liability",
+    "Refund claims"
+   ],
+   "course": "tds-ait-traders"
+  },
+  {
+   "id": "transfer-pricing-related-party-trade",
+   "sku": "AIA-BK-013",
+   "title": "Transfer Pricing for Related-Party Trade",
+   "titleBn": "সম্পর্কিত পক্ষের বাণিজ্যে ট্রান্সফার প্রাইসিং",
+   "author": "Mahmuda Sultana, FCA",
+   "department": "tax",
+   "category": "Transfer pricing",
+   "format": "Paperback",
+   "language": "English",
+   "edition": "1st edition",
+   "year": 2025,
+   "pages": 232,
+   "isbn": "978-984-0000-13-7",
+   "publisher": "AI Academy Press",
+   "price": 980,
+   "mrp": 1100,
+   "stock": 9,
+   "shelf": "Rack C, shelf 3",
+   "hue": 120,
+   "rating": 4.5,
+   "sold": 260,
+   "status": "published",
+   "summary": "Arm's-length pricing for importers buying from a parent or sister company: methods, documentation and the link between transfer pricing and customs value.",
+   "contents": [
+    "Associated enterprises",
+    "The five methods",
+    "Benchmarking",
+    "Documentation and Form 41",
+    "Customs value and TP adjustments"
+   ],
+   "course": "transfer-pricing"
+  },
+  {
+   "id": "filing-your-return",
+   "sku": "AIA-BK-014",
+   "title": "Filing Your Return: Individuals and Small Firms",
+   "titleBn": "রিটার্ন দাখিল: ব্যক্তি ও ছোট প্রতিষ্ঠান",
+   "author": "Imran Hossain, ITP",
+   "department": "tax",
+   "category": "Income tax returns",
+   "format": "Paperback",
+   "language": "Bangla",
+   "edition": "3rd edition",
+   "year": 2026,
+   "pages": 128,
+   "isbn": "978-984-0000-14-4",
+   "publisher": "AI Academy Press",
+   "price": 390,
+   "mrp": 420,
+   "stock": 7,
+   "shelf": "Rack C, shelf 4",
+   "hue": 100,
+   "rating": 4.7,
+   "sold": 1890,
+   "status": "published",
+   "summary": "The return form line by line, the online e-return, wealth statements and the most common reasons returns are picked for audit.",
+   "contents": [
+    "Who must file",
+    "Income from each head",
+    "Investment allowance",
+    "Wealth and expense statements",
+    "Filing online",
+    "After you file"
+   ],
+   "course": "individual-returns"
+  },
+  {
+   "id": "tribunal-digest-2020-2026",
+   "sku": "AIA-BK-015",
+   "title": "Customs and VAT Tribunal Digest 2020-2026",
+   "titleBn": "কাস্টমস ও ভ্যাট ট্রাইব্যুনাল রায় সংকলন ২০২০-২০২৬",
+   "author": "Barrister Sabrina Haque",
+   "department": "judgement",
+   "category": "Case law digests",
+   "format": "Hardcover",
+   "language": "English",
+   "edition": "1st edition",
+   "year": 2026,
+   "pages": 488,
+   "isbn": "978-984-0000-15-1",
+   "publisher": "AI Academy Press",
+   "price": 2200,
+   "mrp": 2400,
+   "stock": 12,
+   "shelf": "Rack D, shelf 1",
+   "hue": 30,
+   "rating": 4.9,
+   "sold": 380,
+   "status": "published",
+   "featured": true,
+   "summary": "Three hundred tribunal decisions on valuation, classification, VAT and penalties, each reduced to the facts, the question and what the tribunal held. Indexed by issue.",
+   "contents": [
+    "How to use the digest",
+    "Valuation decisions",
+    "Classification decisions",
+    "VAT and SD decisions",
+    "Penalties and confiscation",
+    "Index by issue and by HS heading"
+   ],
+   "course": "valuation-rulings-digest"
+  },
+  {
+   "id": "drafting-a-winning-appeal",
+   "sku": "AIA-BK-016",
+   "title": "Drafting a Winning Appeal",
+   "titleBn": "কার্যকর আপিল খসড়া",
+   "author": "Advocate Rezaul Karim",
+   "department": "judgement",
+   "category": "Appeal drafting",
+   "format": "Paperback",
+   "language": "Bilingual",
+   "edition": "1st edition",
+   "year": 2025,
+   "pages": 164,
+   "isbn": "978-984-0000-16-8",
+   "publisher": "AI Academy Press",
+   "price": 750,
+   "mrp": 800,
+   "stock": 19,
+   "shelf": "Rack D, shelf 2",
+   "hue": 15,
+   "rating": 4.6,
+   "sold": 290,
+   "status": "published",
+   "summary": "Grounds of appeal, statement of facts and the prayer, with twelve annotated appeals that succeeded and three that didn't. Includes time limits and pre-deposit rules.",
+   "contents": [
+    "Before you draft: limitation and pre-deposit",
+    "Framing the grounds",
+    "Statement of facts",
+    "Annexures and evidence",
+    "The prayer",
+    "Twelve annotated appeals"
+   ],
+   "course": "appeal-drafting"
+  },
+  {
+   "id": "adr-revenue-disputes",
+   "sku": "AIA-BK-017",
+   "title": "ADR in Revenue Disputes",
+   "titleBn": "রাজস্ব বিরোধে বিকল্প নিষ্পত্তি",
+   "author": "Barrister Sabrina Haque",
+   "department": "judgement",
+   "category": "ADR and settlement",
+   "format": "eBook (PDF)",
+   "language": "English",
+   "edition": "1st edition",
+   "year": 2026,
+   "pages": 88,
+   "isbn": "978-984-0000-17-5",
+   "publisher": "AI Academy Press",
+   "price": 300,
+   "mrp": 300,
+   "stock": 0,
+   "shelf": "Digital",
+   "hue": 45,
+   "rating": 0,
+   "sold": 0,
+   "status": "draft",
+   "summary": "When ADR is worth applying for, how the facilitator works, and what a settlement can and cannot include.",
+   "contents": [
+    "Eligibility",
+    "The application",
+    "The facilitation meeting",
+    "Settlement terms",
+    "If ADR fails"
+   ],
+   "course": "adr-revenue-disputes"
+  }
+ ],
+ "orders": [
+  {
+   "id": "BK-26-1048",
+   "customer": "Rashed Mahmud",
+   "phone": "01711-234567",
+   "delivery": "pickup",
+   "payment": "Cash at the stall",
+   "items": [
+    {
+     "bookId": "hs-classification-in-practice",
+     "qty": 1,
+     "price": 850
+    },
+    {
+     "bookId": "customs-tariff-handbook-2026",
+     "qty": 1,
+     "price": 1850
+    }
+   ],
+   "total": 2700,
+   "status": "ready",
+   "at": "2026-11-28T10:20:00"
+  },
+  {
+   "id": "BK-26-1047",
+   "customer": "Farzana Yeasmin",
+   "phone": "01819-445566",
+   "delivery": "courier",
+   "payment": "bKash",
+   "address": "House 12, Road 4, Dhanmondi, Dhaka",
+   "items": [
+    {
+     "bookId": "vat-sd-act-commentary",
+     "qty": 1,
+     "price": 1650
+    }
+   ],
+   "total": 1750,
+   "status": "shipped",
+   "at": "2026-11-27T16:05:00"
+  },
+  {
+   "id": "BK-26-1046",
+   "customer": "Karim Traders",
+   "phone": "01912-778899",
+   "delivery": "courier",
+   "payment": "Card",
+   "address": "Khatunganj, Chattogram",
+   "items": [
+    {
+     "bookId": "mushak-forms-workbook",
+     "qty": 5,
+     "price": 480
+    },
+    {
+     "bookId": "vds-practitioner-checklist",
+     "qty": 2,
+     "price": 420
+    }
+   ],
+   "total": 3340,
+   "status": "paid",
+   "at": "2026-11-27T11:40:00"
+  },
+  {
+   "id": "BK-26-1045",
+   "customer": "Tanjila Akter",
+   "phone": "01555-102030",
+   "delivery": "pickup",
+   "payment": "bKash",
+   "items": [
+    {
+     "bookId": "filing-your-return",
+     "qty": 2,
+     "price": 390
+    }
+   ],
+   "total": 780,
+   "status": "completed",
+   "at": "2026-11-25T13:15:00"
+  },
+  {
+   "id": "BK-26-1044",
+   "customer": "Shafiqul Islam",
+   "phone": "01611-908070",
+   "delivery": "pickup",
+   "payment": "Cash at the stall",
+   "items": [
+    {
+     "bookId": "tribunal-digest-2020-2026",
+     "qty": 1,
+     "price": 2200
+    },
+    {
+     "bookId": "drafting-a-winning-appeal",
+     "qty": 1,
+     "price": 750
+    }
+   ],
+   "total": 2950,
+   "status": "pending",
+   "at": "2026-11-25T09:50:00"
+  },
+  {
+   "id": "BK-26-1043",
+   "customer": "Nadia Karim",
+   "phone": "01711-000111",
+   "delivery": "courier",
+   "payment": "bKash",
+   "address": "Agrabad, Chattogram",
+   "items": [
+    {
+     "bookId": "asycuda-world-field-guide",
+     "qty": 1,
+     "price": 650
+    },
+    {
+     "bookId": "input-tax-rebate-explained",
+     "qty": 1,
+     "price": 350
+    }
+   ],
+   "total": 1100,
+   "status": "completed",
+   "at": "2026-11-20T18:30:00"
+  },
+  {
+   "id": "BK-26-1042",
+   "customer": "Delta Logistics Ltd",
+   "phone": "01313-445500",
+   "delivery": "courier",
+   "payment": "Card",
+   "address": "Tejgaon I/A, Dhaka",
+   "items": [
+    {
+     "bookId": "customs-act-2023-annotated",
+     "qty": 3,
+     "price": 2400
+    }
+   ],
+   "total": 7300,
+   "status": "cancelled",
+   "at": "2026-11-18T12:00:00"
+  }
+ ],
+ "liveClasses": [
+  {
+   "id": "budget-2026",
+   "title": "What the FY27 budget changed at the border",
+   "expert": "Dr. Farhana Rahim",
+   "expertTitle": "Former Joint Commissioner of Customs",
+   "start": "2026-11-26T15:00:00+06:00",
+   "minutes": 60,
+   "course": "vat-sd-importers",
+   "status": "live",
+   "registered": 812
+  },
+  {
+   "id": "valuation-clinic",
+   "title": "Valuation clinic: bring your rejected invoices",
+   "expert": "Md. Tanvir Hasan, FCMA",
+   "expertTitle": "Trade compliance advisor",
+   "start": "2026-11-29T19:30:00+06:00",
+   "minutes": 75,
+   "course": "customs-valuation",
+   "status": "scheduled",
+   "registered": 436
+  },
+  {
+   "id": "asycuda-update",
+   "title": "ASYCUDA World release 4.3: what agents need to redo",
+   "expert": "Shirin Akter",
+   "expertTitle": "Licensed C&F Agent",
+   "start": "2026-12-03T20:00:00+06:00",
+   "minutes": 45,
+   "course": "asycuda-world",
+   "status": "scheduled",
+   "registered": 1204
+  },
+  {
+   "id": "bond-audit",
+   "title": "Surviving a bond audit",
+   "expert": "Mahbubul Alam",
+   "expertTitle": "Bond commissionerate consultant",
+   "start": "2026-12-07T18:00:00+06:00",
+   "minutes": 60,
+   "course": "bonded-warehouse",
+   "status": "scheduled",
+   "registered": 198
+  },
+  {
+   "id": "gir3-deep",
+   "title": "GIR 3 in disputed cases",
+   "expert": "Dr. Farhana Rahim",
+   "expertTitle": "Former Joint Commissioner of Customs",
+   "start": "2026-11-15T19:00:00+06:00",
+   "minutes": 70,
+   "course": "hs-classification",
+   "status": "recorded",
+   "registered": 950,
+   "notes": [
+    "GIR 3 only applies once GIR 1 and 2 cannot resolve the heading. Officers will reject a GIR 3 argument that skips that step.",
+    "3(a) most specific description: a heading naming the article beats one naming a class of articles.",
+    "3(b) essential character: for sets put up for retail sale, look at the component that gives the set its use, not just the most expensive one.",
+    "3(c) last in numerical order: use only after 3(a) and 3(b) fail. It is rarely the right answer in a dispute.",
+    "Case discussed: a gift set of a mug and coffee sachets. Essential character went to the coffee, heading 2101."
+   ],
+   "transcript": [
+    {
+     "t": "00:02",
+     "who": "Dr. Rahim",
+     "text": "Let's start with the question I get most: when am I allowed to use GIR 3?"
+    },
+    {
+     "t": "00:41",
+     "who": "Dr. Rahim",
+     "text": "Only when goods are prima facie classifiable under two or more headings after GIR 1 and 2."
+    },
+    {
+     "t": "03:15",
+     "who": "Participant",
+     "text": "So if the chapter note settles it, GIR 3 never comes in?"
+    },
+    {
+     "t": "03:22",
+     "who": "Dr. Rahim",
+     "text": "Exactly. The notes are part of GIR 1. If the note decides it, you stop there."
+    },
+    {
+     "t": "11:40",
+     "who": "Dr. Rahim",
+     "text": "Now, essential character. This is where most disputes are fought."
+    },
+    {
+     "t": "24:05",
+     "who": "Dr. Rahim",
+     "text": "Here's the gift set. A ceramic mug and twenty coffee sachets, sold together."
+    }
+   ],
+   "slides": [
+    {
+     "title": "When GIR 3 applies",
+     "points": [
+      "After GIR 1 and 2 fail",
+      "Goods fit two or more headings",
+      "Apply 3(a), then 3(b), then 3(c)"
+     ]
+    },
+    {
+     "title": "Most specific description",
+     "points": [
+      "Named article beats class of articles",
+      "Compare at heading level only"
+     ]
+    },
+    {
+     "title": "Essential character",
+     "points": [
+      "Bulk, quantity, weight, value",
+      "Role in the use of the goods",
+      "Retail sets: what is the set for?"
+     ]
+    },
+    {
+     "title": "Case: mug and coffee gift set",
+     "points": [
+      "Mug: 6912",
+      "Coffee: 2101",
+      "Outcome: 2101, coffee gives the set its purpose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lc-discrepancy",
+   "title": "Ten LC discrepancies banks keep rejecting",
+   "expert": "Kamrul Islam",
+   "expertTitle": "Former trade services head",
+   "start": "2026-11-08T19:00:00+06:00",
+   "minutes": 55,
+   "course": "lc-trade-finance",
+   "status": "recorded",
+   "registered": 610,
+   "notes": [
+    "Late presentation is still the most common discrepancy: 21 days after shipment unless the LC says otherwise.",
+    "Description on the invoice must correspond with the LC; other documents may use general terms.",
+    "Insurance must be effective no later than the shipment date."
+   ],
+   "transcript": [
+    {
+     "t": "00:05",
+     "who": "Kamrul Islam",
+     "text": "Number one on the list, every single year, is late presentation."
+    },
+    {
+     "t": "06:30",
+     "who": "Kamrul Islam",
+     "text": "Invoice description is the strict one. Other documents can be general."
+    }
+   ],
+   "slides": [
+    {
+     "title": "Top discrepancies",
+     "points": [
+      "Late presentation",
+      "Invoice description mismatch",
+      "Insurance dated after shipment"
+     ]
+    }
+   ]
+  }
+ ],
+ "forumGroups": [
+  {
+   "id": "importers",
+   "name": "Importers",
+   "description": "LCs, duty planning, port delays and supplier documents.",
+   "members": 2840,
+   "hue": 190,
+   "moderators": [
+    "Kamrul Islam"
+   ]
+  },
+  {
+   "id": "cf-agents",
+   "name": "C&F Agents",
+   "description": "Assessment, examination, ASYCUDA issues and licensing.",
+   "members": 3615,
+   "hue": 160,
+   "moderators": [
+    "Shirin Akter"
+   ]
+  },
+  {
+   "id": "tax",
+   "name": "Tax Practitioners",
+   "description": "VAT, SD, AIT and audit responses.",
+   "members": 1490,
+   "hue": 320,
+   "moderators": [
+    "Nusrat Jahan, ACA"
+   ]
+  },
+  {
+   "id": "forwarders",
+   "name": "Freight Forwarders",
+   "description": "House BLs, consolidation, and carrier manifests.",
+   "members": 920,
+   "hue": 35,
+   "moderators": [
+    "Arif Chowdhury"
+   ]
+  },
+  {
+   "id": "exporters",
+   "name": "Exporters & Bond",
+   "description": "Bond licences, UD/UP, drawback and export incentives.",
+   "members": 1105,
+   "hue": 265,
+   "moderators": [
+    "Mahbubul Alam"
+   ]
+  }
+ ],
+ "forumThreads": [
+  {
+   "id": "t1",
+   "group": "cf-agents",
+   "title": "Officer wants 8471.30 for laptops without batteries. Is there any argument for 8473?",
+   "body": "Client imported 400 units, no batteries fitted. Examiner calls them complete laptops. Has anyone succeeded arguing 8473.30 in a case like this?",
+   "author": "Rafiqul Islam",
+   "role": "C&F Agent",
+   "at": "2026-11-24T10:20:00+06:00",
+   "tags": [
+    "HS",
+    "Chattogram"
+   ],
+   "votes": 34,
+   "views": 612,
+   "pinned": true,
+   "replies": [
+    {
+     "id": "r1",
+     "author": "Shirin Akter",
+     "role": "Moderator",
+     "body": "Honestly, no. GIR 2(a) is clear: if the incomplete article has the essential character of the complete one, it goes to the complete heading. Advise your client to amend and ask for mitigation.",
+     "at": "2026-11-24T11:02:00+06:00",
+     "votes": 41,
+     "accepted": true
+    },
+    {
+     "id": "r2",
+     "author": "Habib Ullah",
+     "role": "Importer",
+     "body": "Same thing happened to us in 2024 with tablets. Amended, paid the difference, penalty was reduced because we corrected before final assessment.",
+     "at": "2026-11-24T13:45:00+06:00",
+     "votes": 12
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "group": "importers",
+   "title": "Bank asking for LCAF amendment after price change. How long does it take?",
+   "body": "Supplier revised unit price by 4%. Bank says LCAF must be amended before they amend the LC. Typical turnaround?",
+   "author": "Habib Ullah",
+   "role": "Importer",
+   "at": "2026-11-23T16:10:00+06:00",
+   "tags": [
+    "LC",
+    "Banking"
+   ],
+   "votes": 9,
+   "views": 188,
+   "replies": [
+    {
+     "id": "r3",
+     "author": "Kamrul Islam",
+     "role": "Moderator",
+     "body": "Two to three working days with most banks if documents are complete.",
+     "at": "2026-11-23T17:30:00+06:00",
+     "votes": 7
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "group": "tax",
+   "title": "AT adjustment rejected in Mushak 9.1 for trading company",
+   "body": "Audit says AT can't be adjusted because we're a commercial importer. Is that correct after the latest SRO?",
+   "author": "Sadia Afrin",
+   "role": "Tax Practitioner",
+   "at": "2026-11-22T09:00:00+06:00",
+   "tags": [
+    "VAT",
+    "AT"
+   ],
+   "votes": 18,
+   "views": 340,
+   "replies": []
+  },
+  {
+   "id": "t4",
+   "group": "cf-agents",
+   "title": "ASYCUDA timing out on attached documents above 2 MB",
+   "body": "Since Monday, uploads above 2 MB fail at Benapole. Anyone else?",
+   "author": "Mizanur Rahman",
+   "role": "C&F Agent",
+   "at": "2026-11-25T08:40:00+06:00",
+   "tags": [
+    "ASYCUDA",
+    "Benapole"
+   ],
+   "votes": 22,
+   "views": 401,
+   "flagged": true,
+   "replies": [
+    {
+     "id": "r4",
+     "author": "Shirin Akter",
+     "role": "Moderator",
+     "body": "Confirmed at Dhaka ICD too. Compress PDFs to under 2 MB as a workaround for now.",
+     "at": "2026-11-25T09:15:00+06:00",
+     "votes": 15
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "group": "forwarders",
+   "title": "House BL number mismatch with IGM, who corrects it?",
+   "body": "Our HBL number was typed wrong in the IGM by the shipping agent. Customs is holding the BE. What's the fastest fix?",
+   "author": "Tahmid Hossain",
+   "role": "Freight Forwarder",
+   "at": "2026-11-21T14:00:00+06:00",
+   "tags": [
+    "IGM",
+    "Manifest"
+   ],
+   "votes": 6,
+   "views": 97,
+   "replies": []
+  }
+ ],
+ "certificates": [
+  {
+   "id": "c1",
+   "serial": "AIA-2026-04187",
+   "student": "Nadia Karim",
+   "course": "asycuda-world",
+   "issued": "2026-10-28",
+   "score": 91,
+   "status": "valid",
+   "template": "Standard"
+  },
+  {
+   "id": "c2",
+   "serial": "AIA-2026-04211",
+   "student": "Rafiqul Islam",
+   "course": "hs-classification",
+   "issued": "2026-11-02",
+   "score": 84,
+   "status": "valid",
+   "template": "Standard"
+  },
+  {
+   "id": "c3",
+   "serial": "AIA-2026-03990",
+   "student": "Farzana Yeasmin",
+   "course": "cf-licensing-prep",
+   "issued": "2026-09-30",
+   "score": 88,
+   "status": "valid",
+   "template": "Professional"
+  },
+  {
+   "id": "c4",
+   "serial": "AIA-2026-03512",
+   "student": "Kawsar Ahmed",
+   "course": "customs-valuation",
+   "issued": "2026-08-15",
+   "score": 71,
+   "status": "revoked",
+   "template": "Standard"
+  },
+  {
+   "id": "c5",
+   "serial": "AIA-2026-04302",
+   "student": "Tahmid Hossain",
+   "course": "lc-trade-finance",
+   "issued": "2026-11-25",
+   "score": 77,
+   "status": "pending",
+   "template": "Standard"
+  }
+ ]
+}

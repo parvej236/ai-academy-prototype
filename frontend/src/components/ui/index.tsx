@@ -203,10 +203,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[58] flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="fade-in absolute inset-0 bg-[#1c1917]/20 backdrop-blur-sm" onClick={onClose} />
       <div className={cx("glass-strong pop relative max-h-[88vh] w-full overflow-y-auto thin-scroll", wide ? "max-w-3xl" : "max-w-lg")}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-tint/80 px-6 py-4 backdrop-blur-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white/90 px-6 py-4 backdrop-blur-xl">
           <h2 className="font-semibold">{title}</h2>
           <button onClick={onClose} className="btn btn-ghost btn-sm !px-2" aria-label="Close">
             <X size={16} />

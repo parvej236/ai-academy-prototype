@@ -1,14 +1,14 @@
 # Tech stack
 
-The technology for AI Academy, both what's built and what's planned. The front end exists today. The backend and database below are the recommended stack and haven't been built yet.
+The technology for AI Academy, both what's built and what's planned. The front end, the FastAPI backend and the PostgreSQL database exist today (see [06-backend.md](06-backend.md)); Redis, workers and the AI agents are still planned.
 
 ## Summary
 
 | Layer | Choice | Status |
 |---|---|---|
 | Front end | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Built |
-| API | FastAPI (Python 3.12) | Planned |
-| Database | PostgreSQL 16, with `pgvector` and `pg_trgm` | Planned |
+| API | FastAPI (Python 3.12) | Built: accounts, users, catalogue, book stall, plans, learning, community |
+| Database | PostgreSQL (16+), with `pgvector` and `pg_trgm` later | Built: 25 tables, Alembic migrations |
 | Cache, queue, real-time | Redis 7 | Planned |
 | Background jobs | Celery or ARQ workers | Planned |
 | Website assistant | Google Gemini through a Next.js route (`/api/assistant`) | Built (needs `GEMINI_API_KEY`) |
@@ -62,7 +62,7 @@ The browser talks only to the reverse proxy. Requests under `/api` and `/ws` go 
 
 Details are in [03-frontend-architecture.md](03-frontend-architecture.md).
 
-## Backend (planned)
+## Backend (built; see [06-backend.md](06-backend.md))
 
 ### Why FastAPI
 
@@ -100,7 +100,7 @@ backend/
   tests/
 ```
 
-## Database (planned)
+## Database (built, extending)
 
 ### Why PostgreSQL
 
