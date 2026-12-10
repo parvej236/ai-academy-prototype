@@ -1,202 +1,278 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Check, Radio, Sparkles } from "lucide-react";
-import { BarChart, LineChart, Radar, Ring } from "@/components/charts";
-import { Badge, Bar, Cover, Panel, PanelHead, cx, scoreTone } from "@/components/ui";
-import { courses, learningPath, lessonCount, liveClasses, recentResults, skills, weeklyActivity } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { ArrowRight, Award, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, Compass, FlaskConical, Gauge, Loader2, MessagesSquare, PlayCircle, Radio, Sparkles } from "lucide-react";
+import { StatStrip } from "@/components/admin-list";
+import { Badge, Bar, Cover, Panel, PanelHead, cx } from "@/components/ui";
+import { api } from "@/lib/api";
+import { courseDept, plans } from "@/lib/data";
+import { useMyEnrolments, type MyCourse } from "@/lib/my-learning";
+import { isStaff, useStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
+type Sub = { plan_id: string; status: string; current_period_end: string; cancel_at_period_end: boolean } | null;
+type Live = { id: string; title: string; expert: string; starts_at: string; minutes: number; status: string; is_registered: boolean };
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+/* The student's home: where they left off, their courses and progress, their
+   plan, and what's coming up. Everything here is their own data. */
 export default function Dashboard() {
-  const { user, enrolled, completed, labResults, examResults } = useStore();
-  const my = courses.filter((c) => enrolled.includes(c.slug));
-  const pct = (slug: string) => {
-    const c = courses.find((x) => x.slug === slug)!;
-    return Math.round(((completed[slug]?.length ?? 0) / lessonCount(c)) * 100);
-  };
-  const current = my.find((c) => pct(c.slug) < 100) ?? my[0];
-  const overall = my.length ? Math.round(my.reduce((n, c) => n + pct(c.slug), 0) / my.length) : 0;
-  const live = liveClasses.find((l) => l.status === "live");
-  const gaps = skills
-    .map((s) => ({ ...s, gap: s.score - s.cohort }))
-    .sort((a, b) => a.gap - b.gap);
-  const avgScore = Math.round(recentResults.reduce((n, r) => n + r.score, 0) / recentResults.length);
+  const { user } = useStore();
+  const { t, n, lang } = useT();
+  const { rows, error } = useMyEnrolments();
+  const [sub, setSub] = useState<Sub | undefined>(undefined);
+  const [live, setLive] = useState<Live[] | null>(null);
+
+  useEffect(() => {
+    let on = true;
+    api<Sub>("/me/subscription").then(
+      (s) => on && setSub(s),
+      () => on && setSub(null),
+    );
+    api<Live[]>("/live").then(
+      (l) => on && setLive(l.filter((x) => x.status !== "recorded" && new Date(x.starts_at).getTime() + x.minutes * 60000 > Date.now()).slice(0, 3)),
+      () => on && setLive([]),
+    );
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  const mine = rows ?? [];
+  const active = mine.filter((r) => r.progress < 100);
+  const finished = mine.filter((r) => r.progress >= 100);
+  const lessonsDone = mine.reduce((s, r) => s + r.completed, 0);
+  const avg = mine.length ? Math.round(mine.reduce((s, r) => s + r.progress, 0) / mine.length) : 0;
+  const resume = [...active].sort((a, b) => b.progress - a.progress)[0] ?? mine[0];
+  const plan = plans.find((p) => p.id === (sub?.plan_id ?? user?.plan));
+  const dateFmt = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", opts);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold sm:text-[1.7rem]">Good afternoon, {user?.name.split(" ")[0]}</h1>
-          <p className="mt-1 text-sm text-muted">You studied 7.1 hours last week, your best week so far.</p>
+          <p className="text-sm text-faint">{dateFmt(new Date().toISOString(), { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="font-display mt-1 text-2xl font-semibold sm:text-[1.75rem]">
+            {t(greeting())}, {user?.name.split(" ")[0]}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {!rows ? t("Loading your learning…") : mine.length ? `${t("You have")} ${n(active.length)} ${t(active.length === 1 ? "course in progress" : "courses in progress")}.` : t("Pick your first course to get started.")}
+          </p>
         </div>
-        {live && (
-          <Link href={`/app/live/${live.id}`} className="glass flex max-w-full min-w-0 items-center gap-3 !rounded-full py-1.5 pl-2 pr-4 text-sm transition-colors hover:border-rose/40">
-            <span className="flex items-center gap-1.5 rounded-full bg-rose/15 px-2.5 py-1 text-xs font-semibold text-rose">
-              <Radio size={12} className="live-dot" /> Live
-            </span>
-            <span className="min-w-0 max-w-[260px] truncate">{live.title}</span>
-            <ArrowUpRight size={15} className="shrink-0 text-faint" />
-          </Link>
-        )}
+        <Link href="/courses" className="btn btn-glass !h-10 !gap-1.5 !rounded-lg">
+          <Compass size={16} /> {t("Browse courses")}
+        </Link>
       </div>
 
-      {/* top row */}
-      <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
-        {current && (
-          <Panel lit className="overflow-hidden">
-            <div className="grid h-full sm:grid-cols-[200px_1fr]">
-              <Cover code={current.code} hue={current.hue} category={current.category} className="h-36 sm:h-full" />
-              <div className="p-6">
-                <h2 className="font-display text-lg font-semibold">{current.title}</h2>
-                <p className="mt-1 text-sm text-muted">
-                  Next: {current.modules.flatMap((m) => m.lessons).find((l) => !(completed[current.slug] ?? []).includes(l.id))?.title ?? "Course complete"}
-                </p>
-                <div className="mt-5 flex items-center gap-3">
-                  <Bar value={pct(current.slug)} className="flex-1" />
-                  <span className="tnum text-sm text-muted">{pct(current.slug)}%</span>
+      <StatStrip
+        items={[
+          { label: "Courses enrolled", value: rows ? n(mine.length) : "—", icon: BookOpen },
+          { label: "Lessons completed", value: rows ? n(lessonsDone) : "—", icon: CheckCircle2 },
+          { label: "Average progress", value: rows ? `${n(avg)}%` : "—", icon: Gauge },
+          { label: "Courses finished", value: rows ? n(finished.length) : "—", icon: Award },
+        ]}
+      />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]">
+        <div className="min-w-0 space-y-6">
+          {/* continue learning */}
+          {!rows ? (
+            <Panel className="flex items-center gap-2 p-6 text-sm text-muted">
+              {error ? t("Couldn't load your courses. Refresh to try again.") : <><Loader2 size={16} className="animate-spin" /> {t("Loading your courses…")}</>}
+            </Panel>
+          ) : resume ? (
+            <Panel lit className="overflow-hidden">
+              <div className="grid sm:grid-cols-[260px_minmax(0,1fr)]">
+                <Cover code={resume.course.code} hue={resume.course.hue} banner={resume.course.banner} category={resume.course.category} className="h-40 sm:h-full" />
+                <div className="flex flex-col p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">{t(resume.progress >= 100 ? "Completed" : resume.progress > 0 ? "Continue where you left off" : "Ready to start")}</p>
+                  <h2 className="font-display mt-1.5 text-xl font-semibold leading-snug">{resume.course.title}</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {lang === "bn" ? courseDept(resume.course).nameBn : courseDept(resume.course).name} · {t(resume.course.category)} · {resume.course.instructor}
+                  </p>
+                  <div className="mt-auto pt-5">
+                    <div className="flex items-center gap-3">
+                      <Bar value={resume.progress} tone={resume.progress >= 100 ? "mint" : "accent"} className="flex-1" />
+                      <span className="tnum text-sm font-semibold">{n(resume.progress)}%</span>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <span className="tnum text-xs text-faint">
+                        {n(resume.completed)} {t("of")} {n(resume.total)} {t("lessons done")}
+                      </span>
+                      <Link href={`/courses/${resume.course.slug}`} className="btn btn-primary !h-10 !gap-1.5 !rounded-lg">
+                        <PlayCircle size={16} /> {t(resume.progress === 0 ? "Start learning" : "Continue learning")}
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-                <Link href={`/app/learn/${current.slug}`} className="btn btn-primary mt-5">
-                  Resume lesson
-                </Link>
               </div>
+            </Panel>
+          ) : (
+            <Panel lit className="p-8 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/12 text-accent-ink">
+                <Sparkles size={22} />
+              </span>
+              <h2 className="font-display mt-4 text-xl font-semibold">{t("Start your first course")}</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Every published course is included in your plan. Open one, press Enrol, and it shows up here with your progress.")}</p>
+              <Link href="/courses" className="btn btn-primary mt-5 !rounded-lg">
+                {t("Browse courses")} <ArrowRight size={16} />
+              </Link>
+            </Panel>
+          )}
+
+          {/* my courses */}
+          {mine.length > 0 && (
+            <Panel>
+              <PanelHead
+                title="My courses"
+                meta={`${n(mine.length)} ${t(mine.length === 1 ? "course" : "courses")}`}
+                action={
+                  <Link href="/app/courses" className="btn btn-ghost btn-sm">
+                    {t("View all")}
+                  </Link>
+                }
+              />
+              <ul className="divide-y divide-line">
+                {mine.slice(0, 5).map((r) => (
+                  <CourseRow key={r.course.slug} r={r} />
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+
+        {/* side column */}
+        <div className="space-y-6">
+          <Panel>
+            <PanelHead title="Your plan" />
+            <div className="px-5 pb-5">
+              {sub === undefined ? (
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  <Loader2 size={15} className="animate-spin" /> {t("Loading…")}
+                </p>
+              ) : plan && sub ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-display text-lg font-semibold">{t(plan.name)}</p>
+                    <Badge tone={sub.cancel_at_period_end ? "amber" : "mint"} dot>
+                      {t(sub.cancel_at_period_end ? "Ends soon" : "Active")}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted">
+                    {t(sub.cancel_at_period_end ? "Access until" : "Renews on")} {dateFmt(sub.current_period_end, { day: "numeric", month: "long", year: "numeric" })}
+                  </p>
+                  <Link href="/app/settings" className="btn btn-glass btn-sm mt-4 w-full !rounded-lg">
+                    {t("Manage plan")}
+                  </Link>
+                </>
+              ) : isStaff(user) ? (
+                <p className="text-sm text-muted">{t("Staff accounts can open every course without a plan.")}</p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted">{t("You don't have a plan yet. Every plan opens all published courses.")}</p>
+                  <Link href="/pricing" className="btn btn-primary btn-sm mt-4 w-full !rounded-lg">
+                    {t("See plans")}
+                  </Link>
+                </>
+              )}
             </div>
           </Panel>
-        )}
-        <div className="grid grid-cols-2 gap-5">
-          <div className="glass flex flex-col items-center justify-center p-5 text-center">
-            <Ring value={overall} size={104} label="Overall progress" />
-            <p className="mt-3 text-sm text-muted">Overall progress</p>
-          </div>
-          <div className="glass flex flex-col justify-between p-5">
-            <p className="text-sm text-muted">Average score</p>
-            <p className="tnum font-display text-[2rem] font-semibold">{avgScore}%</p>
-            <p className="text-xs text-mint">+6 points over 4 weeks</p>
-          </div>
-          <div className="glass flex flex-col justify-between p-5">
-            <p className="text-sm text-muted">Lab cases passed</p>
-            <p className="tnum font-display text-[2rem] font-semibold">{Object.values(labResults).filter((r) => r.score >= 60).length}</p>
-            <Link href="/app/lab" className="text-xs text-accent-ink hover:underline">
-              Open the lab
-            </Link>
-          </div>
-          <div className="glass flex flex-col justify-between p-5">
-            <p className="text-sm text-muted">Exams taken</p>
-            <p className="tnum font-display text-[2rem] font-semibold">{Object.keys(examResults).length}</p>
-            <Link href="/app/exams" className="text-xs text-accent-ink hover:underline">
-              Next: Mock paper 1
-            </Link>
-          </div>
-        </div>
-      </div>
 
-      {/* skills + path */}
-      <div className="grid gap-5 lg:grid-cols-[1fr_1fr_1.1fr]">
-        <Panel>
-          <PanelHead title="Skill profile" meta="Your scores against learners at the same stage" />
-          <div className="px-5 pb-5">
-            <Radar data={skills.map((s) => ({ name: s.name, score: s.score, cohort: s.cohort }))} />
-          </div>
-        </Panel>
-        <Panel>
-          <PanelHead title="Skill gaps" meta="Points above or below cohort average" />
-          <ul className="space-y-1 px-3 pb-4">
-            {gaps.map((g) => (
-              <li key={g.name} className="flex items-center gap-3 rounded-xl px-2 py-2.5">
-                <span className="flex-1 text-sm">{g.name}</span>
-                <div className="relative h-1.5 w-24 rounded-full bg-tint/8">
-                  <span className="absolute left-1/2 top-[-3px] h-3 w-px bg-tint/30" />
-                  <span
-                    className={cx("absolute top-0 h-full rounded-full", g.gap < 0 ? "bg-rose" : "bg-mint")}
-                    style={g.gap < 0 ? { right: "50%", width: `${Math.min(50, -g.gap * 2.5)}%` } : { left: "50%", width: `${Math.min(50, g.gap * 2.5)}%` }}
-                  />
-                </div>
-                <span className={cx("tnum w-10 text-right text-sm font-semibold", g.gap < 0 ? "text-rose" : "text-mint")}>
-                  {g.gap > 0 ? "+" : ""}
-                  {g.gap}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mx-5 mb-5 flex gap-3 rounded-xl border border-orchid/25 bg-orchid/[0.07] p-3.5 text-[0.82rem]">
-            <Sparkles size={16} className="mt-0.5 shrink-0 text-orchid" />
-            <p className="text-muted">
-              <span className="text-text">Origin</span> and <span className="text-text">valuation</span> are pulling your average down. Your path below now puts them first.
-            </p>
-          </div>
-        </Panel>
-        <Panel>
-          <PanelHead title="Your learning path" meta="Reordered weekly from your results" />
-          <ol className="relative px-5 pb-5">
-            {learningPath.map((p, i) => (
-              <li key={p.title} className="relative flex gap-4 pb-5 last:pb-0">
-                {i < learningPath.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-20px)] w-px bg-line" />}
-                <span
-                  className={cx(
-                    "tnum relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                    p.state === "done" && "border-mint/40 bg-mint/15 text-mint",
-                    p.state === "current" && "border-accent/60 bg-accent/15 text-accent-ink",
-                    (p.state === "next" || p.state === "later") && "border-line bg-tint/5 text-faint",
-                  )}
-                >
-                  {p.state === "done" ? <Check size={13} /> : i + 1}
-                </span>
-                <div className="min-w-0 pt-0.5">
-                  <Link href={p.href} className={cx("text-sm font-semibold hover:underline", p.state === "later" && "text-muted")}>
-                    {p.title}
-                  </Link>
-                  <p className="text-xs text-faint">{p.reason}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Panel>
-      </div>
+          <Panel>
+            <PanelHead
+              title="Coming up live"
+              action={
+                <Link href="/app/live" className="btn btn-ghost btn-sm">
+                  {t("All")}
+                </Link>
+              }
+            />
+            <div className="px-5 pb-5">
+              {!live ? (
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  <Loader2 size={15} className="animate-spin" /> {t("Loading…")}
+                </p>
+              ) : live.length === 0 ? (
+                <p className="text-sm text-muted">{t("No live classes scheduled right now.")}</p>
+              ) : (
+                <ul className="space-y-3">
+                  {live.map((l) => (
+                    <li key={l.id}>
+                      <Link href={`/app/live/${l.id}`} className="flex gap-3 rounded-xl border border-line p-3 transition-colors hover:border-accent/40">
+                        <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", l.status === "live" ? "bg-rose/12 text-rose" : "bg-accent/10 text-accent-ink")}>
+                          {l.status === "live" ? <Radio size={17} className="live-dot" /> : <CalendarClock size={17} />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold">{l.title}</span>
+                          <span className="block truncate text-xs text-faint">
+                            {l.status === "live" ? t("Live now") : new Date(l.starts_at).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {l.expert}
+                          </span>
+                        </span>
+                        {l.is_registered && <Badge tone="mint">{t("Booked")}</Badge>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Panel>
 
-      {/* trends */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <PanelHead title="Study hours per week" meta="Last 9 weeks" />
-          <div className="px-4 pb-4">
-            <BarChart data={weeklyActivity.map((w) => ({ x: w.week, y: w.hours }))} unit=" h" label="Study hours per week" />
-          </div>
-        </Panel>
-        <Panel>
-          <PanelHead title="Average assessment score" meta="Rolling, all quizzes, labs and exams" />
-          <div className="px-4 pb-4">
-            <LineChart data={weeklyActivity.map((w) => ({ x: w.week, y: w.score }))} unit="%" max={100} label="Average assessment score" />
-          </div>
-        </Panel>
-      </div>
-
-      <Panel>
-        <PanelHead title="Recent results" action={<Link href="/app/exams" className="btn btn-ghost btn-sm">All results</Link>} />
-        <div className="overflow-x-auto">
-          <table className="tbl tbl-fit">
-            <thead>
-              <tr>
-                <th>Assessment</th>
-                <th>Type</th>
-                <th>Date</th>
-                <th className="text-right">Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentResults.map((r) => (
-                <tr key={r.title}>
-                  <td className="font-medium">{r.title}</td>
-                  <td>
-                    <Badge>{r.kind}</Badge>
-                  </td>
-                  <td className="text-muted">{new Date(r.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
-                  <td className="text-right">
-                    <Badge tone={scoreTone(r.score)}>{r.score}%</Badge>
-                  </td>
-                </tr>
+          <Panel>
+            <PanelHead title="Practice and progress" />
+            <div className="grid grid-cols-2 gap-3 px-5 pb-5">
+              {(
+                [
+                  ["/app/lab", FlaskConical, "Practical lab", "Real cases"],
+                  ["/app/exams", ClipboardCheck, "Exams", "Mock papers"],
+                  ["/app/certificates", Award, "Certificates", "Earned so far"],
+                  ["/app/community", MessagesSquare, "Community", "Ask and answer"],
+                ] as const
+              ).map(([href, Icon, label, sub2]) => (
+                <Link key={href} href={href} className="rounded-xl border border-line p-3.5 transition-colors hover:border-accent/40 hover:bg-accent/[0.03]">
+                  <Icon size={18} className="text-accent-ink" />
+                  <span className="mt-2 block text-sm font-semibold">{t(label)}</span>
+                  <span className="block text-xs text-faint">{t(sub2)}</span>
+                </Link>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </Panel>
         </div>
-      </Panel>
+      </div>
     </div>
+  );
+}
+
+function CourseRow({ r }: { r: MyCourse }) {
+  const { t, n } = useT();
+  const done = r.progress >= 100;
+  return (
+    <li>
+      <Link href={`/courses/${r.course.slug}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-tint/[0.03]">
+        <Cover code={r.course.code} hue={r.course.hue} banner={r.course.banner} category={r.course.category} className="h-12 w-20 shrink-0 overflow-hidden rounded-lg [&>span:last-child]:hidden" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{r.course.title}</span>
+          <span className="mt-1.5 flex items-center gap-3">
+            <Bar value={r.progress} tone={done ? "mint" : "accent"} className="max-w-56 flex-1" />
+            <span className="tnum text-xs text-muted">
+              {n(r.completed)}/{n(r.total)}
+            </span>
+          </span>
+        </span>
+        {done ? (
+          <Badge tone="mint" dot>
+            {t("Completed")}
+          </Badge>
+        ) : (
+          <span className="tnum hidden text-sm font-semibold sm:block">{n(r.progress)}%</span>
+        )}
+        <ArrowRight size={16} className="shrink-0 text-faint" />
+      </Link>
+    </li>
   );
 }

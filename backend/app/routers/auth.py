@@ -1,7 +1,10 @@
-"""Sign-up, email verification, login (by role), refresh, logout, password
-reset, Google / Apple sign-in and session management. Sign-up always
-creates a student; mentor and admin accounts are made by an admin
-(POST /admin/users) or, for the first admin, `python -m app.cli create-admin`.
+"""Sign-up, email verification, login, refresh, logout, password reset,
+Google / Apple sign-in and session management.
+
+Everyone signs in the same way (email or mobile number, and password) and
+lands on the student dashboard. Roles given in the admin panel add the
+mentor and/or admin panels; the first super admin comes from
+`python -m app.cli create-admin` or INIT_ADMIN_* in backend/.env.
 
 Tokens travel in httpOnly cookies (see services/auth.py). Every response that
 signs someone in returns the user, so the client doesn't need a second call.
@@ -20,7 +23,7 @@ from app.core.errors import ApiError, not_found
 from app.core.mail import send_code
 from app.core.security import burn_time, hash_password, needs_rehash, now, sha256, verify_password
 from app.deps import DB, CurrentUser
-from app.models import AuthSession, Role, SocialAccount, User, UserStatus
+from app.models import AuthSession, SocialAccount, User, UserStatus
 from app.schemas import (
     ForgotIn,
     LoginIn,
@@ -41,10 +44,14 @@ from app.services.auth import (
     check_otp,
     clear_auth_cookies,
     create_otp,
+    enforce_device_limit,
     issue_session,
     revoke_user_sessions,
     set_auth_cookies,
 )
+from app.services.integrations import get_google_config
+from app.services.notify import notify
+from app.services.platform import check_password, security_policy
 from app.services.users import user_out
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -65,15 +72,21 @@ async def by_identifier(db: DB, identifier: str) -> User | None:
     return await db.scalar(select(User).where(User.phone == phone))
 
 
-async def sign_in(db: DB, user: User, request: Request, response: Response, action: str) -> UserOut:
+async def sign_in(db: DB, user: User, request: Request, response: Response, action: str, remember: bool = True) -> UserOut:
     user.failed_logins = 0
     user.locked_until = None
     user.last_login_at = now()
-    access, refresh, _ = await issue_session(db, user, request)
-    await audit(db, action, user, "user", user.id, request=request)
+    access, refresh, session = await issue_session(db, user, request, remember=remember)
+    await enforce_device_limit(db, user, session.id)
+    await audit(db, action, user, "user", user.id, {"remember": remember}, request)
     await db.commit()
-    set_auth_cookies(response, access, refresh)
+    set_auth_cookies(response, access, refresh, remember)
     return await user_out(db, user)
+
+
+def mask_email(email: str) -> str:
+    name, _, domain = email.partition("@")
+    return f"{name[:2]}{'•' * max(1, len(name) - 2)}@{domain}"
 
 
 def dev(code: str | None) -> str | None:
@@ -92,12 +105,12 @@ async def signup(body: SignupIn, request: Request, db: DB) -> SignupOut:
         if owner and (not existing or owner.id != existing.id):
             raise ApiError(409, "phone_taken", "This mobile number is already used by another account.")
 
+    await check_password(db, body.password)
     # an unverified sign-up can be repeated: the newest details win
-    user = existing or User(email=body.email.lower(), role=Role.student, status=UserStatus.pending)
+    user = existing or User(email=body.email.lower(), status=UserStatus.pending, org="Independent")
     user.name = body.name
     user.phone = body.phone
-    user.org = body.org or "Independent"
-    user.work_group = body.work_group
+    user.occupation = body.occupation
     user.lang = body.lang
     user.password_hash = hash_password(body.password)
     if not existing:
@@ -124,8 +137,10 @@ async def verify_email(body: VerifyIn, request: Request, response: Response, db:
     await check_otp(db, user, "verify", body.code)
     if user.email_verified_at is None:
         user.email_verified_at = now()
-    if user.status == UserStatus.pending:
+    first = user.status == UserStatus.pending
+    if first:
         user.status = UserStatus.active
+        await notify(db, user, "welcome", "Welcome to AI Academy", f"Hi {user.name.split()[0]}, your account is ready. Pick a plan to start learning, or browse the book stall any time.", "/app")
     return await sign_in(db, user, request, response, "auth.verified")
 
 
@@ -154,10 +169,11 @@ async def login(body: LoginIn, request: Request, response: Response, db: DB) -> 
     if user.locked_until and user.locked_until > now():
         mins = max(1, int((user.locked_until - now()).total_seconds() // 60) + 1)
         raise ApiError(423, "account_locked", f"Too many wrong passwords. Try again in {mins} minutes, or reset your password.")
+    pol = await security_policy(db)
     if not verify_password(body.password, user.password_hash):
         user.failed_logins += 1
-        if user.failed_logins >= settings.MAX_FAILED_LOGINS:
-            user.locked_until = now() + timedelta(minutes=settings.LOCKOUT_MINUTES)
+        if user.failed_logins >= int(pol["max_failed_logins"]):
+            user.locked_until = now() + timedelta(minutes=int(pol["lockout_minutes"]))
             user.failed_logins = 0
             await audit(db, "auth.locked", user, "user", user.id, request=request)
         await db.commit()
@@ -172,18 +188,22 @@ async def login(body: LoginIn, request: Request, response: Response, db: DB) -> 
         except ApiError:
             code = None
         raise ApiError(403, "email_unverified", "Verify your email first. We've sent you a code.", email=user.email, dev_code=dev(code))
-    if body.role and user.role.value != body.role:
-        # only said after a correct password, so it reveals nothing to a stranger
-        names = {"student": "a student", "mentor": "a mentor", "admin": "an admin"}
-        raise ApiError(
-            403,
-            "role_mismatch",
-            f"This is {names[user.role.value]} account. Choose “{user.role.value.title()}” above to log in.",
-            actual_role=user.role.value,
-        )
+    if pol["staff_login_code"] and (user.has_admin_panel or user.has_mentor_panel):
+        # two-step for staff: the password was right, now the emailed code
+        if not body.code:
+            try:
+                code: str | None = await create_otp(db, user, "login")
+                await db.commit()
+                await send_code(user.email, code, "login")
+            except ApiError as e:
+                if e.detail.get("code") != "code_cooldown":  # type: ignore[union-attr]
+                    raise
+                code = None  # one was sent moments ago; it still works
+            raise ApiError(401, "code_required", "We've emailed you a 6-digit code. Enter it to finish logging in.", email=mask_email(user.email), dev_code=dev(code))
+        await check_otp(db, user, "login", body.code)
     if user.password_hash and needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
-    return await sign_in(db, user, request, response, "auth.login")
+    return await sign_in(db, user, request, response, "auth.login", remember=body.remember)
 
 
 @router.post("/refresh", response_model=UserOut)
@@ -212,11 +232,13 @@ async def refresh(request: Request, response: Response, db: DB) -> UserOut:
     if session.expires_at < now() or not user or user.status != UserStatus.active:
         clear_auth_cookies(response)
         raise ApiError(401, "not_authenticated", "Please log in.")
-    access, new_refresh, new_session = await issue_session(db, user, request, family_id=session.family_id)
+    access, new_refresh, new_session = await issue_session(db, user, request, family_id=session.family_id, remember=session.remember)
+    if not session.remember:  # a short sign-in doesn't stretch as it refreshes
+        new_session.expires_at = session.expires_at
     session.revoked_at = now()
     session.replaced_by = new_session.id
     await db.commit()
-    set_auth_cookies(response, access, new_refresh)
+    set_auth_cookies(response, access, new_refresh, session.remember)
     return await user_out(db, user)
 
 
@@ -255,6 +277,7 @@ async def reset_password(body: ResetIn, request: Request, db: DB) -> Message:
     user = await by_email(db, body.email)
     if not user or user.status in (UserStatus.deleted, UserStatus.suspended):
         raise ApiError(400, "code_invalid", "That code isn't right.")
+    await check_password(db, body.password)
     await check_otp(db, user, "reset", body.code)
     user.password_hash = hash_password(body.password)
     user.failed_logins = 0
@@ -266,16 +289,18 @@ async def reset_password(body: ResetIn, request: Request, db: DB) -> Message:
         user.status = UserStatus.active
     await revoke_user_sessions(db, user.id)
     await audit(db, "auth.password_reset", user, "user", user.id, request=request)
+    await notify(db, user, "password_changed", "Your password was reset", "Your AI Academy password was just reset and every device was signed out. If this wasn't you, reset it again and contact the academy.", "/app/settings")
     await db.commit()
     return Message(message="Password changed. Log in with your new password.")
 
 
 # ---------- Google and Apple ----------
 @router.get("/providers")
-async def providers() -> dict:
+async def providers(db: DB) -> dict:
     """Which one-tap sign-ins are configured. The login page shows only these."""
+    google = await get_google_config(db)
     return {
-        "google": {"client_id": settings.GOOGLE_CLIENT_ID} if settings.GOOGLE_CLIENT_ID else None,
+        "google": {"client_id": google.client_id} if google.enabled else None,
         "apple": {"client_id": settings.APPLE_CLIENT_ID, "redirect_uri": settings.APPLE_REDIRECT_URI}
         if settings.APPLE_CLIENT_ID and settings.APPLE_REDIRECT_URI
         else None,
@@ -289,8 +314,12 @@ PROVIDERS = {
 _jwks: dict[str, jwt.PyJWKClient] = {}
 
 
-def verify_id_token(provider: str, token: str) -> dict:
-    audience = settings.GOOGLE_CLIENT_ID if provider == "google" else settings.APPLE_CLIENT_ID
+async def verify_id_token(db: DB, provider: str, token: str) -> dict:
+    if provider == "google":
+        google = await get_google_config(db)
+        audience = google.client_id if google.enabled else ""
+    else:
+        audience = settings.APPLE_CLIENT_ID
     if not audience:
         raise ApiError(503, "provider_not_configured", f"{provider.title()} sign-in isn't set up on this server yet.")
     cfg = PROVIDERS[provider]
@@ -313,7 +342,7 @@ async def social_sign_in(db: DB, provider: str, subject: str, email: str, name: 
     if user and user.status == UserStatus.deleted:
         raise ApiError(403, "account_closed", "This account was closed.")
     if not user:
-        user = User(email=email.lower(), name=name or email.split("@")[0], role=Role.student, status=UserStatus.active, email_verified_at=now())
+        user = User(email=email.lower(), name=name or email.split("@")[0], status=UserStatus.active, email_verified_at=now())
         db.add(user)
         await db.flush()
         await audit(db, "auth.signup", user, "user", user.id, {"provider": provider}, request)
@@ -328,7 +357,7 @@ async def social_sign_in(db: DB, provider: str, subject: str, email: str, name: 
 
 @router.post("/oauth/{provider}", response_model=UserOut)
 async def oauth(provider: Literal["google", "apple"], body: OAuthIn, request: Request, response: Response, db: DB) -> UserOut:
-    claims = verify_id_token(provider, body.id_token)
+    claims = await verify_id_token(db, provider, body.id_token)
     name = claims.get("name") or body.name or ""
     return await social_sign_in(db, provider, str(claims["sub"]), str(claims["email"]), name, request, response)
 

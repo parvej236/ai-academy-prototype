@@ -31,7 +31,7 @@ export type QuizQuestion = {
 };
 
 export type AssistAction =
-  "write" | "improve" | "simplify" | "expand" | "bangla" | "quiz" | "lab";
+  "write" | "improve" | "simplify" | "expand" | "bangla" | "quiz";
 export type AssistBody = {
   course_slug: string;
   lesson_title: string;
@@ -85,7 +85,7 @@ export function AiTextMenu({
   text: string;
   onApply: (text: string) => void;
   writeLabel?: string;
-  writeAction?: "write" | "lab";
+  writeAction?: "write";
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -153,14 +153,14 @@ export function AiTextMenu({
         <Sparkles size={13} /> AI <ChevronDown size={12} />
       </button>
       {open && (
-        <div className="absolute right-0 top-8 z-20 w-60 rounded-lg border border-line bg-white p-1 shadow-lg">
+        <div className="absolute right-0 top-8 z-20 w-60 rounded-lg border border-line bg-surface p-1 shadow-lg">
           {actions.map(([a, Icon, label, ok]) => (
             <button
               key={a}
               type="button"
               disabled={!ok}
               onClick={() => (setPending(a), setOpen(false))}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[#faf9f7] disabled:opacity-40"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-surface-2 disabled:opacity-40"
             >
               <Icon size={15} className="text-accent-ink" /> {t(label)}
             </button>
@@ -186,7 +186,7 @@ export function AiTextMenu({
                 {t("Anything to focus on?")}
               </span>
               <textarea
-                className="field min-h-20 !rounded-lg !bg-white py-2.5"
+                className="field min-h-20 !rounded-lg !bg-surface py-2.5"
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
                 placeholder={t(

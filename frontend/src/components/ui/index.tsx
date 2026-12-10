@@ -206,7 +206,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     <div className="fixed inset-0 z-[58] flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="fade-in absolute inset-0 bg-[#1c1917]/20 backdrop-blur-sm" onClick={onClose} />
       <div className={cx("glass-strong pop relative max-h-[88vh] w-full overflow-y-auto thin-scroll", wide ? "max-w-3xl" : "max-w-lg")}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white/90 px-6 py-4 backdrop-blur-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface/90 px-6 py-4 backdrop-blur-xl">
           <h2 className="font-semibold">{title}</h2>
           <button onClick={onClose} className="btn btn-ghost btn-sm !px-2" aria-label="Close">
             <X size={16} />
@@ -228,7 +228,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       onClick={() => onChange(!on)}
       className={cx("relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150", on ? "border-accent bg-accent" : "border-line bg-tint/10")}
     >
-      <span className={cx("absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full bg-white shadow transition-transform duration-200 ease-[var(--ease-out)]", on && "translate-x-5")} />
+      <span className={cx("absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-200 ease-[var(--ease-out)]", on && "translate-x-5")} />
     </button>
   );
 }
@@ -295,8 +295,15 @@ export function Avatar({ name, size = 32, hue }: { name: string; size?: number; 
   );
 }
 
-/* ---------- Course cover: generated, no stock imagery ---------- */
-export function Cover({ code, hue, category, className }: { code: string; hue: number; category?: string; className?: string }) {
+/* ---------- Course cover: the uploaded banner, else a generated one ---------- */
+export function Cover({ code, hue, category, banner, className }: { code: string; hue: number; category?: string; banner?: string; className?: string }) {
+  if (banner)
+    return (
+      <div className={cx("relative overflow-hidden bg-surface-3", className)} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by the API */}
+        <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    );
   return (
     <div className={cx("on-dark relative overflow-hidden", className)} style={{ background: `hsl(${hue} 45% 24%)` }} aria-hidden>
       {category && <CategoryGlyph category={category} className="absolute left-1/2 top-1/2 h-[44%] max-h-24 min-h-6 w-auto -translate-x-1/2 -translate-y-1/2 opacity-90" />}
@@ -314,7 +321,7 @@ export function Logo({ compact, href = "/" }: { compact?: boolean; href?: string
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/mark.png" alt="" width={34} height={34} className="h-[34px] w-[34px] rounded-lg " />
       {!compact && (
-        <span className="leading-none">
+        <span className="whitespace-nowrap leading-none">
           <span className="font-display block text-[0.95rem] font-semibold tracking-tight text-text">{t("AI Academy")}</span>
           <span className="mt-0.5 block text-[0.66rem] text-faint">{t("by Tradevics AI")}</span>
         </span>

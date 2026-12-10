@@ -4,6 +4,7 @@
    to what the API is expected to return (see docs/03-frontend.md).
 ------------------------------------------------------------------- */
 
+/* the three panels: everyone has "student"; roles add "mentor" and "admin" */
 export type Role = "student" | "mentor" | "admin";
 export type PlanId = "none" | "monthly" | "professional" | "firm";
 export type PublishState = "draft" | "review" | "scheduled" | "published" | "archived";
@@ -11,7 +12,7 @@ export type PublishState = "draft" | "review" | "scheduled" | "published" | "arc
 export interface Lesson {
   id: string;
   title: string;
-  kind: "video" | "reading" | "quiz" | "lab";
+  kind: "video" | "reading" | "quiz";
   minutes: number;
   preview?: boolean;
   hasVideo?: boolean;
@@ -20,12 +21,14 @@ export interface CourseModule {
   title: string;
   lessons: Lesson[];
 }
-export type DeptId = "customs" | "vat" | "tax" | "judgement";
+/* the four seeded departments, plus any added from the admin panel */
+export type DeptId = string;
 export type CourseType = "Video course" | "Live cohort" | "Case clinic" | "Short course" | "Exam prep" | "Certificate programme";
 export type CourseLanguage = "Bangla" | "English" | "Bilingual";
 
 export interface Course {
   slug: string;
+  banner?: string; // uploaded banner picture; the generated cover when empty
   code: string;
   title: string;
   summary: string;
@@ -107,7 +110,7 @@ const baseCourses: Course[] = [
         lessons: [
           L("hs-9", "Machines, parts and accessories (Chapters 84–85)", "video", 34),
           L("hs-10", "Textiles and made-ups (Section XI)", "video", 29),
-          L("hs-11", "Lab: mis-declared laptop consignment", "lab", 40),
+          L("hs-11", "Lab: mis-declared laptop consignment", "reading", 40),
         ],
       },
     ],
@@ -153,7 +156,7 @@ const baseCourses: Course[] = [
           L("cv-4", "Grounds for doubt and the consultation process", "video", 19),
           L("cv-5", "Methods 2 and 3: identical and similar goods", "video", 23),
           L("cv-6", "Methods 4 to 6: deductive, computed, fallback", "video", 30),
-          L("cv-7", "Lab: under-invoiced fabric consignment", "lab", 45),
+          L("cv-7", "Lab: under-invoiced fabric consignment", "reading", 45),
         ],
       },
     ],
@@ -242,7 +245,7 @@ const baseCourses: Course[] = [
         lessons: [
           L("vt-3", "Input tax credit on imports", "video", 22),
           L("vt-4", "AT adjustment in Mushak 9.1", "video", 19),
-          L("vt-5", "Lab: VAT rebate claim review", "lab", 35),
+          L("vt-5", "Lab: VAT rebate claim review", "reading", 35),
         ],
       },
     ],
@@ -278,7 +281,7 @@ const baseCourses: Course[] = [
         lessons: [
           L("ro-1", "Why origin matters at the border", "video", 16, true),
           L("ro-2", "Change in tariff heading vs value content", "video", 28),
-          L("ro-3", "Lab: SAFTA claim on yarn", "lab", 30),
+          L("ro-3", "Lab: SAFTA claim on yarn", "reading", 30),
         ],
       },
     ],
@@ -348,7 +351,7 @@ const baseCourses: Course[] = [
         title: "Mock papers",
         lessons: [
           L("cf-3", "Mock paper 1", "quiz", 90),
-          L("cf-4", "Viva practice with the examiner agent", "lab", 25),
+          L("cf-4", "Viva practice with the examiner agent", "reading", 25),
         ],
       },
     ],
@@ -395,14 +398,15 @@ export interface Department {
   nameBn: string;
   tagline: string;
   description: string;
-  head: string;
-  headTitle: string;
+  cover?: string; // uploaded cover photo; the drawn picture when empty
   hue: number;
   learners: number;
   categories: string[];
   forWho: string[];
 }
 
+/* The seeded list, shown until the live one loads; useDepartments() (lib/departments.ts)
+   swaps in what the API returns, so departments added in the admin panel appear too. */
 export const departments: Department[] = [
   {
     id: "customs",
@@ -411,8 +415,6 @@ export const departments: Department[] = [
     tagline: "Classification, valuation, clearance and enforcement at the border.",
     description:
       "Everything that happens between a ship's arrival and the release order: HS codes, customs value, the Bill of Entry in ASYCUDA World, rules of origin, bonded warehouses and what happens when a declaration is challenged.",
-    head: "Dr. Farhana Rahim",
-    headTitle: "Former Joint Commissioner, Customs House Chattogram",
     hue: 190,
     learners: 9420,
     categories: ["Classification", "Valuation", "Procedures", "Origin", "Bonded and export", "Trade finance", "Enforcement and penalties", "Exam prep"],
@@ -425,8 +427,6 @@ export const departments: Department[] = [
     tagline: "VAT and supplementary duty, from registration to the audit room.",
     description:
       "The VAT and Supplementary Duty Act 2012 as businesses live it: registration, Mushak returns and records, input tax and rebate, VAT deduction at source, sector rules and how to answer a demand notice.",
-    head: "Nusrat Jahan, ACA",
-    headTitle: "Partner, indirect tax practice",
     hue: 245,
     learners: 6180,
     categories: ["Registration and returns", "Input tax and rebate", "VAT deduction at source", "Supplementary duty", "Mushak forms and records", "Sector VAT", "VAT audit and disputes", "Practitioner certification"],
@@ -439,8 +439,6 @@ export const departments: Department[] = [
     tagline: "Income tax for people, companies and withholding agents.",
     description:
       "Income tax under the Income Tax Act 2023: returns for individuals and companies, TDS and AIT, transfer pricing for related-party trade, assessment and audit, and lawful planning for trading businesses.",
-    head: "Mahmuda Sultana, FCA",
-    headTitle: "Head of tax, mid-sized audit firm",
     hue: 160,
     learners: 4870,
     categories: ["Income Tax Act 2023", "Income tax returns", "Withholding tax (TDS and AIT)", "Corporate tax", "Transfer pricing", "Assessment and audit", "Tax planning", "Exam prep"],
@@ -453,8 +451,6 @@ export const departments: Department[] = [
     tagline: "Appeals, tribunal practice and the rulings that settle disputes.",
     description:
       "What happens after a dispute: appeals to the Commissioner (Appeals) and the appellate tribunals, writ petitions in the High Court Division, alternative dispute resolution, and digests of how rulings on valuation and classification tend to go.",
-    head: "Barrister Sabrina Haque",
-    headTitle: "Advocate, Supreme Court of Bangladesh",
     hue: 30,
     learners: 2340,
     categories: ["Appellate tribunal", "High Court and writs", "ADR and settlement", "Appeal drafting", "Evidence and hearings", "Case law digests"],
@@ -479,7 +475,7 @@ function course(spec: Spec): Course {
       title,
       lessons: lessons.map((t, li) => {
         n++;
-        const kind: Lesson["kind"] = /checkpoint|mock|quiz/i.test(t) ? "quiz" : /^lab|clinic|case:/i.test(t) ? "lab" : /reading|handout|template/i.test(t) ? "reading" : "video";
+        const kind: Lesson["kind"] = /checkpoint|mock|quiz/i.test(t) ? "quiz" : /^lab|clinic|case:|reading|handout|template/i.test(t) ? "reading" : "video";
         return L(`${spec.slug}-${mi + 1}-${li + 1}`, t, kind, 10 + ((n * 7) % 22), mi === 0 && li < 2);
       }),
     })),
@@ -1787,32 +1783,8 @@ export const payments = [
   { id: "PAY-88150", who: "Karim Traders", plan: "Firm × 6", amount: 17400, method: "Bank transfer", status: "pending", date: "2026-11-19" },
 ];
 
-export const revenueByMonth = [
-  { m: "Jun", v: 6.2 },
-  { m: "Jul", v: 7.1 },
-  { m: "Aug", v: 8.4 },
-  { m: "Sep", v: 8.0 },
-  { m: "Oct", v: 10.3 },
-  { m: "Nov", v: 12.6 },
-];
 
-export const apiKeys = [
-  { id: "k1", name: "Tradevics core sync", prefix: "tva_live_8f2c", scopes: ["users:read", "subscriptions:write"], created: "2026-07-02", lastUsed: "2 min ago" },
-  { id: "k2", name: "Zoom webhook", prefix: "tva_live_19ab", scopes: ["live:write"], created: "2026-08-11", lastUsed: "1 h ago" },
-  { id: "k3", name: "BI export (read only)", prefix: "tva_live_c771", scopes: ["reports:read"], created: "2026-10-01", lastUsed: "3 days ago" },
-];
 
-export const integrations = [
-  { id: "sslcommerz", name: "SSLCommerz", kind: "Payments", connected: true },
-  { id: "bkash", name: "bKash", kind: "Payments", connected: true },
-  { id: "nagad", name: "Nagad", kind: "Payments", connected: true },
-  { id: "zoom", name: "Zoom", kind: "Live classes", connected: true },
-  { id: "jitsi", name: "Self-hosted Jitsi", kind: "Live classes", connected: false },
-  { id: "smtp", name: "Email (SMTP)", kind: "Notifications", connected: true },
-  { id: "sms", name: "SMS gateway", kind: "Notifications", connected: true },
-  { id: "tradevics", name: "Tradevics AI core", kind: "Platform", connected: true },
-  { id: "s3", name: "Object storage", kind: "Documents", connected: true },
-];
 
 export const documents = [
   { id: "d1", name: "Customs Act 1969 (amended to 2026).pdf", folder: "Legislation", size: "4.2 MB", updated: "2026-11-01", access: "All students", version: 7 },
@@ -1834,22 +1806,7 @@ export const scheduleItems = [
   { id: "sc7", title: "HS module 3 release", type: "Release", day: 5, start: 10, len: 0.5, who: "Content" },
 ];
 
-export const securityPolicies = [
-  { id: "mfa-admin", label: "Require two-step verification for admins and examiners", on: true },
-  { id: "mfa-all", label: "Require two-step verification for all users", on: false },
-  { id: "device-limit", label: "Limit each account to 2 active devices", on: true },
-  { id: "watermark", label: "Watermark videos with the viewer's email", on: true },
-  { id: "proctor", label: "Lock exam window to full screen and log tab switches", on: true },
-  { id: "ip-allow", label: "Restrict admin portal to office IP ranges", on: false },
-];
 
-export const auditLog = [
-  { at: "2026-11-26 10:14", who: "Admin (you)", action: "Revoked certificate AIA-2026-03512", ip: "103.48.16.x" },
-  { at: "2026-11-26 09:52", who: "Examiner Agent", action: "Graded 42 attempts on Valuation final exam", ip: "system" },
-  { at: "2026-11-25 22:10", who: "Shirin Akter", action: "Published report for Nadia Karim", ip: "27.147.x.x" },
-  { at: "2026-11-25 18:03", who: "Content editor", action: "Moved 'Rules of origin' to review", ip: "103.48.16.x" },
-  { at: "2026-11-25 11:40", who: "Super admin", action: "Rotated API key 'Zoom webhook'", ip: "103.48.16.x" },
-];
 
 export const labAttempts = [
   { id: "at1", student: "Nadia Karim", caseId: "laptops-ctg", score: 72, at: "2026-11-19 20:14", duration: "21m", flagged: false, override: null as number | null },
@@ -1871,24 +1828,7 @@ export const notificationsSeed = [
   { id: "n3", title: "Mock paper 1 opens on 4 Dec", body: "You have 2 attempts. Pass mark 65%.", at: "1 week ago", href: "/app/exams", read: true },
 ];
 
-export const notificationRules = [
-  { id: "nr1", event: "Live class scheduled", audience: "All AI Academy users", channels: ["Email", "In-app", "SMS"], on: true },
-  { id: "nr2", event: "Live class starting in 15 min", audience: "Registered users", channels: ["In-app", "SMS"], on: true },
-  { id: "nr3", event: "Exam window opens", audience: "Enrolled students", channels: ["Email", "In-app"], on: true },
-  { id: "nr4", event: "Mentor report published", audience: "Student", channels: ["Email", "In-app"], on: true },
-  { id: "nr5", event: "Certificate issued", audience: "Student", channels: ["Email"], on: true },
-  { id: "nr6", event: "Payment failed", audience: "Student, firm admin", channels: ["Email", "SMS"], on: true },
-  { id: "nr7", event: "Weekly progress digest", audience: "Students", channels: ["Email"], on: false },
-];
 
-export const agentRuns = [
-  { id: "run-9921", agent: "Examiner", task: "Generate 10 Qs: Valuation, hard", status: "done", ms: 4200, at: "10:12" },
-  { id: "run-9920", agent: "Evaluation", task: "Score lab attempt at5", status: "done", ms: 1800, at: "10:09" },
-  { id: "run-9919", agent: "Simulator", task: "Run case laptops-ctg for Nadia Karim", status: "done", ms: 26000, at: "09:58" },
-  { id: "run-9918", agent: "Pipeline", task: "Transcribe live class gir3-deep", status: "done", ms: 312000, at: "09:30" },
-  { id: "run-9917", agent: "Evaluation", task: "Grade viva board batch A", status: "review", ms: 9400, at: "09:21" },
-  { id: "run-9916", agent: "Examiner", task: "Viva follow-up for Rafiqul Islam", status: "failed", ms: 30000, at: "09:02" },
-];
 
 export const fmtBDT = (n: number) => "৳" + n.toLocaleString("en-IN");
 export const fmtDate = (s: string) =>

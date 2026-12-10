@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import type { Course, CourseLanguage, CourseType, DeptId, Lesson, PublishState } from "@/lib/data";
 
 type ApiLesson = { id: string; title: string; kind: Lesson["kind"]; minutes: number; preview: boolean; has_video: boolean };
-type ApiCourse = {
+export type ApiCourse = {
   slug: string;
   code: string;
   title: string;
@@ -22,6 +22,7 @@ type ApiCourse = {
   instructor: string;
   instructor_title: string;
   hue: number;
+  banner_url?: string;
   status: string;
   updated_at: string;
   lesson_count: number;
@@ -49,6 +50,7 @@ export const toCourse = (c: ApiCourse): Course => ({
   audience: c.audience ?? [],
   outcomes: c.outcomes ?? [],
   hue: c.hue,
+  banner: c.banner_url || undefined,
   status: c.status as PublishState,
   updated: c.updated_at.slice(0, 10),
   lessonTotal: c.lesson_count,

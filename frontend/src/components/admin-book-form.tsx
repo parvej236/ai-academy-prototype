@@ -6,13 +6,15 @@ import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader, Switch } from "@/components/ui";
 import { Field, FormSheet, RequiredNote, inputCls } from "@/components/admin-user-form";
-import { courseLanguages, courses, departments, getDepartment, type CourseLanguage, type DeptId } from "@/lib/data";
+import { courseLanguages, courses, getDepartment, type CourseLanguage, type DeptId } from "@/lib/data";
 import { bookFormats, isDigital, type Book, type BookFormat } from "@/lib/books";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 /* Add or edit a book, as its own page (like Add user / Edit user). */
 export function BookFormPage({ book }: { book: Book | null }) {
+  const { departments } = useDepartments();
   const { t } = useT();
   const router = useRouter();
   const { books, saveBook, toast } = useStore();
@@ -138,7 +140,7 @@ export function BookFormPage({ book }: { book: Book | null }) {
             value={b.department}
             onChange={(e) => {
               const d = e.target.value as DeptId;
-              setB((x) => ({ ...x, department: d, category: getDepartment(d)!.categories[0], course: undefined }));
+              setB((x) => ({ ...x, department: d, category: getDepartment(d)?.categories[0] ?? "", course: undefined }));
             }}
           >
             {departments.map((d) => (
@@ -208,10 +210,10 @@ export function BookFormPage({ book }: { book: Book | null }) {
           </select>
         </Field>
         <Field label="Summary" wide>
-          <textarea className="field min-h-20 !rounded-lg !bg-white py-2.5" value={b.summary} onChange={(e) => set("summary", e.target.value)} />
+          <textarea className="field min-h-20 !rounded-lg !bg-surface py-2.5" value={b.summary} onChange={(e) => set("summary", e.target.value)} />
         </Field>
         <Field label="Contents" hint="One chapter per line." wide>
-          <textarea className="field min-h-28 !rounded-lg !bg-white py-2.5" value={contents} onChange={(e) => setContents(e.target.value)} />
+          <textarea className="field min-h-28 !rounded-lg !bg-surface py-2.5" value={contents} onChange={(e) => setContents(e.target.value)} />
         </Field>
       </FormSheet>
     </>

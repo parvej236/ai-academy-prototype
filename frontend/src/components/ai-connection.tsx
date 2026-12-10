@@ -148,7 +148,7 @@ export function AiConnection() {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-[#faf9f7] px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-2 px-4 py-3 sm:px-5">
             {c.source === "admin" && (
               <button type="button" className="btn btn-ghost !h-9 !gap-1.5 !rounded-lg !px-2.5 !text-[0.84rem] hover:!text-rose" onClick={() => setConfirmRemove(true)} disabled={!!busy}>
                 <Trash2 size={14} /> {t("Remove saved key")}

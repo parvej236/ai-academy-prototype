@@ -1,6 +1,6 @@
 from httpx import AsyncClient
 
-from tests.conftest import PASSWORD, login, signup_and_verify
+from tests.conftest import PASSWORD, login, next_phone, signup_and_verify
 
 A = "/api/v1/auth"
 
@@ -15,7 +15,7 @@ async def test_signup_verify_and_me(client: AsyncClient) -> None:
 
 async def test_duplicate_email_and_phone(client: AsyncClient) -> None:
     await signup_and_verify(client, "bob@example.com", "01722222222")
-    r = await client.post(f"{A}/signup", json={"name": "Bob Again", "email": "BOB@example.com", "password": PASSWORD})
+    r = await client.post(f"{A}/signup", json={"name": "Bob Again", "email": "BOB@example.com", "phone": next_phone(), "password": PASSWORD})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "email_taken"
     r = await client.post(f"{A}/signup", json={"name": "Someone", "email": "other@example.com", "phone": "01722222222", "password": PASSWORD})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "phone_taken"
@@ -30,14 +30,14 @@ async def test_validation_messages(client: AsyncClient) -> None:
 
 
 async def test_unverified_cannot_log_in(client: AsyncClient) -> None:
-    r = await client.post(f"{A}/signup", json={"name": "Pending Pat", "email": "pat@example.com", "password": PASSWORD})
+    r = await client.post(f"{A}/signup", json={"name": "Pending Pat", "email": "pat@example.com", "phone": next_phone(), "password": PASSWORD})
     assert r.status_code == 201
     r = await client.post(f"{A}/login", json={"identifier": "pat@example.com", "password": PASSWORD})
     assert r.status_code == 403 and r.json()["detail"]["code"] == "email_unverified"
 
 
 async def test_wrong_code_counts_attempts(client: AsyncClient) -> None:
-    r = await client.post(f"{A}/signup", json={"name": "Code Tester", "email": "codes@example.com", "password": PASSWORD})
+    r = await client.post(f"{A}/signup", json={"name": "Code Tester", "email": "codes@example.com", "phone": next_phone(), "password": PASSWORD})
     real = r.json()["dev_code"]
     wrong = "000000" if real != "000000" else "111111"
     for _ in range(5):
@@ -138,38 +138,46 @@ async def test_providers_hidden_until_configured(client: AsyncClient) -> None:
     assert r.status_code == 200 and r.json() == {"google": None, "apple": None}
 
 
-async def test_login_by_role(client: AsyncClient) -> None:
-    await signup_and_verify(client, "role.student@example.com")
+async def test_everyone_logs_in_the_same_way(client: AsyncClient) -> None:
+    """No role picker: a new account is a student with only the student
+    dashboard; the super admin also gets the admin and mentor panels."""
+    await signup_and_verify(client, "plain.student@example.com")
     await client.post(f"{A}/logout")
-    # right role: in
-    r = await client.post(f"{A}/login", json={"identifier": "role.student@example.com", "password": PASSWORD, "role": "student"})
-    assert r.status_code == 200 and r.json()["role"] == "student"
+    r = await client.post(f"{A}/login", json={"identifier": "plain.student@example.com", "password": PASSWORD})
+    assert r.status_code == 200
+    me = r.json()
+    assert me["panels"] == ["student"] and me["roles"] == [] and me["permissions"] == [] and not me["is_super_admin"]
     await client.post(f"{A}/logout")
-    # wrong role: refused, told which portal to use, no session
-    r = await client.post(f"{A}/login", json={"identifier": "role.student@example.com", "password": PASSWORD, "role": "admin"})
-    assert r.status_code == 403 and r.json()["detail"]["code"] == "role_mismatch" and r.json()["detail"]["actual_role"] == "student"
-    assert client.cookies.get("aia_access") is None
-    # wrong role with a wrong password says nothing about the role
-    r = await client.post(f"{A}/login", json={"identifier": "role.student@example.com", "password": "nope-nope", "role": "admin"})
-    assert r.status_code == 401
-    # the admin logs in through the Admin tab
-    r = await client.post(f"{A}/login", json={"identifier": "root@example.com", "password": PASSWORD, "role": "admin"})
-    assert r.status_code == 200 and r.json()["role"] == "admin"
+    r = await client.post(f"{A}/login", json={"identifier": "root@example.com", "password": PASSWORD})
+    root = r.json()
+    assert root["panels"] == ["student", "mentor", "admin"] and root["is_super_admin"]
+    assert {"users", "roles", "courses", "mentor.panel"} <= set(root["permissions"])
 
 
-async def test_cli_create_admin_and_set_role(client: AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+async def test_signup_requires_mobile_and_keeps_occupation(client: AsyncClient) -> None:
+    r = await client.post(f"{A}/signup", json={"name": "No Phone", "email": "nophone@example.com", "password": PASSWORD})
+    assert r.status_code == 422 and "phone" in r.json()["detail"]["fields"]
+    r = await client.post(f"{A}/signup", json={"name": "Occu Pied", "email": "occ@example.com", "phone": next_phone(), "password": PASSWORD, "occupation": "  C&F   agent "})
+    code = r.json()["dev_code"]
+    r = await client.post(f"{A}/verify-email", json={"email": "occ@example.com", "code": code})
+    assert r.status_code == 200 and r.json()["occupation"] == "C&F agent"
+
+
+async def test_cli_create_admin_and_roles(client: AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     import io
 
     from app import cli
 
     monkeypatch.setattr("sys.stdin", io.StringIO("Admin-pass-99\n"))
     await cli.create_admin("boss@example.com", "The Boss", from_stdin=True)
-    r = await client.post(f"{A}/login", json={"identifier": "boss@example.com", "password": "Admin-pass-99", "role": "admin"})
-    assert r.status_code == 200
-    await cli.set_role("boss@example.com", "mentor")
-    assert (await client.get("/api/v1/users/me")).status_code == 401  # signed out by the change
-    r = await client.post(f"{A}/login", json={"identifier": "boss@example.com", "password": "Admin-pass-99", "role": "mentor"})
-    assert r.status_code == 200 and r.json()["role"] == "mentor"
+    r = await client.post(f"{A}/login", json={"identifier": "boss@example.com", "password": "Admin-pass-99"})
+    assert r.status_code == 200 and r.json()["is_super_admin"]
+    await cli.change_role("boss@example.com", "mentor", give=True)
+    await cli.change_role("boss@example.com", "super_admin", give=False)
+    # the change applies on the next request, without signing out
+    me = (await client.get("/api/v1/users/me")).json()
+    assert me["panels"] == ["student", "mentor"] and [x["key"] for x in me["roles"]] == ["mentor"]
+    assert (await client.get("/api/v1/admin/users")).status_code == 403
 
 
 async def test_real_oauth_needs_configuration(client: AsyncClient) -> None:
@@ -180,3 +188,43 @@ async def test_real_oauth_needs_configuration(client: AsyncClient) -> None:
 async def test_foreign_origin_refused(client: AsyncClient) -> None:
     r = await client.post(f"{A}/logout", headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+async def test_remember_me(client: AsyncClient) -> None:
+    """Unticked: browser-session cookies and a short session. Ticked: lasting cookies."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from app.core.security import now
+    from app.db import SessionLocal
+    from app.models import AuthSession, User
+    from app.services.auth import SHORT_SESSION_HOURS
+
+    await signup_and_verify(client, "remember.me@example.com")
+    client.cookies.clear()
+
+    def refresh_cookie(r) -> str:  # noqa: ANN001
+        return next(h for h in r.headers.get_list("set-cookie") if h.startswith("aia_refresh="))
+
+    r = await client.post("/api/v1/auth/login", json={"identifier": "remember.me@example.com", "password": PASSWORD})
+    assert r.status_code == 200, r.text
+    assert "max-age" not in refresh_cookie(r).lower()
+    async with SessionLocal() as db:
+        uid = await db.scalar(select(User.id).where(User.email == "remember.me@example.com"))
+        s = await db.scalar(select(AuthSession).where(AuthSession.user_id == uid, AuthSession.revoked_at.is_(None)).order_by(AuthSession.created_at.desc()).limit(1))
+        assert s and not s.remember and s.expires_at <= now() + timedelta(hours=SHORT_SESSION_HOURS, minutes=1)
+        short_expiry = s.expires_at
+
+    # refreshing keeps it short: same end time, still a browser-session cookie
+    r = await client.post("/api/v1/auth/refresh")
+    assert r.status_code == 200, r.text
+    assert "max-age" not in refresh_cookie(r).lower()
+    async with SessionLocal() as db:
+        s = await db.scalar(select(AuthSession).where(AuthSession.user_id == uid, AuthSession.revoked_at.is_(None)).order_by(AuthSession.created_at.desc()).limit(1))
+        assert s and not s.remember and s.expires_at == short_expiry
+
+    client.cookies.clear()
+    r = await client.post("/api/v1/auth/login", json={"identifier": "remember.me@example.com", "password": PASSWORD, "remember": True})
+    assert r.status_code == 200, r.text
+    assert "max-age" in refresh_cookie(r).lower()

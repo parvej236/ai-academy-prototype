@@ -17,7 +17,6 @@ export function CoursePreview({
   title,
   department,
   category,
-  type,
   level,
   language,
   instructors,
@@ -25,12 +24,12 @@ export function CoursePreview({
   lessons,
   hours,
   hue,
+  banner,
   placeholder = "Your course title",
 }: {
   title: string;
   department: DeptId;
   category: string;
-  type: string;
   level: string;
   language: string;
   instructors: string[];
@@ -38,6 +37,7 @@ export function CoursePreview({
   lessons?: number;
   hours?: number;
   hue?: number;
+  banner?: string;
   placeholder?: string;
 }) {
   const { t, n } = useT();
@@ -61,7 +61,7 @@ export function CoursePreview({
     </li>
   );
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-white">
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
       <p className="border-b border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-faint">
         {t("Preview")}
       </p>
@@ -69,7 +69,8 @@ export function CoursePreview({
         code={code}
         hue={hue ?? dept?.hue ?? 200}
         category={category}
-        className="h-36"
+        banner={banner}
+        className={banner ? "aspect-[16/9]" : "h-36"}
       />
       <div className="p-4">
         <p className="text-xs font-medium text-accent-ink">
@@ -90,7 +91,7 @@ export function CoursePreview({
               ? instructors.filter(Boolean).join(", ")
               : t("No instructor yet"),
           )}
-          {row(GraduationCap, `${t(type)} · ${t(level)}`)}
+          {row(GraduationCap, t(level))}
           {row(Languages, t(language))}
           {lessons !== undefined &&
             row(
@@ -107,7 +108,7 @@ export function CoursePreview({
 export function Steps({ title, steps }: { title: string; steps: string[] }) {
   const { t, n } = useT();
   return (
-    <div className="rounded-lg border border-line bg-white p-4">
+    <div className="rounded-lg border border-line bg-surface p-4">
       <p className="text-sm font-semibold">{t(title)}</p>
       <ol className="mt-3 space-y-2.5 text-sm text-muted">
         {steps.map((s, i) => (

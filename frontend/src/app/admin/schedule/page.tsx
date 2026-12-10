@@ -140,7 +140,7 @@ export default function Schedule() {
                   <button
                     key={ty}
                     onClick={() => setShownTypes(on ? shownTypes.filter((x) => x !== ty) : [...shownTypes, ty])}
-                    className={cx("h-8 rounded-md border px-3 text-xs font-semibold transition-colors", on ? typeStyle[ty] : "border-line bg-white text-faint line-through")}
+                    className={cx("h-8 rounded-md border px-3 text-xs font-semibold transition-colors", on ? typeStyle[ty] : "border-line bg-surface text-faint line-through")}
                     aria-pressed={on}
                   >
                     {t(ty)}

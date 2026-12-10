@@ -1,98 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Badge, Bar, Cover, Empty, PageHeader, Tabs } from "@/components/ui";
-import { courses, departments, lessonCount, type DeptId } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { useMemo, useState } from "react";
+import { ArrowRight, Compass, Loader2, Search } from "lucide-react";
+import { ListTabs } from "@/components/admin-list";
+import { Badge, Bar, Cover, Empty, PageHeader } from "@/components/ui";
+import { courseDept } from "@/lib/data";
+import { useMyEnrolments } from "@/lib/my-learning";
+import { useT } from "@/lib/i18n";
 
+type Tab = "active" | "done" | "all";
+
+/* The courses the learner is enrolled in, from the API, with progress.
+   Each opens on its course page, where the lessons are. */
 export default function MyCourses() {
-  const { enrolled, completed, enroll, toast, hasAccess } = useStore();
-  const [tab, setTab] = useState<"mine" | "all">("mine");
-  const [dept, setDept] = useState<DeptId | "all">("all");
-  const pct = (slug: string) => Math.round(((completed[slug]?.length ?? 0) / lessonCount(courses.find((c) => c.slug === slug)!)) * 100);
-  const mine = courses.filter((c) => enrolled.includes(c.slug));
-  const othersAll = courses.filter((c) => !enrolled.includes(c.slug) && c.status === "published");
-  const others = othersAll.filter((c) => dept === "all" || c.department === dept);
+  const { t, n, lang } = useT();
+  const { rows, error } = useMyEnrolments();
+  const [tab, setTab] = useState<Tab>("active");
+  const [q, setQ] = useState("");
+
+  const all = useMemo(() => rows ?? [], [rows]);
+  const active = all.filter((r) => r.progress < 100);
+  const done = all.filter((r) => r.progress >= 100);
+  const list = (tab === "active" ? active : tab === "done" ? done : all).filter((r) => `${r.course.title} ${r.course.category} ${r.course.instructor}`.toLowerCase().includes(q.trim().toLowerCase()));
+
+  const browse = (
+    <Link href="/courses" className="btn btn-glass !h-10 !gap-1.5 !rounded-lg">
+      <Compass size={16} /> {t("Browse courses")}
+    </Link>
+  );
 
   return (
     <>
-      <PageHeader title="My courses" sub="Courses you're enrolled in, and everything else your plan includes." />
-      <Tabs
-        className="mb-6"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: "mine", label: `Enrolled (${mine.length})` },
-          { id: "all", label: `Available (${othersAll.length})` },
-        ]}
-      />
-      {tab === "mine" &&
-        (mine.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {mine.map((c) => {
-              const p = pct(c.slug);
-              return (
-                <Link key={c.slug} href={`/app/learn/${c.slug}`} className="glass flex flex-col overflow-hidden lift">
-                  <Cover code={c.code} hue={c.hue} category={c.category} className="h-28" />
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center justify-between">
-                      <Badge tone="accent">{c.category}</Badge>
-                      {p === 100 && <Badge tone="mint">Completed</Badge>}
-                    </div>
-                    <h2 className="mt-3 font-semibold leading-snug">{c.title}</h2>
-                    <p className="mt-1 text-xs text-faint">{c.instructor}</p>
-                    <div className="mt-auto flex items-center gap-3 pt-5">
-                      <Bar value={p} tone={p === 100 ? "mint" : "cyan"} className="flex-1" />
-                      <span className="tnum text-xs text-muted">
-                        {completed[c.slug]?.length ?? 0}/{lessonCount(c)}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="glass">
-            <Empty title="You're not enrolled in anything yet" body="Pick a course from the Available tab to start." action={<button className="btn btn-primary" onClick={() => setTab("all")}>See available courses</button>} />
-          </div>
-        ))}
-      {tab === "all" && (
-        <Tabs
-          className="mb-4"
-          value={dept}
-          onChange={setDept}
-          tabs={[{ id: "all" as const, label: "All departments" }, ...departments.map((d) => ({ id: d.id, label: `${d.name} (${othersAll.filter((c) => c.department === d.id).length})` }))]}
-        />
-      )}
-      {tab === "all" && (
-        <div className="glass divide-y divide-line overflow-hidden">
-          {others.map((c) => (
-            <div key={c.slug} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-              <Cover code={c.code} hue={c.hue} category={c.category} className="h-14 w-14 shrink-0 rounded-xl [&>span:last-child]:hidden" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{c.title}</p>
-                <p className="mt-0.5 text-sm text-muted line-clamp-1">{c.summary}</p>
-              </div>
-              <div className="flex gap-2">
-                <Link href={`/courses/${c.slug}`} className="btn btn-ghost btn-sm">
-                  Details
-                </Link>
-                <button
-                  className="btn btn-primary btn-sm"
-                  disabled={!hasAccess}
-                  onClick={() => {
-                    enroll(c.slug);
-                    toast(`Enrolled in ${c.title}`);
-                  }}
-                >
-                  Enrol
-                </button>
-              </div>
-            </div>
-          ))}
+      <PageHeader title="My courses" sub="The courses you're enrolled in and how far you've got." actions={browse} />
+
+      {!rows ? (
+        <p className="flex items-center gap-2 text-sm text-muted">{error ? t("Couldn't load your courses. Refresh to try again.") : <><Loader2 size={16} className="animate-spin" /> {t("Loading your courses…")}</>}</p>
+      ) : all.length === 0 ? (
+        <div className="glass">
+          <Empty title="You're not enrolled in anything yet" body="Every published course is included in your plan. Open one and press Enrol to start." action={browse} />
         </div>
+      ) : (
+        <>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <ListTabs
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { id: "active", label: "In progress", count: active.length },
+                { id: "done", label: "Completed", count: done.length },
+                { id: "all", label: "All", count: all.length },
+              ]}
+            />
+            <label className="relative w-full sm:w-72">
+              <span className="sr-only">{t("Search my courses")}</span>
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+              <input className="field !rounded-lg pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search my courses")} />
+            </label>
+          </div>
+
+          {list.length === 0 ? (
+            <div className="glass">
+              <Empty title={q ? "No courses match that search" : tab === "done" ? "Nothing finished yet" : "Nothing in progress"} body={q ? "Try another word." : "Your other courses are under the other tabs."} />
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {list.map(({ course: c, progress, completed, total }) => {
+                const finished = progress >= 100;
+                return (
+                  <Link key={c.slug} href={`/courses/${c.slug}`} className="glass lift flex flex-col overflow-hidden">
+                    <Cover code={c.code} hue={c.hue} banner={c.banner} category={c.category} className={c.banner ? "aspect-[16/9]" : "h-32"} />
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-accent-ink">
+                          {lang === "bn" ? courseDept(c).nameBn : courseDept(c).name} · {t(c.category)}
+                        </span>
+                        {finished && (
+                          <Badge tone="mint" dot>
+                            {t("Completed")}
+                          </Badge>
+                        )}
+                      </div>
+                      <h2 className="mt-2 font-semibold leading-snug">{c.title}</h2>
+                      <p className="mt-1 text-xs text-faint">{c.instructor}</p>
+                      <div className="mt-auto pt-5">
+                        <div className="flex items-center gap-3">
+                          <Bar value={progress} tone={finished ? "mint" : "accent"} className="flex-1" />
+                          <span className="tnum text-xs font-semibold">{n(progress)}%</span>
+                        </div>
+                        <p className="mt-3 flex items-center justify-between text-xs text-muted">
+                          <span className="tnum">
+                            {n(completed)} {t("of")} {n(total)} {t("lessons done")}
+                          </span>
+                          <span className="flex items-center gap-1 font-semibold text-accent-ink">
+                            {t(finished ? "Review" : progress ? "Continue" : "Start")} <ArrowRight size={13} />
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </>
   );

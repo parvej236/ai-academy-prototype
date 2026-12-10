@@ -12,12 +12,11 @@ export function CourseCard({ c, href, showDept = false }: { c: Course; href?: st
   const d = courseDept(c);
   return (
     <Link href={href ?? `/courses/${c.slug}`} className="glass lift group flex flex-col overflow-hidden">
-      <Cover code={c.code} hue={c.hue} category={c.category} className="h-32" />
+      <Cover code={c.code} hue={c.hue} banner={c.banner} category={c.category} className="h-32" />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap gap-1.5">
           {showDept && <Badge tone="accent">{lang === "bn" ? d.nameBn : d.name}</Badge>}
           <Badge>{t(c.category)}</Badge>
-          <Badge tone={c.type === "Live cohort" ? "rose" : c.type === "Certificate programme" ? "orchid" : c.type === "Case clinic" ? "amber" : "neutral"}>{t(c.type)}</Badge>
           {c.status === "review" && <Badge tone="amber">{t("Coming soon")}</Badge>}
         </div>
         <h3 className="mt-3 font-semibold leading-snug">{c.title}</h3>

@@ -1,414 +1,358 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Activity,
-  AudioLines,
-  Bot,
-  ClipboardCheck,
-  FlaskConical,
-  Gauge,
-  Save,
-  Sparkles,
-  Timer,
-} from "lucide-react";
-import { Badge, PageHeader, Switch, cx } from "@/components/ui";
+import { useCallback, useEffect, useState } from "react";
+import { Activity, AlertTriangle, Bot, Gauge, Save, Timer, Users } from "lucide-react";
+import { Badge, Modal, PageHeader, Switch } from "@/components/ui";
 import { Field, inputCls } from "@/components/admin-user-form";
-import {
-  EmptyRow,
-  ListPanel,
-  ListTabs,
-  MobileList,
-  Section,
-  StatStrip,
-  TableBox,
-} from "@/components/admin-list";
+import { EmptyRow, FilterBar, FilterSelect, ListPanel, ListTabs, MobileList, Pager, Section, StatStrip, TableBox } from "@/components/admin-list";
+import { BarChart } from "@/components/charts";
 import { AiConnection } from "@/components/ai-connection";
-import { agentRuns } from "@/lib/data";
+import { api, errorText } from "@/lib/api";
+import type { Page } from "@/lib/admin-users";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
-type Agent = {
-  id: string;
-  name: string;
-  role: string;
-  icon: typeof Bot;
-  model: string;
-  temperature: number;
-  threshold?: number;
-  on: boolean;
-  calls: string;
-  p95: string;
-};
+/* Admin → AI agents. Connection holds the Gemini key; each agent can be
+   switched off or given its own model and creativity; usage shows every
+   call, and the daily limit stops one person using up the quota. */
 
-const models = [
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "claude-sonnet-5-5",
-  "claude-opus-5-5",
-];
-const flow = [
-  "Learner answer",
-  "Simulator Agent",
-  "Examiner Agent",
-  "Evaluation Engine",
-  "Score + feedback",
-  "Human review if confidence < 0.75",
-];
-const runTime = (ms: number) =>
-  ms >= 60000 ? `${Math.round(ms / 60000)} min` : `${(ms / 1000).toFixed(1)} s`;
-const runTone = (s: string) =>
-  s === "done" ? "mint" : s === "review" ? "amber" : "rose";
+type Agent = { id: string; name: string; about: string; where: string; enabled: boolean; model: string; temperature: number; counts_toward_limit: boolean; calls_30d: number; failed_30d: number; median_ms: number | null; last_run_at: string | null };
+type Agents = { agents: Agent[]; daily_limit: number; default_model: string; models: string[] };
+type Run = { id: number; agent: string; agent_name: string; user_name: string | null; model: string; ok: boolean; ms: number; task: string; error: string | null; created_at: string };
+type Usage = { calls_month: number; failed_month: number; median_ms: number | null; people_month: number; by_day: { day: string; calls: number; failed: number }[] };
+type Tab = "connection" | "agents" | "usage";
+
+const secs = (ms: number | null) => (ms === null ? "—" : ms >= 10000 ? `${Math.round(ms / 1000)} s` : `${(ms / 1000).toFixed(1)} s`);
+const fmtWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const creativity = (v: number) => (v <= 0.25 ? "Strict and factual" : v <= 0.55 ? "Balanced" : "More varied wording");
 
 export default function AiAgents() {
-  const { toast } = useStore();
-  const { t, n } = useT();
-  const [tab, setTab] = useState<
-    "connection" | "agents" | "guardrails" | "runs"
-  >("connection");
-  const [dirty, setDirty] = useState(false);
-  const [agents, setAgents] = useState<Agent[]>([
-    {
-      id: "course",
-      name: "Course writer",
-      role: "Drafts whole courses (outline, lessons and quizzes) for an expert to review",
-      icon: Sparkles,
-      model: "gemini-2.5-pro",
-      temperature: 0.5,
-      on: true,
-      calls: "214",
-      p95: "38 s",
-    },
-    {
-      id: "examiner",
-      name: "Examiner Agent",
-      role: "Generates question sets and runs viva follow-ups",
-      icon: ClipboardCheck,
-      model: "gemini-2.5-flash",
-      temperature: 0.4,
-      on: true,
-      calls: "18.2k",
-      p95: "4.1 s",
-    },
-    {
-      id: "simulator",
-      name: "Simulator Agent",
-      role: "Plays officers and clients inside lab cases",
-      icon: FlaskConical,
-      model: "gemini-2.5-flash",
-      temperature: 0.3,
-      on: true,
-      calls: "41.7k",
-      p95: "2.8 s",
-    },
-    {
-      id: "evaluation",
-      name: "Evaluation Engine",
-      role: "Scores answers against rubrics; routes low-confidence marks to humans",
-      icon: Gauge,
-      model: "gemini-2.5-pro",
-      temperature: 0,
-      threshold: 0.75,
-      on: true,
-      calls: "52.3k",
-      p95: "1.9 s",
-    },
-    {
-      id: "pipeline",
-      name: "Lecture pipeline",
-      role: "Transcribes live classes and videos, writes notes and slides",
-      icon: AudioLines,
-      model: "gemini-2.5-flash",
-      temperature: 0.2,
-      on: true,
-      calls: "1.1k",
-      p95: "5 min",
-    },
-  ]);
-  const [guard, setGuard] = useState({
-    grounded: true,
-    pii: true,
-    human: true,
-    log: true,
-  });
-  const upd = (id: string, patch: Partial<Agent>) => {
-    setAgents(agents.map((a) => (a.id === id ? { ...a, ...patch } : a)));
-    setDirty(true);
+  const { t } = useT();
+  const [tab, setTab] = useState<Tab>("connection");
+  const [data, setData] = useState<Agents | null>(null);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(() => {
+    api<Agents>("/admin/ai/agents")
+      .then(setData)
+      .catch((e) => setErr(errorText(e, "Couldn't load the AI agents.")));
+  }, []);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read ?tab= and fetch once on mount
+    if (q === "agents" || q === "usage") setTab(q);
+    load();
+  }, [load]);
+  const go = (v: Tab) => {
+    setTab(v);
+    window.history.replaceState(null, "", v === "connection" ? "/admin/ai" : `/admin/ai?tab=${v}`);
   };
 
   return (
     <>
-      <PageHeader
-        title="AI agents"
-        sub="The multi-agent framework behind course drafting, the lab, exams and lecture notes. Curriculum stays the academy's responsibility; every AI draft is reviewed before it's published."
-        actions={
-          tab !== "connection" &&
-          tab !== "runs" && (
-            <button
-              className="btn btn-primary !h-9 !gap-1.5 !rounded-lg !px-3.5 !text-[0.84rem]"
-              disabled={!dirty}
-              onClick={() => {
-                setDirty(false);
-                toast(
-                  t(
-                    "Agent configuration saved. New settings apply to the next run.",
-                  ),
-                );
-              }}
-            >
-              <Save size={15} /> {t("Save configuration")}
-            </button>
-          )
-        }
-      />
-
-      <StatStrip
-        items={[
-          {
-            label: "Agents running",
-            value: `${n(agents.filter((a) => a.on).length)}/${n(agents.length)}`,
-            icon: Bot,
-          },
-          { label: "Calls this month", value: "114k", icon: Activity },
-          {
-            label: "Runs needing review",
-            value: n(agentRuns.filter((r) => r.status === "review").length),
-            icon: Gauge,
-            tone: "amber",
-          },
-          { label: "Median latency", value: "2.4 s", icon: Timer },
-        ]}
-      />
-
+      <PageHeader title="AI agents" sub="The Gemini connection, the assistants that use it, and how much they're used. Only course and lesson text is sent to the AI, never learners' personal details." />
       <ListTabs
         value={tab}
-        onChange={setTab}
+        onChange={go}
         tabs={[
           { id: "connection", label: "Connection" },
-          { id: "agents", label: "Agents", count: agents.length },
-          { id: "guardrails", label: "Guardrails" },
-          { id: "runs", label: "Recent runs", count: agentRuns.length },
+          { id: "agents", label: "Agents", count: data?.agents.length },
+          { id: "usage", label: "Usage and limits" },
         ]}
       />
-
-      {tab === "connection" && <AiConnection />}
-
-      {tab === "agents" && (
-        <>
-          <div className="glass relative mb-4 overflow-x-auto !rounded-none p-4">
-            <ol className="flex min-w-[760px] items-center gap-2 text-[0.8rem]">
-              {flow.map((s, i) => (
-                <li key={s} className="flex items-center gap-2">
-                  <span
-                    className={cx(
-                      "rounded-md border px-2.5 py-1 font-medium",
-                      i === 3
-                        ? "border-accent bg-accent text-white"
-                        : i === flow.length - 1
-                          ? "border-amber/40 bg-amber/10 text-amber"
-                          : "border-line bg-white",
-                    )}
-                  >
-                    {t(s)}
-                  </span>
-                  {i < flow.length - 1 && (
-                    <span className="h-px w-5 bg-tint/20" />
-                  )}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {agents.map((a) => (
-              <section
-                key={a.id}
-                className="glass relative overflow-hidden !rounded-none"
-              >
-                <div className="flex items-start gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent-ink">
-                    <a.icon size={17} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">
-                      {t(a.name)}
-                      <Badge tone={a.on ? "mint" : "neutral"} dot>
-                        {t(a.on ? "Running" : "Paused")}
-                      </Badge>
-                    </p>
-                    <p className="text-sm text-muted">{t(a.role)}</p>
-                  </div>
-                  <Switch
-                    on={a.on}
-                    onChange={(v) => {
-                      upd(a.id, { on: v });
-                      toast(
-                        v
-                          ? `${t(a.name)} ${t("resumed")}`
-                          : `${t(a.name)} ${t("paused. Affected features will queue requests.")}`,
-                        v ? "ok" : "warn",
-                      );
-                    }}
-                    label={`${t(a.name)} ${t("running")}`}
-                  />
-                </div>
-                <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-                  <Field label="Model">
-                    <select
-                      className={inputCls}
-                      value={a.model}
-                      onChange={(e) => upd(a.id, { model: e.target.value })}
-                    >
-                      {models.map((m) => (
-                        <option key={m}>{m}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field
-                    label={`${t("Temperature")}: ${a.temperature.toFixed(1)}`}
-                  >
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.1}
-                      value={a.temperature}
-                      onChange={(e) =>
-                        upd(a.id, { temperature: +e.target.value })
-                      }
-                      className="mt-3 w-full accent-[var(--accent)]"
-                    />
-                  </Field>
-                  {a.threshold !== undefined && (
-                    <Field
-                      label={`${t("Human review below confidence")}: ${a.threshold.toFixed(2)}`}
-                      wide
-                    >
-                      <input
-                        type="range"
-                        min={0.5}
-                        max={0.95}
-                        step={0.05}
-                        value={a.threshold}
-                        onChange={(e) =>
-                          upd(a.id, { threshold: +e.target.value })
-                        }
-                        className="w-full accent-[var(--accent)]"
-                      />
-                    </Field>
-                  )}
-                </div>
-                <div className="flex gap-6 border-t border-line bg-[#faf9f7] px-4 py-2.5 text-xs text-faint sm:px-5">
-                  <span>
-                    {t("Calls this month")}{" "}
-                    <span className="tnum font-semibold text-text">
-                      {a.calls}
-                    </span>
-                  </span>
-                  <span>
-                    {t("p95 latency")}{" "}
-                    <span className="tnum font-semibold text-text">
-                      {a.p95}
-                    </span>
-                  </span>
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
+      {err && <p className="mb-3 rounded-lg border border-rose/25 bg-rose/[0.06] px-4 py-3 text-sm text-rose">{err}</p>}
+      {tab === "connection" && (
+        <div onBlur={load}>
+          <AiConnection />
+        </div>
       )}
+      {tab === "agents" && (data ? <AgentList data={data} setData={setData} /> : !err && <p className="py-10 text-center text-sm text-muted">{t("Loading…")}</p>)}
+      {tab === "usage" && <UsageTab data={data} setData={setData} />}
+    </>
+  );
+}
 
-      {tab === "guardrails" && (
-        <Section
-          title="Guardrails"
-          meta="Apply to every agent"
-          className="max-w-3xl"
-        >
-          <ul className="divide-y divide-line">
-            {(
-              [
-                [
-                  "grounded",
-                  "Agents answer only from published course material and case documents",
-                ],
-                [
-                  "pii",
-                  "Strip names, phone numbers and BL numbers before sending to the model",
-                ],
-                [
-                  "human",
-                  "Final exams and AI-written courses always get a human check before release",
-                ],
-                ["log", "Keep full prompts and outputs for the scoring audit"],
-              ] as const
-            ).map(([k, label]) => (
-              <li
-                key={k}
-                className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm sm:px-5"
+/* ---------- agents ---------- */
+function AgentList({ data, setData }: { data: Agents; setData: (d: Agents) => void }) {
+  const { toast } = useStore();
+  const { t, n } = useT();
+  const [edit, setEdit] = useState<Agent | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (a: Agent, patch: Partial<Agent>) => {
+    const next = { ...a, ...patch };
+    setBusy(true);
+    try {
+      const out = await api<Agents>(`/admin/ai/agents/${a.id}`, { method: "PUT", body: { enabled: next.enabled, model: next.model, temperature: next.temperature } });
+      setData(out);
+      toast(`${t(a.name)}: ${t(patch.enabled === undefined ? "saved" : next.enabled ? "switched on" : "switched off")}`);
+      return true;
+    } catch (e) {
+      toast(errorText(e), "err");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {data.agents.map((a) => (
+          <section key={a.id} className={`flex flex-col rounded-lg border border-line bg-surface ${a.enabled ? "" : "opacity-75"}`}>
+            <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent-ink">
+                  <Bot size={17} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-semibold">{t(a.name)}</h2>
+                  <p className="text-xs text-faint">{t(a.where)}</p>
+                </div>
+              </div>
+              <Switch on={a.enabled} onChange={(v) => save(a, { enabled: v })} label={`${t(a.name)}: ${t(a.enabled ? "On" : "Off")}`} />
+            </header>
+            <p className="flex-1 px-4 py-3 text-sm leading-relaxed text-muted sm:px-5">{t(a.about)}</p>
+            <dl className="grid grid-cols-3 border-t border-line text-center text-xs">
+              <div className="px-2 py-2.5">
+                <dt className="text-faint">{t("Calls, 30 days")}</dt>
+                <dd className="tnum mt-0.5 text-sm font-semibold">{n(a.calls_30d)}</dd>
+              </div>
+              <div className="border-x border-line px-2 py-2.5">
+                <dt className="text-faint">{t("Failed")}</dt>
+                <dd className={`tnum mt-0.5 text-sm font-semibold ${a.failed_30d ? "text-rose" : ""}`}>{n(a.failed_30d)}</dd>
+              </div>
+              <div className="px-2 py-2.5">
+                <dt className="text-faint">{t("Typical time")}</dt>
+                <dd className="tnum mt-0.5 text-sm font-semibold">{secs(a.median_ms)}</dd>
+              </div>
+            </dl>
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-2 px-4 py-2.5 text-xs text-muted sm:px-5">
+              <span className="min-w-0 truncate">
+                <span className="font-mono">{a.model || data.default_model}</span>
+                {!a.model && <span className="text-faint"> ({t("default")})</span>} · {t(creativity(a.temperature))}
+                {a.counts_toward_limit && <span className="text-faint"> · {t("daily limit applies")}</span>}
+              </span>
+              <button className="btn btn-glass btn-sm !rounded-lg" onClick={() => setEdit(a)}>
+                {t("Settings")}
+              </button>
+            </footer>
+          </section>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-faint">{t("A switched-off agent tells people it's turned off; nothing is sent to the AI. Change the default model under Connection.")}</p>
+
+      <Modal open={!!edit} onClose={() => !busy && setEdit(null)} title={edit ? `${t(edit.name)}: ${t("settings")}` : ""}>
+        {edit && (
+          <div className="space-y-4">
+            <Field label="Model">
+              <select className={inputCls} value={edit.model} onChange={(e) => setEdit({ ...edit, model: e.target.value })}>
+                <option value="">
+                  {t("Default")} ({data.default_model})
+                </option>
+                {data.models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={`${t("Creativity")}: ${edit.temperature.toFixed(1)}`} hint={t(creativity(edit.temperature))}>
+              <input type="range" min={0} max={1} step={0.1} className="w-full accent-accent" value={edit.temperature} onChange={(e) => setEdit({ ...edit, temperature: Number(e.target.value) })} />
+              <span className="mt-1 flex justify-between text-[0.7rem] text-faint">
+                <span>{t("Strict")}</span>
+                <span>{t("Varied")}</span>
+              </span>
+            </Field>
+            <div className="flex justify-end gap-2 pt-2">
+              <button className="btn btn-ghost !rounded-lg" disabled={busy} onClick={() => setEdit(null)}>
+                {t("Cancel")}
+              </button>
+              <button
+                className="btn btn-primary !rounded-lg"
+                disabled={busy}
+                onClick={async () => {
+                  const a = data.agents.find((x) => x.id === edit.id)!;
+                  if (await save(a, { model: edit.model, temperature: edit.temperature })) setEdit(null);
+                }}
               >
-                {t(label)}
-                <Switch
-                  on={guard[k]}
-                  onChange={(v) => {
-                    setGuard({ ...guard, [k]: v });
-                    setDirty(true);
-                  }}
-                  label={t(label)}
-                />
-              </li>
-            ))}
-          </ul>
+                <Save size={15} /> {busy ? t("Saving…") : t("Save")}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}
+
+/* ---------- usage and limits ---------- */
+function UsageTab({ data, setData }: { data: Agents | null; setData: (d: Agents) => void }) {
+  const { toast } = useStore();
+  const { t, n } = useT();
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [limit, setLimit] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [agent, setAgent] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(20);
+  const [runs, setRuns] = useState<Page<Run> | null>(null);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState<Run | null>(null);
+
+  useEffect(() => {
+    api<Usage>("/admin/ai/usage")
+      .then(setUsage)
+      .catch(() => {});
+  }, []);
+  const load = useCallback(async () => {
+    try {
+      setErr("");
+      setRuns(await api<Page<Run>>("/admin/ai/runs", { query: { agent, status, page, size } }));
+    } catch (e) {
+      setErr(errorText(e, "Couldn't load AI calls."));
+    }
+  }, [agent, status, page, size]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when filters change
+    load();
+  }, [load]);
+
+  const value = limit ?? String(data?.daily_limit ?? "");
+  const saveLimit = async () => {
+    const v = Number(value);
+    if (!Number.isInteger(v) || v < 0 || v > 10000) return toast(t("Use a whole number from 0 to 10000."), "err");
+    setBusy(true);
+    try {
+      setData(await api<Agents>("/admin/ai/limits", { method: "PUT", body: { daily_limit: v } }));
+      setLimit(null);
+      toast(t("Daily limit saved"));
+    } catch (e) {
+      toast(errorText(e), "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+  return (
+    <>
+      <StatStrip
+        items={[
+          { label: "Calls this month", value: usage ? n(usage.calls_month) : "—", icon: Activity },
+          { label: "Failed this month", value: usage ? n(usage.failed_month) : "—", icon: AlertTriangle, tone: usage?.failed_month ? "rose" : "mint" },
+          { label: "Typical answer time", value: usage ? secs(usage.median_ms) : "—", icon: Timer },
+          { label: "People using AI", value: usage ? n(usage.people_month) : "—", icon: Users },
+        ]}
+      />
+      <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Section title="Calls per day" meta="Last 14 days">
+          <div className="p-4">{usage && <BarChart data={usage.by_day.map((d) => ({ x: day(d.day), y: d.calls }))} label={t("Calls")} fmt={(v) => String(v)} />}</div>
         </Section>
-      )}
+        <Section title="Daily limit per person" meta="For the lesson assistant">
+          <div className="space-y-3 p-4 sm:p-5">
+            <Field label="AI requests per person per day" hint="0 means no limit. Only lesson assistant requests count; super admins aren't limited.">
+              <input type="number" min={0} max={10000} className={`${inputCls} tnum`} value={value} onChange={(e) => setLimit(e.target.value)} />
+            </Field>
+            <button className="btn btn-primary btn-sm !rounded-lg" disabled={busy || limit === null || limit === String(data?.daily_limit)} onClick={saveLimit}>
+              <Gauge size={14} /> {busy ? t("Saving…") : t("Save limit")}
+            </button>
+          </div>
+        </Section>
+      </div>
 
-      {tab === "runs" && (
-        <ListPanel>
-          <MobileList isEmpty={agentRuns.length === 0} empty="No runs yet.">
-            {agentRuns.map((r) => (
-              <li key={r.id} className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-semibold">{t(r.agent)}</p>
-                  <Badge tone={runTone(r.status)}>{t(r.status)}</Badge>
-                </div>
-                <p className="text-sm text-muted">{r.task}</p>
-                <p className="tnum mt-1 text-xs text-faint">
-                  {r.id} · {runTime(r.ms)}
-                </p>
-              </li>
-            ))}
-          </MobileList>
-          <TableBox>
-            <thead>
-              <tr>
-                <th className="w-px whitespace-nowrap">{t("Run")}</th>
-                <th className="w-px whitespace-nowrap !pl-6">{t("Agent")}</th>
-                <th className="!pl-6">{t("Task")}</th>
-                <th className="w-px whitespace-nowrap !pl-6">{t("Time")}</th>
-                <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
+      <FilterBar cols="lg:grid-cols-[1fr_1fr_2fr]">
+        <FilterSelect any="Every agent" value={agent} onChange={(v) => (setAgent(v), setPage(1))} options={(data?.agents ?? []).map((a) => [a.id, a.name] as const)} />
+        <FilterSelect
+          any="Any result"
+          value={status}
+          onChange={(v) => (setStatus(v), setPage(1))}
+          options={[
+            ["ok", "Worked"],
+            ["failed", "Failed"],
+          ]}
+        />
+      </FilterBar>
+      {err && <p className="mb-3 text-sm text-rose">{err}</p>}
+      <ListPanel>
+        <MobileList isEmpty={!!runs && runs.items.length === 0} empty="No AI calls yet.">
+          {runs?.items.map((r) => (
+            <li key={r.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <button className="min-w-0 text-left" onClick={() => setOpen(r)}>
+                  <p className="truncate font-semibold">{t(r.agent_name)}</p>
+                  <p className="truncate text-xs text-faint">{r.task || "—"}</p>
+                </button>
+                <Badge tone={r.ok ? "mint" : "rose"} dot>
+                  {t(r.ok ? "Worked" : "Failed")}
+                </Badge>
+              </div>
+              <p className="tnum mt-1 text-xs text-muted">
+                {fmtWhen(r.created_at)} · {r.user_name ?? t("System")} · {secs(r.ms)}
+              </p>
+            </li>
+          ))}
+          {!runs && !err && <li className="px-4 py-10 text-center text-sm text-muted">{t("Loading…")}</li>}
+        </MobileList>
+        <TableBox>
+          <thead>
+            <tr>
+              <th className="w-px whitespace-nowrap">{t("Time")}</th>
+              <th className="!pl-6">{t("Agent")}</th>
+              <th className="!pl-6">{t("Task")}</th>
+              <th className="!pl-6">{t("Who")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-right">{t("Took")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Result")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs?.items.map((r) => (
+              <tr key={r.id} className="cursor-pointer" onClick={() => setOpen(r)}>
+                <td className="tnum whitespace-nowrap text-muted">{fmtWhen(r.created_at)}</td>
+                <td className="!pl-6">
+                  <span className="block font-medium">{t(r.agent_name)}</span>
+                  <span className="block font-mono text-xs text-faint">{r.model}</span>
+                </td>
+                <td className="max-w-[320px] truncate !pl-6 text-muted">{r.task || "—"}</td>
+                <td className="!pl-6">{r.user_name ?? t("System")}</td>
+                <td className="tnum whitespace-nowrap !pl-6 text-right">{secs(r.ms)}</td>
+                <td className="whitespace-nowrap !pl-6">
+                  <Badge tone={r.ok ? "mint" : "rose"} dot>
+                    {t(r.ok ? "Worked" : "Failed")}
+                  </Badge>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {agentRuns.map((r) => (
-                <tr key={r.id}>
-                  <td className="tnum whitespace-nowrap text-muted">{r.id}</td>
-                  <td className="whitespace-nowrap !pl-6 font-medium">
-                    {t(r.agent)}
-                  </td>
-                  <td className="!pl-6 text-muted">{r.task}</td>
-                  <td className="tnum whitespace-nowrap !pl-6 text-muted">
-                    {runTime(r.ms)}
-                  </td>
-                  <td className="!pl-6">
-                    <Badge tone={runTone(r.status)}>{t(r.status)}</Badge>
-                  </td>
-                </tr>
-              ))}
-              {agentRuns.length === 0 && (
-                <EmptyRow cols={5} text="No runs yet." />
-              )}
-            </tbody>
-          </TableBox>
-        </ListPanel>
-      )}
+            ))}
+            {runs && runs.items.length === 0 && <EmptyRow cols={6} text="No AI calls yet." />}
+            {!runs && !err && <EmptyRow cols={6} text="Loading…" />}
+          </tbody>
+        </TableBox>
+        {runs && <Pager total={runs.total} page={page} size={size} none="No AI calls" onPage={setPage} onSize={(v) => (setSize(v), setPage(1))} />}
+      </ListPanel>
+
+      <Modal open={!!open} onClose={() => setOpen(null)} title={open ? t(open.agent_name) : ""}>
+        {open && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-faint">{t("When")}</dt>
+            <dd>{fmtWhen(open.created_at)}</dd>
+            <dt className="text-faint">{t("Who")}</dt>
+            <dd>{open.user_name ?? t("System")}</dd>
+            <dt className="text-faint">{t("Model")}</dt>
+            <dd className="font-mono">{open.model}</dd>
+            <dt className="text-faint">{t("Took")}</dt>
+            <dd className="tnum">{secs(open.ms)}</dd>
+            <dt className="text-faint">{t("Task")}</dt>
+            <dd className="break-words">{open.task || "—"}</dd>
+            {open.error && (
+              <>
+                <dt className="text-faint">{t("Error")}</dt>
+                <dd className="break-words text-rose">{open.error}</dd>
+              </>
+            )}
+          </dl>
+        )}
+      </Modal>
     </>
   );
 }

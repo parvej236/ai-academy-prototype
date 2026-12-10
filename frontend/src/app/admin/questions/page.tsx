@@ -235,7 +235,7 @@ export default function QuestionBank() {
               </select>
             </Field>
             <Field label="Question" error={errs.text} wide required>
-              <textarea rows={2} className="field !rounded-lg !bg-white" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+              <textarea rows={2} className="field !rounded-lg !bg-surface" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
             </Field>
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-[0.8rem] font-medium">
@@ -262,7 +262,7 @@ export default function QuestionBank() {
               {errs.options && <span className="mt-1 block text-xs text-rose">{errs.options}</span>}
             </fieldset>
             <Field label="Explanation" hint="Shown to learners after they answer." wide>
-              <textarea rows={2} className="field !rounded-lg !bg-white" value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} />
+              <textarea rows={2} className="field !rounded-lg !bg-surface" value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} />
             </Field>
             <div className="flex justify-end gap-2 sm:col-span-2">
               <button type="button" className="btn btn-ghost !rounded-lg" onClick={() => setDraft(null)}>

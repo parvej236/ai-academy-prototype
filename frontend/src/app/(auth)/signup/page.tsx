@@ -12,17 +12,17 @@ import { useT } from "@/lib/i18n";
 import { ApiError, errorText } from "@/lib/api";
 import { DevCode, OtpInput, emptyCode } from "@/components/otp-input";
 
-const groups = ["Importer", "C&F Agent", "Tax Practitioner", "Freight Forwarder", "Exporter", "Student / aspiring agent"];
+// suggestions only; people can type anything
+const occupations = ["Importer", "Exporter", "C&F Agent", "Freight Forwarder", "Tax Practitioner", "Customs official", "Lawyer", "Accountant", "Student"];
 
-/* Sign up in three moves: one tap with Google or Apple, or a short form and
-   a 6-digit code. Company and the rest can be added later in settings. */
+/* Sign up: full name, email, mobile number, password and (optional)
+   occupation, then a 6-digit code from the email. Or one tap with Google. */
 export default function Signup() {
   const { signup, verifyEmail, resendCode, toast, lang } = useStore();
   const { t } = useT();
   const router = useRouter();
   const [step, setStep] = useState<"form" | "otp">("form");
-  const [f, setF] = useState({ name: "", email: "", phone: "", pw: "" });
-  const [group, setGroup] = useState(groups[0]);
+  const [f, setF] = useState({ name: "", email: "", phone: "", pw: "", occupation: "" });
   const [show, setShow] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [otp, setOtp] = useState(emptyCode());
@@ -46,7 +46,7 @@ export default function Signup() {
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      const r = await signup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone, password: f.pw, workGroup: group, lang });
+      const r = await signup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone, password: f.pw, occupation: f.occupation.trim() || undefined, lang });
       setDevCode(r.devCode);
       setStep("otp");
       toast(`${t("We sent a 6-digit code to")} ${r.email}`);
@@ -124,12 +124,13 @@ export default function Signup() {
     );
   }
 
-  const field = (k: keyof typeof f, label: string, type = "text", ph?: string, ac?: string) => (
+  const field = (k: keyof typeof f, label: string, type = "text", ph?: string, ac?: string, required = true) => (
     <div>
       <label className="label" htmlFor={k}>
         {t(label)}
+        {required ? <span className="text-rose"> *</span> : <span className="font-normal text-faint"> · {t("optional")}</span>}
       </label>
-      <input id={k} type={type} value={f[k]} onChange={upd(k)} className="field" placeholder={ph} autoComplete={ac} aria-invalid={!!errs[k]} />
+      <input id={k} type={type} value={f[k]} onChange={upd(k)} className="field" placeholder={ph} autoComplete={ac} aria-invalid={!!errs[k]} aria-required={required} list={k === "occupation" ? "occupations" : undefined} />
       {errs[k] && <p className="mt-1 text-xs text-rose">{errs[k]}</p>}
     </div>
   );
@@ -158,9 +159,10 @@ export default function Signup() {
         <div>
           <label className="label" htmlFor="pw">
             {t("Password")}
+            <span className="text-rose"> *</span>
           </label>
           <div className="relative">
-            <input id="pw" type={show ? "text" : "password"} value={f.pw} onChange={upd("pw")} className="field pr-11" autoComplete="new-password" aria-invalid={!!errs.pw} />
+            <input id="pw" type={show ? "text" : "password"} value={f.pw} onChange={upd("pw")} className="field pr-11" autoComplete="new-password" aria-invalid={!!errs.pw} aria-required />
             <button type="button" onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-faint hover:text-text" aria-label={show ? t("Hide password") : t("Show password")}>
               {show ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -174,22 +176,12 @@ export default function Signup() {
           )}
           {errs.pw && <p className="mt-1 text-xs text-rose">{errs.pw}</p>}
         </div>
-        <fieldset>
-          <legend className="label">{t("I work as")}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {groups.map((g) => (
-              <button
-                type="button"
-                key={g}
-                onClick={() => setGroup(g)}
-                aria-pressed={group === g}
-                className={cx("rounded-full border px-3 py-1.5 text-xs font-medium transition-colors", group === g ? "border-accent bg-accent/10 text-accent-ink" : "border-line bg-white text-muted hover:text-text")}
-              >
-                {t(g)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        {field("occupation", "Occupation", "text", t("e.g. C&F Agent"), "organization-title", false)}
+        <datalist id="occupations">
+          {occupations.map((o) => (
+            <option key={o} value={t(o)} />
+          ))}
+        </datalist>
         {errs.form && (
           <p className="text-sm text-rose" role="alert">
             {errs.form}
@@ -213,7 +205,7 @@ function Steps({ at }: { at: number }) {
       {s.map((x, i) => (
         <li key={x} className="flex items-center gap-2">
           {i > 0 && <span className={cx("h-px w-5 sm:w-8", i <= at ? "bg-accent" : "bg-line")} />}
-          <span className={cx("flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-bold", i < at ? "bg-accent text-ink" : i === at ? "border-2 border-accent text-accent-ink" : "border border-line text-faint")}>
+          <span className={cx("flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-bold", i < at ? "bg-accent text-on-accent" : i === at ? "border-2 border-accent text-accent-ink" : "border border-line text-faint")}>
             {i < at ? <Check size={11} strokeWidth={3} /> : i + 1}
           </span>
           <span className={i === at ? "font-semibold text-text" : "text-faint"}>{t(x)}</span>

@@ -132,7 +132,7 @@ export function ClearanceJourney() {
                   <span
                     className={cx(
                       "relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors duration-200",
-                      on ? "border-accent bg-accent text-ink shadow-[0_8px_20px_-8px_rgba(242, 107, 29,0.7)]" : done ? "border-accent/30 bg-white text-accent-ink" : "border-line bg-white text-faint group-hover:text-muted",
+                      on ? "border-accent bg-accent text-on-accent shadow-[0_8px_20px_-8px_rgba(242, 107, 29,0.7)]" : done ? "border-accent/30 bg-surface text-accent-ink" : "border-line bg-surface text-faint group-hover:text-muted",
                     )}
                   >
                     <st.icon size={19} strokeWidth={1.8} />
@@ -180,10 +180,10 @@ export function ClearanceJourney() {
                 if (!c) return null;
                 return (
                   <li key={slug}>
-                    <Link href={`/courses/${slug}`} className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm transition-colors duration-150 hover:border-accent/30">
+                    <Link href={`/courses/${slug}`} className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm transition-colors duration-150 hover:border-accent/30">
                       <span className="truncate font-medium">{c.title}</span>
                       <span className="shrink-0 text-xs text-faint">
-                        {t(c.type)}, {n(c.hours)} {t("h")}
+                        {t(c.level)}, {n(c.hours)} {t("h")}
                       </span>
                     </Link>
                   </li>

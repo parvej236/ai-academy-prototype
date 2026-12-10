@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   Eye,
+  FileText,
   Film,
+  ListChecks,
+  Paperclip,
+  PlayCircle,
   Loader2,
   Plus,
   Save,
@@ -29,9 +34,12 @@ import {
   RequiredNote,
   inputCls,
 } from "@/components/admin-user-form";
-import { ListTabs, Section } from "@/components/admin-list";
+import { Section } from "@/components/admin-list";
+import { CourseSteps, StepNav, STEPS, type CourseStep } from "@/components/course-steps";
+import { BannerField } from "@/components/course-banner-field";
 import { InstructorPicker } from "@/components/instructor-picker";
 import { CoursePreview } from "@/components/course-preview";
+import { CourseEnrolments } from "@/components/course-enrolments";
 import { LessonVideoField } from "@/components/lesson-video";
 import { MarkdownEditor } from "@/components/markdown";
 import { AiTextMenu } from "@/components/ai-assist";
@@ -46,22 +54,16 @@ import {
   type AdminModule,
   type CourseDraft,
   type CourseState,
+  lessonKind,
   type LessonKind,
   type LessonVideo,
 } from "@/lib/admin-courses";
-import {
-  courseLanguages,
-  courseTypes,
-  departments,
-  getDepartment,
-  type DeptId,
-} from "@/lib/data";
+import { courseLanguages, getDepartment, type DeptId } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
-const kinds: LessonKind[] = ["video", "reading", "quiz", "lab"];
-const flow: CourseState[] = ["draft", "review", "scheduled", "published"];
-const areaCls = "field min-h-20 !rounded-lg !bg-white py-2.5";
+const areaCls = "field min-h-20 !rounded-lg !bg-surface py-2.5";
 let keySeq = 0;
 const key = () => `k${++keySeq}`;
 
@@ -74,10 +76,9 @@ const toModules = (c: AdminCourseDetail): AdminModule[] =>
       kind: l.kind as LessonKind,
       key: key(),
       attachments: l.attachments ?? [],
-      quiz:
-        l.kind === "quiz"
-          ? { ...emptyQuiz(), ...l.quiz, questions: l.quiz?.questions ?? [] }
-          : undefined,
+      quiz: l.quiz?.questions?.length
+        ? { ...emptyQuiz(), ...l.quiz, questions: l.quiz.questions }
+        : undefined,
     })),
   }));
 const toDraft = (c: AdminCourseDetail): CourseDraft => ({
@@ -96,14 +97,29 @@ const toDraft = (c: AdminCourseDetail): CourseDraft => ({
 
 /* The course editor: lessons (instructors and admins), details and
    instructors (admins), and publishing. */
-export default function CourseEditor() {
+export default function CourseEditorPage() {
+  return (
+    <Suspense>
+      <CourseEditor />
+    </Suspense>
+  );
+}
+
+function CourseEditor() {
   const { slug } = useParams<{ slug: string }>();
-  const { t } = useT();
+  const { t, n } = useT();
+  const router = useRouter();
+  const params = useSearchParams();
   const [c, setC] = useState<AdminCourseDetail | null>(null);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState<"content" | "details" | "publishing">(
-    "content",
-  );
+  const asked = params.get("tab") as CourseStep | null;
+  const [tab, setTabState] = useState<CourseStep>(asked && STEPS.some((s) => s.id === asked) ? asked : "details");
+  // the step lives in the address too, so a reload or a shared link opens it
+  const setTab = (s: CourseStep) => {
+    setTabState(s);
+    router.replace(`/admin/courses/${slug}?tab=${s}`, { scroll: false });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const load = useCallback(
     () =>
@@ -147,7 +163,9 @@ export default function CourseEditor() {
         title={c.title}
         sub={`${getDepartment(c.department_id)?.name ?? ""} · ${c.category} · ${c.instructors.map((i) => i.name).join(", ") || t("No instructor yet")}`}
         actions={
-          <>
+          <div className="flex flex-col items-end gap-2">
+            <PublishActions c={c} reload={load} />
+            <div className="flex flex-wrap justify-end gap-2">
             <Link
               href={`/courses/${c.slug}`}
               target="_blank"
@@ -162,7 +180,8 @@ export default function CourseEditor() {
               {t(c.status === "published" ? "View on site" : "Preview")}
             </Link>
             {back}
-          </>
+            </div>
+          </div>
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -174,31 +193,35 @@ export default function CourseEditor() {
         )}
       </div>
 
-      <ListTabs
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: "content", label: "Lessons", count: c.lesson_count },
-          { id: "details", label: "Details" },
-          { id: "publishing", label: "Publishing" },
-        ]}
+      <CourseSteps
+        current={tab}
+        onPick={setTab}
+        notes={{
+          details: c.instructors.length ? t("Title, banner, instructors") : t("Instructor needed"),
+          content: `${n(c.lesson_count)} ${t(c.lesson_count === 1 ? "lesson" : "lessons")}`,
+          enrolments: `${n(c.learners)} ${t(c.learners === 1 ? "learner" : "learners")}`,
+        }}
+        done={{
+          details: c.instructors.length > 0 && !!c.summary,
+          content: c.lesson_count > 0,
+          enrolments: c.learners > 0,
+        }}
       />
 
-      {tab === "content" && <ContentTab c={c} onSaved={setC} />}
-      {tab === "details" && <DetailsTab c={c} onSaved={setC} />}
-      {tab === "publishing" && <PublishingTab c={c} reload={load} />}
+      {tab === "content" && <ContentTab c={c} onSaved={setC} onGo={setTab} />}
+      {tab === "details" && <DetailsTab c={c} onSaved={setC} onGo={setTab} />}
+      {tab === "enrolments" && (
+        <>
+          <CourseEnrolments slug={c.slug} canManage={c.can_manage} onChange={load} />
+          <StepNav step="enrolments" onGo={setTab} />
+        </>
+      )}
     </>
   );
 }
 
-const kindInfo: Record<LessonKind, [string, string]> = {
-  video: ["Video", "Upload or link a video, with notes"],
-  reading: ["Reading", "Notes and handouts to read"],
-  quiz: ["Quiz", "Choice and written questions"],
-  lab: ["Lab", "A practice case with tasks"],
-};
-
-/* The content area of a lesson, by type */
+/* Everything a lesson can hold, each part optional: a video, notes,
+   resources learners download (files and links) and a quiz at the end. */
 function LessonBody({
   lesson,
   slug,
@@ -216,135 +239,93 @@ function LessonBody({
   onVideo: (v: LessonVideo) => void;
   onDuration: (mins: number) => void;
 }) {
-  const { t } = useT();
-  const ai = (writeLabel: string, writeAction: "write" | "lab" = "write") =>
-    !locked && (
-      <AiTextMenu
-        slug={slug}
-        lessonTitle={lesson.title}
-        kind={lesson.kind}
-        text={lesson.body}
-        onApply={(body) => update({ body })}
-        writeLabel={writeLabel}
-        writeAction={writeAction}
-      />
-    );
-  const heading = (title: string, sub?: string) => (
-    <p className="mb-1.5 text-[0.8rem] font-medium">
-      {t(title)}{" "}
-      {sub && <span className="font-normal text-faint">· {t(sub)}</span>}
-    </p>
+  const { t, n } = useT();
+  const part = (icon: React.ReactNode, title: string, sub: string, children: React.ReactNode, end?: React.ReactNode) => (
+    <section className="rounded-lg border border-line">
+      <header className="flex items-center gap-2.5 border-b border-line bg-surface-2 px-4 py-2.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-ink">{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{t(title)}</span>
+          <span className="block text-xs text-faint">{t(sub)}</span>
+        </span>
+        {end}
+      </header>
+      <div className="p-4">{children}</div>
+    </section>
   );
 
-  if (lesson.kind === "video")
-    return (
-      <div className="space-y-5">
-        <div>
-          {heading("Video")}
-          <LessonVideoField
-            value={lesson}
-            disabled={locked}
-            onChange={onVideo}
-            onDuration={onDuration}
-          />
-        </div>
-        <div>
-          {heading(
-            "Notes under the video",
-            "summary, key points or transcript",
-          )}
-          <MarkdownEditor
-            value={lesson.body}
-            onChange={(body) => update({ body })}
-            disabled={locked}
-            minRows={10}
-            placeholder={t("Key points learners read under the video…")}
-            toolbarEnd={ai("Write notes with AI")}
-          />
-        </div>
-      </div>
-    );
-
-  if (lesson.kind === "reading")
-    return (
-      <div className="space-y-5">
-        <div>
-          {heading("Reading")}
-          <MarkdownEditor
-            value={lesson.body}
-            onChange={(body) => update({ body })}
-            disabled={locked}
-            minRows={18}
-            placeholder={t(
-              "Write the lesson, or paste it in. Use the toolbar for headings and lists…",
-            )}
-            toolbarEnd={ai("Write the reading with AI")}
-          />
-        </div>
-        <div>
-          {heading("Files to read or download", "optional")}
-          <AttachmentsField
-            value={lesson.attachments}
-            onChange={(attachments) => update({ attachments })}
-            disabled={locked}
-          />
-        </div>
-      </div>
-    );
-
-  if (lesson.kind === "quiz")
-    return (
-      <div className="space-y-5">
-        <div>
-          {heading("Instructions", "optional, shown above the questions")}
-          <MarkdownEditor
-            value={lesson.body}
-            onChange={(body) => update({ body })}
-            disabled={locked}
-            minRows={3}
-            placeholder={t("e.g. Answer all questions. You need 60% to pass.")}
-          />
-        </div>
-        <div>
-          {heading("Questions")}
-          <QuizBuilder
-            value={lesson.quiz ?? emptyQuiz()}
-            onChange={(quiz) => update({ quiz })}
-            disabled={locked}
-            slug={slug}
-            lessonTitle={lesson.title}
-            material={material}
-          />
-        </div>
-      </div>
-    );
-
   return (
-    <div className="space-y-5">
-      <div>
-        {heading("Scenario and tasks")}
+    <div className="space-y-4">
+      {part(
+        <PlayCircle size={15} />,
+        "Video",
+        "Optional. Upload a file, or link YouTube, Vimeo or a direct video.",
+        <LessonVideoField value={lesson} disabled={locked} onChange={onVideo} onDuration={onDuration} />,
+      )}
+      {part(
+        <FileText size={15} />,
+        "Lesson notes",
+        "Optional. The reading, or key points under the video.",
         <MarkdownEditor
           value={lesson.body}
           onChange={(body) => update({ body })}
           disabled={locked}
-          minRows={16}
-          placeholder={t(
-            "## Scenario\nThe facts of the case…\n\n## Your tasks\n1. …",
-          )}
-          toolbarEnd={ai("Write a case with AI", "lab")}
-        />
-      </div>
-      <div>
-        {heading(
-          "Case documents",
-          "invoices, notices, forms learners work from",
-        )}
+          minRows={10}
+          placeholder={t("Write the lesson, or paste it in. Use the toolbar for headings and lists…")}
+          toolbarEnd={
+            !locked && (
+              <AiTextMenu
+                slug={slug}
+                lessonTitle={lesson.title}
+                kind={lessonKind(lesson)}
+                text={lesson.body}
+                onApply={(body) => update({ body })}
+                writeLabel="Write notes with AI"
+              />
+            )
+          }
+        />,
+      )}
+      {part(
+        <Paperclip size={15} />,
+        "Resources",
+        "Slides, PDFs, forms and links learners can open or download.",
         <AttachmentsField
           value={lesson.attachments}
           onChange={(attachments) => update({ attachments })}
           disabled={locked}
-        />
-      </div>
+          hint="PowerPoint, PDF, Word, Excel, text or images · up to 50 MB each"
+        />,
+        lesson.attachments.length > 0 && <span className="tnum text-xs text-muted">{n(lesson.attachments.length)}</span>,
+      )}
+      {lesson.quiz
+        ? part(
+            <ListChecks size={15} />,
+            "Quiz",
+            "Learners answer it at the end of the lesson.",
+            <QuizBuilder value={lesson.quiz} onChange={(quiz) => update({ quiz })} disabled={locked} slug={slug} lessonTitle={lesson.title} material={[lesson.body, material].filter(Boolean).join("\n\n").slice(0, 12000)} />,
+            !locked && (
+              <button type="button" className="btn btn-ghost btn-sm !h-8 !gap-1 !rounded-md !px-2 text-xs hover:!text-rose" onClick={() => update({ quiz: undefined })}>
+                <Trash2 size={13} /> {t("Remove quiz")}
+              </button>
+            ),
+          )
+        : !locked && (
+            <button
+              type="button"
+              onClick={() => update({ quiz: emptyQuiz() })}
+              className="flex w-full items-center gap-3 rounded-lg border border-dashed border-line px-4 py-3.5 text-left hover:border-accent hover:bg-accent/5"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-ink">
+                <ListChecks size={15} />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">{t("Add a quiz")}</span>
+                <span className="block text-xs text-faint">{t("Choice and written questions learners answer after the lesson.")}</span>
+              </span>
+              <Plus size={16} className="ml-auto text-faint" />
+            </button>
+          )}
     </div>
   );
 }
@@ -352,9 +333,11 @@ function LessonBody({
 function ContentTab({
   c,
   onSaved,
+  onGo,
 }: {
   c: AdminCourseDetail;
   onSaved: (c: AdminCourseDetail) => void;
+  onGo: (s: CourseStep) => void;
 }) {
   const { t, n } = useT();
   const { toast } = useStore();
@@ -428,7 +411,7 @@ function ContentTab({
     const l: AdminLesson = {
       key: key(),
       title: "",
-      kind: "video",
+      kind: "reading",
       minutes: 10,
       preview: false,
       body: "",
@@ -448,24 +431,27 @@ function ContentTab({
     setSel(rest[li]?.key ?? rest[li - 1]?.key ?? null);
   };
 
-  const save = async () => {
+  // true when the lessons were saved (or there was nothing to save)
+  const save = async (): Promise<boolean> => {
     const missing = mods.findIndex((m) => !m.title.trim());
-    if (missing >= 0) return toast(t("Every module needs a title."), "warn");
+    if (missing >= 0) return (toast(t("Every module needs a title."), "warn"), false);
     const untitled = mods
       .flatMap((m) => m.lessons)
       .find((l) => !l.title.trim());
     if (untitled) {
       setSel(untitled.key);
-      return toast(t("Give this lesson a title."), "warn");
+      toast(t("Give this lesson a title."), "warn");
+      return false;
     }
     for (const l of mods.flatMap((m) => m.lessons)) {
-      const bad = l.kind === "quiz" && l.quiz ? quizProblem(l.quiz) : null;
+      const bad = l.quiz ? quizProblem(l.quiz) : null;
       if (bad) {
         setSel(l.key);
-        return toast(
+        toast(
           `${l.title || t("Quiz")}: ${t("question")} ${bad.index + 1}: ${t(bad.message)}`,
           "warn",
         );
+        return false;
       }
     }
     setBusy(true);
@@ -476,15 +462,14 @@ function ContentTab({
           lessons: m.lessons.map((l) => ({
             id: l.id,
             title: l.title.trim(),
-            kind: l.kind,
             minutes: l.minutes,
             preview: l.preview,
             body: l.body,
             video_source: l.video_source,
             video_url: l.video_url,
             video_name: l.video_name,
-            quiz: l.kind === "quiz" ? (l.quiz ?? emptyQuiz()) : null,
-            attachments: l.kind === "quiz" ? [] : l.attachments,
+            quiz: l.quiz?.questions.length ? l.quiz : null,
+            attachments: l.attachments,
           })),
         })),
       };
@@ -501,10 +486,13 @@ function ContentTab({
       setSel(next.flatMap((m) => m.lessons.map((l) => l.key))[idx] ?? null);
       setDirty(false);
       toast(t("Lessons saved"));
+      setBusy(false);
+      return true;
     } catch (e) {
       toast(errorText(e, "Couldn't save the lessons."), "warn");
+      setBusy(false);
+      return false;
     }
-    setBusy(false);
   };
 
   const total = mods.reduce((s, m) => s + m.lessons.length, 0);
@@ -529,7 +517,7 @@ function ContentTab({
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
         {/* outline */}
-        <section className="rounded-lg border border-line bg-white lg:sticky lg:top-20">
+        <section className="rounded-lg border border-line bg-surface lg:sticky lg:top-20">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-semibold">{t("Outline")}</p>
             <p className="tnum text-xs text-faint">
@@ -541,14 +529,14 @@ function ContentTab({
           <div className="max-h-[calc(100vh-14rem)] overflow-y-auto">
             {mods.map((m, mi) => (
               <div key={m.key} className="border-b border-line last:border-b-0">
-                <div className="flex items-center gap-2 bg-[#faf9f7] px-3 py-2">
+                <div className="flex items-center gap-2 bg-surface-2 px-3 py-2">
                   <span className="tnum w-5 text-center text-xs font-semibold text-faint">
                     {n(mi + 1)}
                   </span>
                   <input
                     value={m.title}
                     onChange={(e) => updMod(mi, { title: e.target.value })}
-                    className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold hover:border-line focus:border-accent focus:bg-white focus:outline-none"
+                    className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold hover:border-line focus:border-accent focus:bg-surface focus:outline-none"
                     placeholder={t("Module title")}
                     aria-label={t("Module title")}
                     disabled={locked}
@@ -566,7 +554,7 @@ function ContentTab({
                 </div>
                 <ul>
                   {m.lessons.map((l, li) => {
-                    const Icon = kindIcon[l.kind];
+                    const Icon = kindIcon[lessonKind(l)];
                     return (
                       <li key={l.key}>
                         <button
@@ -575,7 +563,7 @@ function ContentTab({
                             "flex w-full items-center gap-2.5 border-l-2 py-2 pl-4 pr-3 text-left text-sm",
                             sel === l.key
                               ? "border-accent bg-accent/8 font-medium"
-                              : "border-transparent hover:bg-[#faf9f7]",
+                              : "border-transparent hover:bg-surface-2",
                           )}
                         >
                           <span className="tnum w-7 shrink-0 text-xs text-faint">
@@ -614,7 +602,7 @@ function ContentTab({
                 </ul>
                 {!locked && (
                   <button
-                    className="flex w-full items-center gap-1.5 py-2 pl-[3.25rem] text-sm font-medium text-accent-ink hover:bg-[#faf9f7]"
+                    className="flex w-full items-center gap-1.5 py-2 pl-[3.25rem] text-sm font-medium text-accent-ink hover:bg-surface-2"
                     onClick={() => addLesson(mi)}
                   >
                     <Plus size={14} /> {t("Add lesson")}
@@ -648,7 +636,7 @@ function ContentTab({
         {lesson && pos ? (
           <section
             ref={editor}
-            className="scroll-mt-20 rounded-lg border border-line bg-white"
+            className="scroll-mt-20 rounded-lg border border-line bg-surface"
           >
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
               <p className="text-sm text-muted">
@@ -705,68 +693,6 @@ function ContentTab({
                   disabled={locked}
                 />
               </Field>
-              <div className="sm:col-span-2">
-                <p className="mb-1.5 text-[0.8rem] font-medium">
-                  {t("Lesson type")}
-                </p>
-                <div
-                  className="grid grid-cols-2 gap-2 md:grid-cols-4"
-                  role="radiogroup"
-                  aria-label={t("Lesson type")}
-                >
-                  {kinds.map((k) => {
-                    const Icon = kindIcon[k];
-                    const on = lesson.kind === k;
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        disabled={locked}
-                        onClick={() =>
-                          updLesson({
-                            kind: k,
-                            quiz:
-                              k === "quiz" && !lesson.quiz?.questions
-                                ? emptyQuiz()
-                                : lesson.quiz,
-                          })
-                        }
-                        className={cx(
-                          "flex items-start gap-2 rounded-lg border px-3 py-2 text-left",
-                          on
-                            ? "border-accent bg-accent/8 ring-1 ring-accent"
-                            : "border-line bg-white hover:border-accent/40",
-                        )}
-                      >
-                        <Icon
-                          size={16}
-                          className={cx(
-                            "mt-0.5 shrink-0",
-                            on ? "text-accent-ink" : "text-faint",
-                          )}
-                        />
-                        <span>
-                          <span className="block text-sm font-medium">
-                            {t(kindInfo[k][0])}
-                          </span>
-                          <span className="block text-xs leading-snug text-faint">
-                            {t(kindInfo[k][1])}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {lesson.kind !== "video" && lesson.video_url && (
-                  <p className="mt-1.5 text-xs text-amber">
-                    {t(
-                      "This lesson's video will be removed when you save, because only video lessons have one.",
-                    )}
-                  </p>
-                )}
-              </div>
               <label className="flex items-center gap-2.5 text-sm sm:col-span-2">
                 <Switch
                   on={lesson.preview}
@@ -807,14 +733,14 @@ function ContentTab({
             </div>
           </section>
         ) : (
-          <section className="flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed border-line bg-white p-8 text-center">
+          <section className="flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface p-8 text-center">
             <Film size={26} className="text-faint" />
             <p className="mt-2 font-semibold">
               {t(total ? "Pick a lesson to edit" : "No lessons yet")}
             </p>
             <p className="mt-1 max-w-sm text-sm text-muted">
               {t(
-                "Add lessons of four kinds: a video with notes, a reading with files, a quiz, or a practice lab. AI can help write each one.",
+                "Each lesson can hold a video, notes, resources learners download, and a quiz. AI can help write the notes and questions.",
               )}
             </p>
             {!locked && mods.length > 0 && (
@@ -830,10 +756,10 @@ function ContentTab({
       </div>
 
       {!locked && (
-        <div className="sticky bottom-0 z-10 flex items-center gap-3 rounded-lg border border-line bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur">
+        <div className="sticky bottom-0 z-10 flex items-center gap-3 rounded-lg border border-line bg-surface/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur">
           <button
             className="btn btn-primary !h-9 !gap-1.5 !rounded-lg !px-4 !text-[0.84rem]"
-            onClick={save}
+            onClick={() => void save()}
             disabled={!dirty || busy}
           >
             {busy ? (
@@ -851,8 +777,24 @@ function ContentTab({
           >
             {t(dirty ? "Unsaved changes" : "All changes saved")}
           </span>
+          <span className="ml-auto flex items-center gap-2">
+            <button type="button" className="btn btn-ghost !h-9 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]" onClick={() => onGo("details")}>
+              <ArrowLeft size={15} /> {t("Details")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3.5 !text-[0.84rem]"
+              disabled={busy}
+              onClick={async () => {
+                if (!dirty || (await save())) onGo("enrolments");
+              }}
+            >
+              {t(dirty ? "Save and continue" : "Continue to Enrolments")} <ArrowRight size={15} />
+            </button>
+          </span>
         </div>
       )}
+      {locked && <StepNav step="content" onGo={onGo} />}
     </div>
   );
 }
@@ -860,30 +802,39 @@ function ContentTab({
 function DetailsTab({
   c,
   onSaved,
+  onGo,
 }: {
   c: AdminCourseDetail;
   onSaved: (c: AdminCourseDetail) => void;
+  onGo: (s: CourseStep) => void;
 }) {
+  const { departments } = useDepartments();
   const { t } = useT();
   const { toast } = useStore();
   const [d, setD] = useState(() => toDraft(c));
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [names, setNames] = useState(() => c.instructors.map((i) => i.name));
+  const after = useRef(false); // continue to Lessons once saved
   const set = <K extends keyof CourseDraft>(k: K, v: CourseDraft[K]) =>
     setD((x) => ({ ...x, [k]: v }));
 
   if (!c.can_manage)
     return (
-      <Section title="Details">
-        <p className="px-4 py-4 text-sm text-muted sm:px-5">
-          {t("Only an admin can change the course details and instructors.")}
-        </p>
-      </Section>
+      <>
+        <Section title="Details">
+          <p className="px-4 py-4 text-sm text-muted sm:px-5">
+            {t("Only an admin can change the course details and instructors.")}
+          </p>
+        </Section>
+        <StepNav step="details" onGo={onGo} />
+      </>
     );
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const next = after.current;
+    after.current = false;
     if (d.title.trim().length < 5)
       return setErrs({
         title: t("Give the course a title of at least 5 characters."),
@@ -898,6 +849,7 @@ function DetailsTab({
         }),
       );
       toast(t("Details saved"));
+      if (next) onGo("content");
     } catch (err) {
       setErrs(
         err instanceof ApiError && Object.keys(err.fields).length
@@ -918,14 +870,18 @@ function DetailsTab({
             {errs.form && (
               <span className="mr-auto text-sm text-rose">{errs.form}</span>
             )}
-            <button className="btn btn-primary !rounded-lg" disabled={busy}>
+            <button className="btn btn-glass !rounded-lg" disabled={busy}>
               {busy && <Loader2 size={15} className="animate-spin" />}{" "}
               {t("Save changes")}
+            </button>
+            <button className="btn btn-primary !rounded-lg" disabled={busy} onClick={() => (after.current = true)}>
+              {t("Save and continue")} <ArrowRight size={15} />
             </button>
           </>
         }
       >
         <RequiredNote />
+        <BannerField course={c} onSaved={onSaved} />
         <Field label="Title" error={errs.title} wide required>
           <input
             className={inputCls}
@@ -942,8 +898,7 @@ function DetailsTab({
               setD({
                 ...d,
                 department_id: e.target.value as DeptId,
-                category: getDepartment(e.target.value as DeptId)!
-                  .categories[0],
+                category: getDepartment(e.target.value as DeptId)?.categories[0] ?? "",
               })
             }
           >
@@ -963,27 +918,14 @@ function DetailsTab({
             {[
               ...new Set([
                 d.category,
-                ...getDepartment(d.department_id)!.categories,
+                ...(getDepartment(d.department_id)?.categories ?? []),
               ]),
             ].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
         </Field>
-        <Field label="Type">
-          <select
-            className={inputCls}
-            value={d.type}
-            onChange={(e) => set("type", e.target.value)}
-          >
-            {courseTypes.map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2">
           <Field label="Level">
             <select
               className={inputCls}
@@ -1070,7 +1012,6 @@ function DetailsTab({
           title={d.title}
           department={d.department_id}
           category={d.category}
-          type={d.type}
           level={d.level}
           language={d.language}
           instructors={names}
@@ -1078,26 +1019,30 @@ function DetailsTab({
           lessons={c.lesson_count}
           hours={c.hours}
           hue={c.hue}
+          banner={c.banner_url || undefined}
         />
       </aside>
     </div>
   );
 }
 
-function PublishingTab({
+/* The status buttons in the page header: what can happen next to this
+   course, given its state and who is looking. Anything still missing before
+   publishing shows as a short note under them. */
+function PublishActions({
   c,
   reload,
 }: {
   c: AdminCourseDetail;
   reload: () => Promise<void>;
 }) {
-  const { t, n } = useT();
+  const { t } = useT();
   const { toast } = useStore();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<CourseState | null>(null);
   const admin = c.can_manage;
 
   const go = async (to: CourseState, msg: string) => {
-    setBusy(true);
+    setBusy(to);
     try {
       await api(`/admin/courses/${c.slug}/status`, {
         method: "PATCH",
@@ -1108,7 +1053,7 @@ function PublishingTab({
     } catch (e) {
       toast(errorText(e, "Couldn't change the status."), "warn");
     }
-    setBusy(false);
+    setBusy(null);
   };
   const btn = (
     to: CourseState,
@@ -1118,126 +1063,84 @@ function PublishingTab({
   ) => (
     <button
       key={to + label}
+      type="button"
       className={cx(
-        "btn !h-9 !rounded-lg !px-3.5 !text-[0.84rem]",
+        "btn !h-9 !gap-1.5 !rounded-lg !px-3.5 !text-[0.84rem]",
         primary ? "btn-primary" : "btn-glass",
       )}
-      disabled={busy}
+      disabled={!!busy}
       onClick={() => go(to, msg)}
     >
+      {busy === to && <Loader2 size={15} className="animate-spin" />}
       {t(label)}
     </button>
   );
 
   const actions: Record<CourseState, React.ReactNode[]> = {
     draft: [
-      btn("review", "Send to review", "Sent to review.", true),
+      btn("review", "Send to review", "Sent to review.", !admin),
       admin &&
         btn(
           "published",
           "Publish now",
           "Published. Subscribers can now see the course.",
+          true,
         ),
     ],
     review: admin
       ? [
+          btn("draft", "Return to draft", "Moved back to draft."),
+          btn("scheduled", "Approve and schedule", "Scheduled."),
           btn(
             "published",
             "Approve and publish",
             "Published. Subscribers can now see the course.",
             true,
           ),
-          btn("scheduled", "Approve and schedule", "Scheduled."),
-          btn("draft", "Return to draft", "Moved back to draft."),
         ]
       : [btn("draft", "Take back to draft", "Moved back to draft.")],
     scheduled: admin
       ? [
-          btn("published", "Publish now", "Published.", true),
           btn("review", "Cancel schedule", "Schedule cancelled."),
+          btn("published", "Publish now", "Published.", true),
         ]
       : [],
     published: admin
       ? [
-          btn("draft", "Unpublish", "Moved back to draft."),
           btn("archived", "Archive", "Archived."),
+          btn("draft", "Unpublish", "Moved back to draft."),
         ]
       : [],
     archived: admin
       ? [btn("draft", "Restore as draft", "Restored as a draft.", true)]
       : [],
   };
+  const shown = actions[c.status].filter(Boolean);
 
-  const checks = [
-    {
-      ok: c.lesson_count > 0,
-      label: `${n(c.lesson_count)} ${t(c.lesson_count === 1 ? "lesson" : "lessons")}`,
-      need: "Add at least one lesson",
-    },
-    {
-      ok: c.instructors.length > 0,
-      label: c.instructors.map((i) => i.name).join(", "),
-      need: "Add an instructor (Details tab)",
-    },
-  ];
+  // only worth saying while the course isn't live yet
+  const missing =
+    c.status === "published" || c.status === "archived"
+      ? []
+      : [
+          c.lesson_count === 0 && "a lesson",
+          c.instructors.length === 0 && "an instructor",
+        ].filter(Boolean);
 
+  if (!shown.length && !missing.length) return null;
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-      <Section title="Status" meta="Draft → review → published">
-        <div className="space-y-4 p-4 sm:p-5">
-          <ol className="flex flex-wrap gap-2">
-            {flow.map((s, i) => (
-              <li
-                key={s}
-                className={cx(
-                  "rounded-md border px-2.5 py-1 text-xs font-semibold",
-                  flow.indexOf(c.status) >= i
-                    ? "border-accent/40 bg-accent/10 text-accent-ink"
-                    : "border-line text-faint",
-                )}
-              >
-                {n(i + 1)}. {t(s[0].toUpperCase() + s.slice(1))}
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            {actions[c.status].filter(Boolean)}
-          </div>
-          {!admin && (
-            <p className="text-xs text-faint">
-              {t(
-                "Instructors can send a draft for review. An admin publishes it.",
-              )}
-            </p>
-          )}
-        </div>
-      </Section>
-      <Section title="Before publishing">
-        <ul className="divide-y divide-line text-sm">
-          {checks.map((x) => (
-            <li
-              key={x.need}
-              className="flex items-center gap-2.5 px-4 py-3 sm:px-5"
-            >
-              <span
-                className={cx(
-                  "h-2 w-2 shrink-0 rounded-full",
-                  x.ok ? "bg-mint" : "bg-rose",
-                )}
-              />
-              {x.ok ? x.label : t(x.need)}
-            </li>
-          ))}
-          {c.ai_generated && (
-            <li className="flex items-center gap-2.5 px-4 py-3 sm:px-5">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-amber" />
-              {t(
-                "Written by AI: check every [Verify: …] note against the current law.",
-              )}
-            </li>
-          )}
-        </ul>
-      </Section>
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-wrap justify-end gap-2">{shown}</div>
+      {missing.length > 0 && (
+        <p className="text-xs text-amber">
+          {t("Before publishing, add")}{" "}
+          {missing.map((m) => t(m as string)).join(t(" and "))}
+        </p>
+      )}
+      {!admin && c.status === "draft" && (
+        <p className="text-xs text-faint">
+          {t("An admin publishes it after review.")}
+        </p>
+      )}
     </div>
   );
 }

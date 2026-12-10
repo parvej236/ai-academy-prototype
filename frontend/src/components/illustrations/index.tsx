@@ -525,4 +525,44 @@ export function JudgementArt({ className }: P) {
   );
 }
 
-export const DeptArt = { customs: CustomsArt, vat: VatArt, tax: TaxArt, judgement: JudgementArt } as const;
+export const DeptArt: Record<string, (p: P) => React.JSX.Element> = { customs: CustomsArt, vat: VatArt, tax: TaxArt, judgement: JudgementArt };
+
+/* ---------- Any department added from the admin panel: an office front in its own hue ---------- */
+export function OfficeArt({ className, hue = 210 }: P & { hue?: number }) {
+  const main = `hsl(${hue} 55% 42%)`;
+  const soft = `hsl(${hue} 60% 92%)`;
+  const deep = `hsl(${hue} 45% 26%)`;
+  return (
+    <svg viewBox="0 0 320 200" className={className} aria-hidden fill="none">
+      <rect width="320" height="200" rx="18" fill={soft} />
+      <Diamond x={284} y={36} s={20} fill={C.white} />
+      {/* pediment and roof */}
+      <path d="M86 70 L160 34 L234 70 Z" fill={deep} />
+      <rect x="80" y="70" width="160" height="12" rx="3" fill={main} />
+      {/* columns */}
+      {[96, 128, 160, 192, 224].map((x) => (
+        <rect key={x} x={x - 7} y="86" width="14" height="66" rx="3" fill={C.white} />
+      ))}
+      <rect x="146" y="112" width="28" height="40" rx="3" fill={deep} />
+      {/* steps */}
+      <rect x="72" y="152" width="176" height="8" rx="3" fill={main} />
+      <rect x="62" y="160" width="196" height="8" rx="3" fill={deep} />
+      {/* document stack beside */}
+      <rect x="262" y="128" width="30" height="38" rx="3" fill={C.white} />
+      {[136, 144, 152].map((y) => (
+        <rect key={y} x="267" y={y} width="20" height="3" rx="1.5" fill={main} opacity=".6" />
+      ))}
+      <rect x="40" y="168" width="250" height="5" rx="2.5" fill={C.line} />
+    </svg>
+  );
+}
+
+/* the department's cover photo if one was uploaded, else its own drawn
+   picture, or the office front for one added later. Photos are cropped to
+   the drawings' 8:5 shape so cards line up either way. */
+export function DeptArtFor({ id, hue, cover, className }: { id: string; hue?: number; cover?: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by the API
+  if (cover) return <img src={cover} alt="" aria-hidden className={`${className ?? ""} object-cover`} style={{ aspectRatio: "8 / 5" }} />;
+  const Art = DeptArt[id];
+  return Art ? <Art className={className} /> : <OfficeArt className={className} hue={hue} />;
+}

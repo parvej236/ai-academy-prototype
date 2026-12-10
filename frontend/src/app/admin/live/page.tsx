@@ -1,146 +1,171 @@
 "use client";
 
-import { useState } from "react";
-import { BellRing, CalendarClock, Check, Film, Loader2, Plus, Radio, Square, Trash2, Users } from "lucide-react";
-import { Badge, Bar, Modal, PageHeader, Switch } from "@/components/ui";
-import { Field, RequiredNote, inputCls } from "@/components/admin-user-form";
-import {
-  CardAction,
-  ConfirmButtons,
-  EmptyRow,
-  FilterBar,
-  FilterSelect,
-  ListPanel,
-  ListTabs,
-  MobileList,
-  Pager,
-  RowAction,
-  SearchField,
-  StatStrip,
-  TableBox,
-  headerBtn,
-  usePaging,
-} from "@/components/admin-list";
-import { courses, fmtDateTime, liveClasses as seed, type LiveClass } from "@/lib/data";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { AlertTriangle, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, List, Pencil, Plus, Radio, Sparkles, Square, Trash2, Users } from "lucide-react";
+import { Badge, Modal, PageHeader, cx } from "@/components/ui";
+import { ConfirmButtons, EmptyRow, FilterBar, FilterSelect, ListPanel, ListTabs, MobileList, Pager, RowAction, CardAction, SearchField, StatStrip, TableBox, headerBtn } from "@/components/admin-list";
+import { LiveCalendar, calRange, calStep, calTitle, type CalView } from "@/components/live-calendar";
+import { api, errorText } from "@/lib/api";
+import { fmtLength, fmtWhen, statusName, statusTone, todayBd, bdParts, fmtTime, type LiveRow, type LiveStats } from "@/lib/admin-live";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
-type Session = LiveClass & { pipeline?: number };
-const steps = ["Recording saved", "Transcribed", "Lecture notes", "Slides", "Published"];
-const statusName = { live: "Live", scheduled: "Scheduled", recorded: "Recorded" } as const;
-const statusTone = { live: "rose", scheduled: "accent", recorded: "neutral" } as const;
+/* Admin → Live classes: the timetable as a calendar (month or week) or a
+   list. Schedule a class on its own page, by hand or by chatting with AI;
+   clashes (an expert booked twice) are flagged in red everywhere. */
 
-// one row per course: its first video lesson
-const videos = courses.slice(0, 8).flatMap((c, ci) =>
-  c.modules[0].lessons
-    .filter((x) => x.kind === "video")
-    .slice(0, 1)
-    .map((x) => ({ id: x.id, title: x.title, course: c.title, minutes: x.minutes, notesReady: !(ci === 0 && c.status !== "published"), streaming: c.status === "published" })),
-);
+type Page<T> = { items: T[]; total: number; page: number; size: number };
 
-export default function AdminLive() {
+export default function AdminLivePage() {
+  return (
+    <Suspense>
+      <AdminLive />
+    </Suspense>
+  );
+}
+
+function AdminLive() {
   const { toast } = useStore();
   const { t, n } = useT();
-  const [list, setList] = useState<Session[]>(seed.map((l) => ({ ...l, pipeline: l.status === "recorded" ? 5 : 0 })));
-  const [tab, setTab] = useState<"sessions" | "video">("sessions");
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = params.get("tab") === "list" ? "list" : "calendar";
+  const [view, setView] = useState<CalView>("month");
+  const [anchor, setAnchor] = useState(todayBd());
+  const [events, setEvents] = useState<LiveRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<LiveStats | null>(null);
+  const [open, setOpen] = useState<LiveRow | null>(null);
+  const [toDelete, setToDelete] = useState<LiveRow | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0); // bump to reload
+
+  // list state
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
-  const [vq, setVq] = useState("");
-  const [open, setOpen] = useState(false);
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const [toCancel, setToCancel] = useState<Session | null>(null);
-  const blank = { title: "", expert: "", start: "2026-12-10T19:00", minutes: "60", course: courses[0].slug, notify: true, sms: true, record: true };
-  const [d, setD] = useState(blank);
+  const [when, setWhen] = useState("upcoming");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const [rows, setRows] = useState<Page<LiveRow>>({ items: [], total: 0, page: 1, size: 10 });
 
-  const rows = list
-    .filter((l) => (!q.trim() || `${l.title} ${l.expert}`.toLowerCase().includes(q.trim().toLowerCase())) && (!status || l.status === status))
-    .sort((a, b) => (a.status === "live" ? -1 : b.status === "live" ? 1 : b.start.localeCompare(a.start)));
-  const paging = usePaging(rows);
-  const vrows = videos.filter((v) => !vq.trim() || `${v.title} ${v.course}`.toLowerCase().includes(vq.trim().toLowerCase()));
-  const vpaging = usePaging(vrows);
-  const count = (s: Session["status"]) => list.filter((l) => l.status === s).length;
+  const reload = useCallback(() => setTick((x) => x + 1), []);
 
-  const schedule = (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: Record<string, string> = {};
-    if (d.title.trim().length < 5) er.title = t("Enter a title.");
-    if (d.expert.trim().length < 3) er.expert = t("Enter the expert's name.");
-    if (!(Number(d.minutes) >= 15 && Number(d.minutes) <= 240)) er.minutes = t("Between 15 and 240 minutes.");
-    setErrs(er);
-    if (Object.keys(er).length) return;
-    setList([{ id: "l" + Date.now(), title: d.title.trim(), expert: d.expert.trim(), expertTitle: "Subject-matter expert", start: new Date(d.start).toISOString(), minutes: Number(d.minutes), course: d.course, status: "scheduled", registered: 0, pipeline: 0 }, ...list]);
-    setOpen(false);
-    toast(d.notify ? t("Scheduled. All AI Academy users have been notified.") : t("Scheduled without notifications"));
+  useEffect(() => {
+    api<LiveStats>("/admin/live/stats")
+      .then(setStats)
+      .catch(() => setStats(null));
+  }, [tick]);
+
+  useEffect(() => {
+    if (tab !== "calendar") return;
+    const { from, to } = calRange(view, anchor);
+    let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- show the loading state for the new range
+    setLoading(true);
+    api<Page<LiveRow>>("/admin/live", { query: { from: `${from}T00:00:00+06:00`, to: `${to}T00:00:00+06:00`, size: 500 } })
+      .then((r) => live && setEvents(r.items))
+      .catch((e) => live && toast(errorText(e), "warn"))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [tab, view, anchor, tick, toast]);
+
+  useEffect(() => {
+    if (tab !== "list") return;
+    let live = true;
+    const id = setTimeout(() => {
+      api<Page<LiveRow>>("/admin/live", { query: { q: q.trim() || undefined, status: status || undefined, when: when || undefined, page, size } })
+        .then((r) => live && setRows(r))
+        .catch((e) => live && toast(errorText(e), "warn"));
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [tab, q, status, when, page, size, tick, toast]);
+
+  const setTab = (v: "calendar" | "list") => router.replace(v === "list" ? "/admin/live?tab=list" : "/admin/live", { scroll: false });
+  const create = (date?: string, time?: string) => router.push(date ? `/admin/live/new?date=${date}&time=${time ?? "19:00"}` : "/admin/live/new");
+
+  const act = async (e: LiveRow, what: "start" | "end") => {
+    setBusy(true);
+    try {
+      const r = await api<LiveRow>(`/admin/live/${e.id}/${what}`, { method: "POST" });
+      toast(what === "start" ? t("The class is live") : t("Class ended"));
+      setOpen((o) => (o?.id === r.id ? r : o));
+      reload();
+    } catch (err) {
+      toast(errorText(err), "warn");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const goLive = (l: Session) => {
-    setList(list.map((x) => (x.id === l.id ? { ...x, status: "live" } : x)));
-    toast(t("Class is live. Registered users notified."));
-  };
-  const end = (l: Session) => {
-    setList(list.map((x) => (x.id === l.id ? { ...x, status: "recorded", pipeline: 1 } : x)));
-    toast(t("Class ended. Recording sent to the AI pipeline."));
-    // simulate the pipeline moving through its steps
-    [2, 3, 4, 5].forEach((p, i) => setTimeout(() => setList((cur) => cur.map((x) => (x.id === l.id ? { ...x, pipeline: p } : x))), 1200 * (i + 1)));
-  };
-  const remind = () => toast(t("Reminder sent to registered users"));
-
-  const recording = (l: Session) => {
-    if (l.status !== "recorded") return <span className="text-faint">—</span>;
-    const p = l.pipeline ?? 0;
-    const done = p >= steps.length;
-    return (
-      <span className="block min-w-[150px]">
-        <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted">
-          {done ? <Check size={12} className="text-mint" /> : <Loader2 size={12} className="animate-spin text-accent-ink" />}
-          {t(done ? "Published" : steps[p])}
-          <span className="tnum ml-auto text-faint">
-            {n(Math.min(p, steps.length))}/{n(steps.length)}
-          </span>
-        </span>
-        <Bar value={(Math.min(p, steps.length) / steps.length) * 100} tone={done ? "mint" : "accent"} />
-      </span>
-    );
+  const remove = async () => {
+    if (!toDelete) return;
+    setBusy(true);
+    try {
+      await api(`/admin/live/${toDelete.id}`, { method: "DELETE" });
+      toast(`${toDelete.title} ${t("deleted")}`, "warn");
+      setToDelete(null);
+      setOpen(null);
+      reload();
+    } catch (err) {
+      toast(errorText(err), "warn");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  // the actions that fit each state
-  const actions = (l: Session, card?: boolean) => {
+  const actions = (e: LiveRow, card?: boolean) => {
     const A = card ? CardAction : RowAction;
-    if (l.status === "live") return [<A key="end" icon={Square} label="End class" danger onClick={() => end(l)} />];
-    if (l.status === "scheduled")
-      return [
-        <A key="live" icon={Radio} label="Go live" onClick={() => goLive(l)} />,
-        <A key="remind" icon={BellRing} label="Remind" onClick={remind} />,
-        <A key="cancel" icon={Trash2} label="Cancel" danger onClick={() => setToCancel(l)} />,
-      ];
-    return [];
+    const out = [];
+    if (e.status === "scheduled") out.push(<A key="live" icon={Radio} label="Go live" onClick={() => act(e, "start")} disabled={busy} />);
+    if (e.status === "live") out.push(<A key="end" icon={Square} label="End" danger onClick={() => act(e, "end")} disabled={busy} />);
+    if (e.status !== "recorded") out.push(<A key="edit" icon={Pencil} label="Edit" href={`/admin/live/${e.id}`} />);
+    if (e.status !== "live") out.push(<A key="del" icon={Trash2} label="Delete" danger onClick={() => setToDelete(e)} />);
+    return out;
   };
+
+  const status_ = (e: LiveRow) => (
+    <span className="inline-flex items-center gap-1.5">
+      <Badge tone={statusTone[e.status]} dot={e.status === "live"}>
+        {t(statusName[e.status])}
+      </Badge>
+      {e.clash && (
+        <Badge tone="rose">
+          <AlertTriangle size={11} /> {t("Clash")}
+        </Badge>
+      )}
+    </span>
+  );
 
   return (
     <>
       <PageHeader
-        title="Live and video"
-        sub="Schedule expert-led classes, run them, and track recordings through transcription, notes and slides."
+        title="Live classes"
+        sub="Every live class on one calendar. Schedule by hand or ask AI; clashes with an expert's other classes are caught before saving."
         actions={
-          <button
-            className={headerBtn}
-            onClick={() => {
-              setD(blank);
-              setErrs({});
-              setOpen(true);
-            }}
-          >
-            <Plus size={16} strokeWidth={2.4} /> {t("Schedule live class")}
-          </button>
+          <>
+            <Link href="/admin/live/new?ai=1" className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3.5 !text-[0.84rem]">
+              <Sparkles size={15} /> {t("Ask AI to schedule")}
+            </Link>
+            <button className={headerBtn} onClick={() => create()}>
+              <Plus size={16} strokeWidth={2.4} /> {t("Schedule class")}
+            </button>
+          </>
         }
       />
 
       <StatStrip
         items={[
-          { label: "Live now", value: n(count("live")), icon: Radio, note: count("live") ? t("on air") : "", tone: "rose" },
-          { label: "Scheduled", value: n(count("scheduled")), icon: CalendarClock },
-          { label: "Recorded", value: n(count("recorded")), icon: Film },
-          { label: "Registrations", value: n(list.reduce((s, l) => s + l.registered, 0).toLocaleString("en-IN")), icon: Users },
+          { label: "Live now", value: n(stats?.live ?? 0), icon: Radio, note: stats?.live ? t("on air") : "", tone: "rose" },
+          { label: "Next 7 days", value: n(stats?.this_week ?? 0), icon: CalendarClock, note: stats ? `${n(stats.upcoming)} ${t("upcoming")}` : "" },
+          { label: "Clashes", value: n(stats?.clashes ?? 0), icon: AlertTriangle, note: stats?.clashes ? t("need a new time") : t("none"), tone: stats?.clashes ? "rose" : "mint" },
+          { label: "Registrations", value: n((stats?.registrations ?? 0).toLocaleString("en-IN")), icon: Users },
         ]}
       />
 
@@ -148,35 +173,98 @@ export default function AdminLive() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: "sessions", label: "Sessions", count: list.length },
-          { id: "video", label: "Video library", count: videos.length },
+          { id: "calendar", label: "Calendar" },
+          { id: "list", label: "List", count: tab === "list" ? rows.total : undefined },
         ]}
       />
 
-      {tab === "sessions" ? (
+      {tab === "calendar" ? (
         <>
-          <FilterBar cols="lg:grid-cols-[1.6fr_1fr]">
-            <SearchField label="Search sessions" placeholder="Title or expert" value={q} onChange={(v) => (setQ(v), paging.reset())} />
-            <FilterSelect any="Any status" value={status} onChange={(v) => (setStatus(v), paging.reset())} options={Object.entries(statusName)} />
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <button className="btn btn-glass !h-9 !rounded-lg !px-3 !text-[0.84rem]" onClick={() => setAnchor(todayBd())}>
+              {t("Today")}
+            </button>
+            <div className="flex">
+              <button className="btn btn-ghost !h-9 !w-9 !rounded-lg !p-0" onClick={() => setAnchor(calStep(view, anchor, -1))} aria-label={t(view === "month" ? "Previous month" : "Previous week")}>
+                <ChevronLeft size={18} />
+              </button>
+              <button className="btn btn-ghost !h-9 !w-9 !rounded-lg !p-0" onClick={() => setAnchor(calStep(view, anchor, 1))} aria-label={t(view === "month" ? "Next month" : "Next week")}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            <h2 className="font-display text-lg font-semibold tracking-tight">{calTitle(view, anchor)}</h2>
+            <div className="ml-auto flex items-center gap-3">
+              <span className="hidden items-center gap-3 text-xs text-muted md:flex">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-accent" /> {t("Scheduled")}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-rose" /> {t("Live or clash")}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-faint" /> {t("Ended")}
+                </span>
+              </span>
+              <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label={t("Calendar view")}>
+                {(["month", "week"] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    aria-pressed={view === v}
+                    className={cx("h-8 rounded-md px-3 text-[0.8rem] font-semibold transition-colors", view === v ? "bg-ink text-white" : "text-muted hover:text-text")}
+                  >
+                    {t(v === "month" ? "Month" : "Week")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <LiveCalendar
+            view={view}
+            anchor={anchor}
+            events={events}
+            loading={loading}
+            onOpen={setOpen}
+            onCreate={create}
+            onDay={(d) => {
+              setAnchor(d);
+              setView("week");
+            }}
+          />
+          <p className="mt-2 text-xs text-faint">{t("All times are Bangladesh time. Click an empty day or time to schedule a class there.")}</p>
+        </>
+      ) : (
+        <>
+          <FilterBar cols="lg:grid-cols-[1.6fr_1fr_1fr]">
+            <SearchField label="Search classes" placeholder="Title or expert" value={q} onChange={(v) => (setQ(v), setPage(1))} />
+            <FilterSelect
+              any="Any time"
+              value={when}
+              onChange={(v) => (setWhen(v), setPage(1))}
+              options={[
+                ["upcoming", "Upcoming"],
+                ["past", "Past"],
+              ]}
+            />
+            <FilterSelect any="Any status" value={status} onChange={(v) => (setStatus(v), setPage(1))} options={Object.entries(statusName)} />
           </FilterBar>
           <ListPanel>
-            <MobileList isEmpty={rows.length === 0} empty="No sessions match those filters.">
-              {paging.rows.map((l) => {
-                const acts = actions(l, true);
+            <MobileList isEmpty={rows.items.length === 0} empty="No classes match those filters.">
+              {rows.items.map((e) => {
+                const acts = actions(e, true);
                 return (
-                  <li key={l.id} className="p-4">
+                  <li key={e.id} className="p-4">
                     <div className="flex items-center gap-2">
-                      <Badge tone={statusTone[l.status]} dot={l.status === "live"}>
-                        {t(statusName[l.status])}
-                      </Badge>
-                      <span className="tnum text-xs text-faint">{fmtDateTime(l.start)}</span>
+                      {status_(e)}
+                      <span className="tnum ml-auto text-xs text-faint">{fmtWhen(e.starts_at)}</span>
                     </div>
-                    <p className="mt-2 font-semibold leading-snug">{l.title}</p>
+                    <button className="mt-2 block text-left font-semibold leading-snug hover:text-accent-ink" onClick={() => setOpen(e)}>
+                      {e.title}
+                    </button>
                     <p className="tnum text-sm text-muted">
-                      {l.expert} · {n(l.minutes)} {t("min")} · {n(l.registered.toLocaleString("en-IN"))} {t("registered")}
+                      {e.expert} · {t(fmtLength(e.minutes))} · {n(e.registered.toLocaleString("en-IN"))} {t("registered")}
                     </p>
-                    {l.status === "recorded" && <div className="mt-3">{recording(l)}</div>}
-                    {acts.length > 0 && <div className={acts.length > 1 ? "mt-3 grid grid-cols-3 gap-2" : "mt-3 grid"}>{acts}</div>}
+                    {acts.length > 0 && <div className={cx("mt-3 grid gap-2", acts.length > 2 ? "grid-cols-3" : acts.length === 2 ? "grid-cols-2" : "")}>{acts}</div>}
                   </li>
                 );
               })}
@@ -184,178 +272,133 @@ export default function AdminLive() {
             <TableBox>
               <thead>
                 <tr>
-                  <th>{t("Session")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
+                  <th>{t("Class")}</th>
+                  <th className="!pl-6">{t("Expert")}</th>
                   <th className="w-px whitespace-nowrap !pl-6">{t("Starts")}</th>
+                  <th className="w-px whitespace-nowrap !pl-6">{t("Length")}</th>
                   <th className="w-px whitespace-nowrap !pl-6">{t("Registered")}</th>
-                  <th className="w-[190px] !pl-6">{t("Recording")}</th>
+                  <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
                   <th className="w-px whitespace-nowrap text-right">
                     <span className="sr-only">{t("Actions")}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {paging.rows.map((l) => (
-                  <tr key={l.id}>
+                {rows.items.map((e) => (
+                  <tr key={e.id}>
                     <td>
-                      <span className="block font-medium">{l.title}</span>
-                      <span className="block text-xs text-faint">
-                        {l.expert} · {n(l.minutes)} {t("min")}
-                      </span>
+                      <button className="block text-left font-medium hover:text-accent-ink" onClick={() => setOpen(e)}>
+                        {e.title}
+                      </button>
+                      {e.course_title && <span className="block text-xs text-faint">{e.course_title}</span>}
                     </td>
-                    <td className="whitespace-nowrap !pl-6">
-                      <Badge tone={statusTone[l.status]} dot={l.status === "live"}>
-                        {t(statusName[l.status])}
-                      </Badge>
+                    <td className="!pl-6">
+                      <span className="block">{e.expert}</span>
+                      {e.expert_title && <span className="block text-xs text-faint">{e.expert_title}</span>}
                     </td>
-                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{fmtDateTime(l.start)}</td>
-                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{n(l.registered.toLocaleString("en-IN"))}</td>
-                    <td className="!pl-6">{recording(l)}</td>
+                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{fmtWhen(e.starts_at)}</td>
+                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{t(fmtLength(e.minutes))}</td>
+                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{n(e.registered.toLocaleString("en-IN"))}</td>
+                    <td className="whitespace-nowrap !pl-6">{status_(e)}</td>
                     <td className="whitespace-nowrap text-right">
-                      <span className="inline-flex gap-1">{actions(l)}</span>
+                      <span className="inline-flex gap-1">{actions(e)}</span>
                     </td>
                   </tr>
                 ))}
-                {rows.length === 0 && <EmptyRow cols={6} text="No sessions match those filters." />}
+                {rows.items.length === 0 && <EmptyRow cols={7} text="No classes match those filters." />}
               </tbody>
             </TableBox>
-            <Pager {...paging.pager} none="No sessions" />
-          </ListPanel>
-        </>
-      ) : (
-        <>
-          <FilterBar cols="lg:grid-cols-[1.6fr_1fr]">
-            <SearchField label="Search videos" placeholder="Video or course" value={vq} onChange={(v) => (setVq(v), vpaging.reset())} />
-            <p className="col-span-2 self-center text-xs text-faint lg:col-span-1">{t("Every upload is transcribed and summarised on the same AI pipeline as live classes.")}</p>
-          </FilterBar>
-          <ListPanel>
-            <MobileList isEmpty={vrows.length === 0} empty="No videos match.">
-              {vpaging.rows.map((v) => (
-                <li key={v.id} className="p-4">
-                  <p className="font-semibold">{v.title}</p>
-                  <p className="tnum text-sm text-muted">
-                    {v.course} · {n(v.minutes)}:00
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge tone="mint">{t("Transcript ready")}</Badge>
-                    <Badge tone={v.notesReady ? "mint" : "amber"}>{t(v.notesReady ? "Notes ready" : "Notes processing")}</Badge>
-                    <Badge tone={v.streaming ? "mint" : "neutral"} dot>
-                      {t(v.streaming ? "Streaming" : "Hidden")}
-                    </Badge>
-                  </div>
-                </li>
-              ))}
-            </MobileList>
-            <TableBox>
-              <thead>
-                <tr>
-                  <th>{t("Video")}</th>
-                  <th className="!pl-6">{t("Course")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Length")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Transcript")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Notes")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vpaging.rows.map((v) => (
-                  <tr key={v.id}>
-                    <td className="font-medium">{v.title}</td>
-                    <td className="!pl-6 text-muted">{v.course}</td>
-                    <td className="tnum whitespace-nowrap !pl-6 text-muted">{n(v.minutes)}:00</td>
-                    <td className="!pl-6">
-                      <Badge tone="mint">{t("Ready")}</Badge>
-                    </td>
-                    <td className="!pl-6">
-                      <Badge tone={v.notesReady ? "mint" : "amber"}>{t(v.notesReady ? "Ready" : "Processing")}</Badge>
-                    </td>
-                    <td className="!pl-6">
-                      <Badge tone={v.streaming ? "mint" : "neutral"} dot>
-                        {t(v.streaming ? "Streaming" : "Hidden")}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-                {vrows.length === 0 && <EmptyRow cols={6} text="No videos match." />}
-              </tbody>
-            </TableBox>
-            <Pager {...vpaging.pager} none="No videos" />
+            <Pager total={rows.total} page={page} size={size} onPage={setPage} onSize={(s) => (setSize(s), setPage(1))} none="No classes" />
           </ListPanel>
         </>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t("Schedule a live class")}>
-        <form onSubmit={schedule} noValidate className="grid gap-4 sm:grid-cols-2">
-          <RequiredNote />
-          <Field label="Title" error={errs.title} wide required>
-            <input className={inputCls} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoComplete="off" />
-          </Field>
-          <Field label="Expert" error={errs.expert} required>
-            <input className={inputCls} value={d.expert} onChange={(e) => setD({ ...d, expert: e.target.value })} autoComplete="off" />
-          </Field>
-          <Field label="Linked course" required>
-            <select className={inputCls} value={d.course} onChange={(e) => setD({ ...d, course: e.target.value })}>
-              {courses.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Starts" required>
-            <input className={inputCls} type="datetime-local" value={d.start} onChange={(e) => setD({ ...d, start: e.target.value })} />
-          </Field>
-          <Field label="Minutes" error={errs.minutes} required>
-            <input className={`${inputCls} tnum`} type="number" min={15} max={240} value={d.minutes} onChange={(e) => setD({ ...d, minutes: e.target.value })} />
-          </Field>
-          <ul className="divide-y divide-line rounded-lg border border-line sm:col-span-2">
-            {(
-              [
-                ["notify", "Notify all AI Academy users by email and in-app"],
-                ["sms", "Send SMS reminder 15 minutes before"],
-                ["record", "Record and generate transcript, notes and slides"],
-              ] as const
-            ).map(([k, label]) => (
-              <li key={k} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
-                {t(label)}
-                <Switch on={d[k]} onChange={(v) => setD({ ...d, [k]: v })} label={t(label)} />
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-faint sm:col-span-2">{t("Live access is limited to paid subscribers.")}</p>
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <button type="button" className="btn btn-ghost !rounded-lg" onClick={() => setOpen(false)}>
-              {t("Cancel")}
-            </button>
-            <button className="btn btn-primary !rounded-lg">{t("Schedule class")}</button>
+      {/* one class, opened from the calendar or the list */}
+      <Modal open={!!open} onClose={() => setOpen(null)} title={t("Live class")}>
+        {open && (
+          <div>
+            <div className="flex flex-wrap items-center gap-2">{status_(open)}</div>
+            <p className="mt-2 font-display text-lg font-semibold leading-snug">{open.title}</p>
+            {open.description && <p className="mt-1 text-sm leading-relaxed text-muted">{open.description}</p>}
+            <dl className="mt-4 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm">
+              <dt className="text-faint">{t("When")}</dt>
+              <dd className="tnum">
+                {fmtWhen(open.starts_at)} – {fmtTime(bdParts(open.ends_at).time)} <span className="text-faint">({t(fmtLength(open.minutes))})</span>
+              </dd>
+              <dt className="text-faint">{t("Expert")}</dt>
+              <dd>
+                {open.expert}
+                {open.expert_title && <span className="text-faint"> · {open.expert_title}</span>}
+              </dd>
+              {open.course_title && (
+                <>
+                  <dt className="text-faint">{t("Course")}</dt>
+                  <dd>{open.course_title}</dd>
+                </>
+              )}
+              <dt className="text-faint">{t("Registered")}</dt>
+              <dd className="tnum">{n(open.registered.toLocaleString("en-IN"))}</dd>
+              {open.meeting_url && (
+                <>
+                  <dt className="text-faint">{t("Meeting link")}</dt>
+                  <dd className="min-w-0">
+                    <a href={open.meeting_url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-accent-ink hover:underline">
+                      <span className="truncate">{open.meeting_url}</span> <ExternalLink size={12} className="shrink-0" />
+                    </a>
+                  </dd>
+                </>
+              )}
+            </dl>
+            {open.clash && (
+              <p className="mt-4 flex gap-2 rounded-lg border border-rose/30 bg-rose/[0.06] p-3 text-sm text-rose">
+                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                {t("This expert is booked for another class at the same time. Edit it to pick a free time.")}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              {open.status !== "live" && (
+                <button className="btn btn-ghost !rounded-lg text-rose" onClick={() => setToDelete(open)}>
+                  <Trash2 size={15} /> {t("Delete")}
+                </button>
+              )}
+              {open.status === "scheduled" && (
+                <button className="btn btn-glass !rounded-lg" disabled={busy} onClick={() => act(open, "start")}>
+                  <Radio size={15} /> {t("Go live")}
+                </button>
+              )}
+              {open.status === "live" && (
+                <button className="btn btn-glass !rounded-lg text-rose" disabled={busy} onClick={() => act(open, "end")}>
+                  <Square size={15} /> {t("End class")}
+                </button>
+              )}
+              {open.status !== "recorded" && (
+                <Link href={`/admin/live/${open.id}`} className="btn btn-primary !rounded-lg">
+                  <Pencil size={15} /> {t("Edit")}
+                </Link>
+              )}
+            </div>
           </div>
-        </form>
+        )}
       </Modal>
 
-      <Modal open={!!toCancel} onClose={() => setToCancel(null)} title={t("Cancel this class?")}>
-        {toCancel && (
+      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title={t("Delete this class?")}>
+        {toDelete && (
           <div>
-            <p className="font-semibold">{toCancel.title}</p>
+            <p className="font-semibold">{toDelete.title}</p>
             <p className="tnum mt-1 text-sm text-muted">
-              {toCancel.expert} · {fmtDateTime(toCancel.start)}
+              {toDelete.expert} · {fmtWhen(toDelete.starts_at)}
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              {n(toCancel.registered.toLocaleString("en-IN"))} {t("registered users are told it's cancelled.")}
-            </p>
-            <ConfirmButtons
-              confirm="Cancel class"
-              cancel="Keep class"
-              icon={Trash2}
-              onCancel={() => setToCancel(null)}
-              onConfirm={() => {
-                setList(list.filter((x) => x.id !== toCancel.id));
-                toast(`${toCancel.title} ${t("cancelled")}`, "warn");
-                setToCancel(null);
-              }}
-            />
+            {toDelete.status === "scheduled" && toDelete.registered > 0 && (
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                {n(toDelete.registered.toLocaleString("en-IN"))} {t("registered learners are told it's cancelled.")}
+              </p>
+            )}
+            <ConfirmButtons confirm="Delete class" cancel="Keep class" icon={Trash2} busy={busy} onCancel={() => setToDelete(null)} onConfirm={remove} />
           </div>
         )}
       </Modal>
     </>
   );
 }
+
+export { CalendarDays, List }; // icons kept for the menu

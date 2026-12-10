@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useStore, type User } from "@/lib/store";
+import { useStore, type User, isStaff } from "@/lib/store";
 import { nextParam } from "@/lib/next";
 import { useT } from "@/lib/i18n";
 import { api, errorText } from "@/lib/api";
@@ -69,8 +69,8 @@ export function SocialAuth({ mode }: { mode: "login" | "signup" }) {
   }, []);
 
   const arrive = (u: User) => {
-    toast(u.plan === "none" && u.role === "student" ? `${t("Signed in as")} ${u.name}. ${t("One step left: choose a plan.")}` : `${t("Welcome back")}, ${u.name}`);
-    router.push(u.role === "admin" ? "/admin" : u.role === "mentor" ? "/mentor" : nextParam("/app"));
+    toast(u.plan === "none" && !isStaff(u) ? `${t("Signed in as")} ${u.name}. ${t("One step left: choose a plan.")}` : `${t("Welcome back")}, ${u.name}`);
+    router.push(nextParam("/app"));
   };
 
   // Google's official button

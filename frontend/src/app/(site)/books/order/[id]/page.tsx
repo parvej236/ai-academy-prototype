@@ -8,7 +8,7 @@ import { BookCover, QR, downloadQR, orderPath, useOrigin } from "@/components/bo
 import { Badge, Empty, cx } from "@/components/ui";
 import { fmtDateTime } from "@/lib/data";
 import { isDigital, orderTone, stall, type OrderStatus } from "@/lib/books";
-import { useStore } from "@/lib/store";
+import { can, useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
 const label: Record<OrderStatus, string> = {
@@ -45,7 +45,7 @@ export default function OrderPage() {
     );
 
   const url = origin + orderPath(o.id);
-  const isAdmin = user?.role === "admin";
+  const isAdmin = can(user, "books");
   const tk = (v: number) => `৳${n(v.toLocaleString("en-IN"))}`;
   const steps: OrderStatus[] = o.delivery === "pickup" ? ["pending", "paid", "ready", "completed"] : ["paid", "shipped", "completed"];
   const at = steps.indexOf(o.status);
@@ -87,7 +87,7 @@ export default function OrderPage() {
               {steps.map((s, i) => (
                 <li key={s} className="relative flex flex-col items-center text-center">
                   {i > 0 && <span className={cx("absolute right-1/2 top-3.5 h-0.5 w-full", i <= at ? "bg-accent" : "bg-line")} />}
-                  <span className={cx("relative flex h-7 w-7 items-center justify-center rounded-full border-2", i <= at ? "border-accent bg-accent text-ink" : "border-line bg-white text-faint")}>
+                  <span className={cx("relative flex h-7 w-7 items-center justify-center rounded-full border-2", i <= at ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-faint")}>
                     {i <= at ? <Check size={14} strokeWidth={3} /> : <span className="tnum text-xs">{n(i + 1)}</span>}
                   </span>
                   <span className={cx("mt-2 text-xs leading-tight", i <= at ? "font-semibold" : "text-muted")}>{t(label[s])}</span>
@@ -190,7 +190,7 @@ export default function OrderPage() {
                   {t("Mark handed over")}
                 </button>
               )}
-              <Link href="/admin/books?tab=orders" className="mt-3 block text-center text-xs font-semibold text-accent-ink hover:underline">
+              <Link href="/admin/books/orders" className="mt-3 block text-center text-xs font-semibold text-accent-ink hover:underline">
                 {t("All book orders")}
               </Link>
             </div>

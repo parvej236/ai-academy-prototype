@@ -6,12 +6,27 @@ import { Pencil, Plus, Search, ShieldAlert, ShieldCheck, Trash2, UserCheck, User
 import { Avatar, Badge, Modal, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/data";
 import { api, errorText } from "@/lib/api";
-import { cap, roleTone, statusLabel, statusTone, type AdminUser, type Page } from "@/lib/admin-users";
+import { cap, roleTone, statusLabel, statusTone, type AdminUser, type Page, type RoleBrief } from "@/lib/admin-users";
 import { useStore } from "@/lib/store";
 import { Pager, StatStrip, headerBtn } from "@/components/admin-list";
 import { useT } from "@/lib/i18n";
 
-type Stats = { total: number; by_role: Record<string, number>; by_status: Record<string, number>; subscribed: number; new_this_week: number };
+type Stats = { total: number; staff: number; students_only: number; by_role: { id: string; name: string; users: number }[]; by_status: Record<string, number>; subscribed: number; new_this_week: number };
+
+// role badges; people without a role are students
+function RoleBadges({ roles }: { roles: RoleBrief[] }) {
+  const { t } = useT();
+  if (!roles.length) return <Badge>{t("Student")}</Badge>;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {roles.map((r) => (
+        <Badge key={r.id} tone={roleTone(r.key)}>
+          {r.name}
+        </Badge>
+      ))}
+    </span>
+  );
+}
 
 export default function AdminUsers() {
   const { user: me, toast } = useStore();
@@ -28,6 +43,13 @@ export default function AdminUsers() {
   const [err, setErr] = useState("");
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // /admin/users?role=<id> (linked from Roles and permissions)
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get("role");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the link's filter after hydration
+    if (r) setRole(r);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -63,7 +85,7 @@ export default function AdminUsers() {
       <StatStrip
         items={[
           { label: "All accounts", value: stats ? n(stats.total.toLocaleString("en-IN")) : "—", icon: UsersRound, note: stats ? `+${n(stats.new_this_week)} ${t("this week")}` : "" },
-          { label: "With a plan", value: stats ? n(stats.subscribed) : "—", icon: ShieldCheck },
+          { label: "Staff (with a role)", value: stats ? n(stats.staff) : "—", icon: ShieldCheck, note: stats ? `${n(stats.subscribed)} ${t("with a plan")}` : "" },
           { label: "Unverified", value: stats ? n(stats.by_status.pending ?? 0) : "—", icon: UserCheck },
           { label: "Suspended", value: stats ? n(stats.by_status.suspended ?? 0) : "—", icon: UserX },
         ]}
@@ -86,7 +108,6 @@ export default function AdminUsers() {
             </label>
             {(
               [
-                [role, setRole, "Any role", ["student", "mentor", "admin"]],
                 [status, setStatus, "Any status", ["active", "pending", "suspended"]],
                 [plan, setPlan, "Any plan", ["none", "monthly", "professional", "firm"]],
               ] as const
@@ -109,10 +130,37 @@ export default function AdminUsers() {
                 ))}
               </select>
             ))}
-            <select className="field !rounded-lg" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t("Sort")}>
+            <select
+              className="field !rounded-lg"
+              value={role}
+              aria-label={t("Any role")}
+              onChange={(e) => {
+                setRole(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">{t("Any role")}</option>
+              <option value="staff">{t("Staff (any role)")}</option>
+              <option value="student">{t("Students only (no role)")}</option>
+              {stats?.by_role.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} ({n(r.users)})
+                </option>
+              ))}
+            </select>
+            <select
+              className="field !rounded-lg"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(1);
+              }}
+              aria-label={t("Sort")}
+            >
               <option value="newest">{t("Newest first")}</option>
               <option value="name">{t("Name A to Z")}</option>
               <option value="oldest">{t("Oldest first")}</option>
+              <option value="last_login">{t("Last logged in")}</option>
             </select>
           </div>
 
@@ -132,8 +180,9 @@ export default function AdminUsers() {
                         {u.locked_until && <ShieldAlert size={14} className="shrink-0 text-amber" aria-label={t("Locked")} />}
                       </p>
                       <p className="truncate text-sm text-muted">{u.email}</p>
+                      {u.phone && <p className="text-xs text-faint">{u.phone}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={roleTone[u.role]}>{t(cap(u.role))}</Badge>
+                        <RoleBadges roles={u.roles} />
                         <Badge tone={statusTone[u.status]} dot>
                           {t(statusLabel(u.status))}
                         </Badge>
@@ -169,7 +218,7 @@ export default function AdminUsers() {
               <thead>
                 <tr>
                   <th>{t("User")}</th>
-                  <th className="w-px whitespace-nowrap !pl-6">{t("Role")}</th>
+                  <th className="!pl-6">{t("Roles")}</th>
                   <th className="w-px whitespace-nowrap !pl-6">{t("Status")}</th>
                   <th className="w-px whitespace-nowrap !pl-6">{t("Plan")}</th>
                   <th className="w-px whitespace-nowrap !pl-6">{t("Joined")}</th>
@@ -190,12 +239,16 @@ export default function AdminUsers() {
                             {u.id === me?.id && <Badge>{t("You")}</Badge>}
                             {u.locked_until && <ShieldAlert size={14} className="text-amber" aria-label={t("Locked")} />}
                           </span>
-                          <span className="block text-xs text-faint">{u.email}</span>
+                          <span className="block text-xs text-faint">
+                            {u.email}
+                            {u.phone && ` · ${u.phone}`}
+                          </span>
+                          {u.occupation && <span className="block text-xs text-faint">{u.occupation}</span>}
                         </span>
                       </span>
                     </td>
-                    <td className="whitespace-nowrap !pl-6">
-                      <Badge tone={roleTone[u.role]}>{t(cap(u.role))}</Badge>
+                    <td className="!pl-6">
+                      <RoleBadges roles={u.roles} />
                     </td>
                     <td className="whitespace-nowrap !pl-6">
                       <Badge tone={statusTone[u.status]} dot>

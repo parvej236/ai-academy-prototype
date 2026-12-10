@@ -173,7 +173,7 @@ export default function AdminCertificates() {
       {tab === "templates" && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {certTemplates.map((tp) => (
-            <div key={tp.id} className="overflow-hidden rounded-lg border border-line bg-white">
+            <div key={tp.id} className="overflow-hidden rounded-lg border border-line bg-surface">
               <div className="on-dark relative aspect-[1.6] p-5" style={{ background: "#141210" }}>
                 <div className="absolute inset-2.5 rounded-md border border-white/15" />
                 <div className="relative flex h-full flex-col">
@@ -201,7 +201,7 @@ export default function AdminCertificates() {
       )}
 
       {tab === "rules" && (
-        <div className="max-w-3xl rounded-lg border border-line bg-white">
+        <div className="max-w-3xl rounded-lg border border-line bg-surface">
           <p className="border-b border-line px-4 py-3 text-sm font-semibold sm:px-5">{t("When certificates are issued")}</p>
           <ul className="divide-y divide-line">
             {(
@@ -230,7 +230,7 @@ export default function AdminCertificates() {
             </p>
             <div className="mt-4">
               <Field label="Reason" hint="Kept in the audit log. At least 5 characters." required>
-                <textarea rows={3} className="field !rounded-lg !bg-white" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("e.g. Exam integrity breach confirmed by examiner panel")} />
+                <textarea rows={3} className="field !rounded-lg !bg-surface" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("e.g. Exam integrity breach confirmed by examiner panel")} />
               </Field>
             </div>
             <ConfirmButtons

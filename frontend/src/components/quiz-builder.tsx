@@ -124,7 +124,7 @@ export function QuizBuilder({
   return (
     <div className="space-y-4">
       {/* settings */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-[#faf9f7] px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm">
         <span className="font-medium">
           {n(qs.length)} {t(qs.length === 1 ? "question" : "questions")} ·{" "}
           {n(points)} {t(points === 1 ? "point" : "points")}
@@ -172,7 +172,7 @@ export function QuizBuilder({
       )}
 
       {qs.length === 0 && (
-        <div className="rounded-lg border border-dashed border-line bg-white px-4 py-8 text-center">
+        <div className="rounded-lg border border-dashed border-line bg-surface px-4 py-8 text-center">
           <ListChecks size={26} className="mx-auto text-faint" />
           <p className="mt-2 font-semibold">{t("No questions yet")}</p>
           <p className="mt-1 text-sm text-muted">
@@ -189,7 +189,7 @@ export function QuizBuilder({
           <section
             key={q.id}
             className={cx(
-              "rounded-lg border bg-white",
+              "rounded-lg border bg-surface",
               problem?.index === i ? "border-amber/60" : "border-line",
             )}
           >
@@ -300,7 +300,7 @@ export function QuizBuilder({
             </div>
             <div className="space-y-3 p-4">
               <textarea
-                className="field min-h-16 !rounded-lg !bg-white py-2.5"
+                className="field min-h-16 !rounded-lg !bg-surface py-2.5"
                 value={q.prompt}
                 onChange={(e) => upd(i, { prompt: e.target.value })}
                 placeholder={t("Write the question")}
@@ -413,7 +413,7 @@ export function QuizBuilder({
                     </button>
                   )}
                   <textarea
-                    className="field min-h-14 !rounded-lg !bg-white py-2 text-sm"
+                    className="field min-h-14 !rounded-lg !bg-surface py-2 text-sm"
                     value={q.explanation}
                     onChange={(e) => upd(i, { explanation: e.target.value })}
                     placeholder={t(
@@ -426,7 +426,7 @@ export function QuizBuilder({
               ) : (
                 <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
                   <textarea
-                    className="field min-h-24 !rounded-lg !bg-white py-2 text-sm"
+                    className="field min-h-24 !rounded-lg !bg-surface py-2 text-sm"
                     value={q.model_answer}
                     onChange={(e) => upd(i, { model_answer: e.target.value })}
                     placeholder={t(
@@ -470,7 +470,7 @@ export function QuizBuilder({
                 key={k}
                 type="button"
                 onClick={() => add(k)}
-                className="flex items-center gap-2.5 rounded-lg border border-line bg-white px-3 py-2.5 text-left hover:border-accent/50"
+                className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-left hover:border-accent/50"
               >
                 <I size={17} className="shrink-0 text-accent-ink" />
                 <span>
@@ -614,7 +614,7 @@ function GenerateQuestions({
             {t("Anything to focus on?")}
           </span>
           <textarea
-            className="field min-h-16 !rounded-lg !bg-white py-2"
+            className="field min-h-16 !rounded-lg !bg-surface py-2"
             value={c.instructions}
             onChange={(e) => setC({ ...c, instructions: e.target.value })}
             placeholder={t("Optional, e.g. focus on GIR 3, use RMG examples")}

@@ -6,8 +6,6 @@
    "nameBn": "কাস্টমস",
    "tagline": "Classification, valuation, clearance and enforcement at the border.",
    "description": "Everything that happens between a ship's arrival and the release order: HS codes, customs value, the Bill of Entry in ASYCUDA World, rules of origin, bonded warehouses and what happens when a declaration is challenged.",
-   "head": "Dr. Farhana Rahim",
-   "headTitle": "Former Joint Commissioner, Customs House Chattogram",
    "hue": 190,
    "learners": 9420,
    "categories": [
@@ -33,8 +31,6 @@
    "nameBn": "ভ্যাট",
    "tagline": "VAT and supplementary duty, from registration to the audit room.",
    "description": "The VAT and Supplementary Duty Act 2012 as businesses live it: registration, Mushak returns and records, input tax and rebate, VAT deduction at source, sector rules and how to answer a demand notice.",
-   "head": "Nusrat Jahan, ACA",
-   "headTitle": "Partner, indirect tax practice",
    "hue": 245,
    "learners": 6180,
    "categories": [
@@ -60,8 +56,6 @@
    "nameBn": "আয়কর",
    "tagline": "Income tax for people, companies and withholding agents.",
    "description": "Income tax under the Income Tax Act 2023: returns for individuals and companies, TDS and AIT, transfer pricing for related-party trade, assessment and audit, and lawful planning for trading businesses.",
-   "head": "Mahmuda Sultana, FCA",
-   "headTitle": "Head of tax, mid-sized audit firm",
    "hue": 160,
    "learners": 4870,
    "categories": [
@@ -87,8 +81,6 @@
    "nameBn": "রায় ও আপিল",
    "tagline": "Appeals, tribunal practice and the rulings that settle disputes.",
    "description": "What happens after a dispute: appeals to the Commissioner (Appeals) and the appellate tribunals, writ petitions in the High Court Division, alternative dispute resolution, and digests of how rulings on valuation and classification tend to go.",
-   "head": "Barrister Sabrina Haque",
-   "headTitle": "Advocate, Supreme Court of Bangladesh",
    "hue": 30,
    "learners": 2340,
    "categories": [
@@ -268,7 +260,7 @@
       {
        "id": "hs-11",
        "title": "Lab: mis-declared laptop consignment",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 40,
        "preview": false
       }
@@ -359,7 +351,7 @@
       {
        "id": "cv-7",
        "title": "Lab: under-invoiced fabric consignment",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 45,
        "preview": false
       }
@@ -520,7 +512,7 @@
       {
        "id": "vt-5",
        "title": "Lab: VAT rebate claim review",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 35,
        "preview": false
       }
@@ -577,7 +569,7 @@
       {
        "id": "ro-3",
        "title": "Lab: SAFTA claim on yarn",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       }
@@ -701,7 +693,7 @@
       {
        "id": "cf-4",
        "title": "Viva practice with the examiner agent",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 25,
        "preview": false
       }
@@ -832,7 +824,7 @@
       {
        "id": "export-procedures-2-3",
        "title": "Lab: shipping bill with a short shipment",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       }
@@ -915,7 +907,7 @@
       {
        "id": "customs-enforcement-2-3",
        "title": "Case: undeclared goods in a mixed container",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       }
@@ -990,7 +982,7 @@
       {
        "id": "duty-drawback-2-2",
        "title": "Case: a knitwear exporter's claim",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 23,
        "preview": false
       }
@@ -1140,7 +1132,7 @@
       {
        "id": "customs-certificate-2-2",
        "title": "Lab: graded case set",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       },
@@ -1229,7 +1221,7 @@
       {
        "id": "vat-registration-returns-2-3",
        "title": "Lab: return with a credit note",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       }
@@ -1292,7 +1284,7 @@
       {
        "id": "vds-withholding-1-4",
        "title": "Week 4: reconciliation clinic",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 16,
        "preview": false
       }
@@ -1491,7 +1483,7 @@
       {
        "id": "vat-ecommerce-2-2",
        "title": "Case: a subscription app",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 16,
        "preview": false
       }
@@ -1559,7 +1551,7 @@
       {
        "id": "vat-construction-2-2",
        "title": "Lab: a road project's monthly return",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 16,
        "preview": false
       }
@@ -1601,21 +1593,21 @@
       {
        "id": "vat-audit-response-1-1",
        "title": "Case: input tax disallowed",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 17,
        "preview": true
       },
       {
        "id": "vat-audit-response-1-2",
        "title": "Case: turnover gap from bank statements",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 24,
        "preview": true
       },
       {
        "id": "vat-audit-response-1-3",
        "title": "Case: VDS not deposited",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 31,
        "preview": false
       }
@@ -1930,7 +1922,7 @@
       {
        "id": "tds-ait-traders-2-3",
        "title": "Lab: a trading company's tax credits",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 23,
        "preview": false
       }
@@ -2075,7 +2067,7 @@
       {
        "id": "transfer-pricing-1-4",
        "title": "Week 4: customs value overlap clinic",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 16,
        "preview": false
       }
@@ -2117,21 +2109,21 @@
       {
        "id": "tax-assessment-audit-1-1",
        "title": "Case: unexplained bank deposits",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 17,
        "preview": true
       },
       {
        "id": "tax-assessment-audit-1-2",
        "title": "Case: disallowed expenses",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 24,
        "preview": true
       },
       {
        "id": "tax-assessment-audit-1-3",
        "title": "Case: wealth statement mismatch",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 31,
        "preview": false
       }
@@ -2362,7 +2354,7 @@
       {
        "id": "cevat-tribunal-practice-2-3",
        "title": "Case: valuation appeal walkthrough",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 30,
        "preview": false
       }
@@ -2418,7 +2410,7 @@
       {
        "id": "writs-customs-vat-1-3",
        "title": "Week 3: drafting clinic",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 31,
        "preview": false
       }
@@ -2530,7 +2522,7 @@
       {
        "id": "appeal-drafting-1-3",
        "title": "Case: rewrite a weak memo",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 31,
        "preview": false
       },
@@ -2737,7 +2729,7 @@
       {
        "id": "classification-rulings-digest-2-1",
        "title": "Case: parts or complete machine?",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 16,
        "preview": false
       }
@@ -2812,7 +2804,7 @@
       {
        "id": "income-tax-appeals-2-2",
        "title": "Case: disallowed expenses on appeal",
-       "kind": "lab",
+       "kind": "reading",
        "minutes": 23,
        "preview": false
       }

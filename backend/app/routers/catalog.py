@@ -9,7 +9,8 @@ from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, not_found
 from app.deps import DB, CurrentUser, OptionalUser, PaidUser
-from app.models import Course, CourseModule, Department, Enrolment, Lesson, LessonProgress, Role, User
+from app.core.permissions import MENTOR_PANEL
+from app.models import Course, CourseModule, Department, Enrolment, Lesson, LessonProgress, User
 from app.schemas import (
     CheckIn,
     CheckOut,
@@ -80,7 +81,7 @@ async def _course(db: DB, slug: str, any_status: bool = False) -> Course:
 
 
 def _staff(user: User | None) -> bool:
-    return bool(user and user.role in (Role.admin, Role.mentor))
+    return bool(user and user.can("courses", MENTOR_PANEL))
 
 
 @router.get("/courses/{slug}", response_model=CourseDetail)

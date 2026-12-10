@@ -1,4 +1,4 @@
-"""Request dependencies: the signed-in user, roles and plan checks."""
+"""Request dependencies: the signed-in user, permissions and plan checks."""
 
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
@@ -11,8 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ApiError
 from app.core.security import decode_access_token, now
 from app.db import get_db
-from app.models import AuthSession, Role, User, UserStatus
-from app.services.auth import ACCESS_COOKIE, has_full_access, plan_of
+from app.core.permissions import MENTOR_PANEL
+from app.models import AuthSession, User, UserStatus
+from app.services.auth import ACCESS_COOKIE, client_ip, has_full_access, plan_of
+from app.services.platform import ip_allowed, security_policy
 
 DB = Annotated[AsyncSession, Depends(get_db)]
 
@@ -68,17 +70,37 @@ CurrentUser = Annotated[User, Depends(current_user)]
 OptionalUser = Annotated[User | None, Depends(optional_user)]
 
 
-def require_roles(*roles: Role) -> Callable[..., Coroutine[Any, Any, User]]:
-    async def dep(user: CurrentUser) -> User:
-        if user.role not in roles:
+def require(*perms: str) -> Callable[..., Coroutine[Any, Any, User]]:
+    """The user needs at least one of these permissions."""
+
+    async def dep(request: Request, user: CurrentUser, db: DB) -> User:
+        if not user.can(*perms):
             raise ApiError(403, "forbidden", "You don't have access to this.")
+        # the admin IP allow-list (Admin → Security); mentors teaching through
+        # their own panel aren't admin access and aren't limited
+        if not (MENTOR_PANEL in perms and user.can(MENTOR_PANEL)):
+            ranges = (await security_policy(db))["admin_ip_allowlist"]
+            if ranges and not ip_allowed(client_ip(request), ranges):
+                raise ApiError(403, "ip_blocked", "The admin panel can't be used from this network. Ask a super admin to add it in Security.")
         return user
 
     return dep
 
 
-AdminUser = Annotated[User, Depends(require_roles(Role.admin))]
-StaffUser = Annotated[User, Depends(require_roles(Role.admin, Role.mentor))]
+def Perm(*perms: str) -> Any:  # noqa: N802 - reads like a type in signatures
+    """`admin: Perm("books")` in a route signature."""
+    return Annotated[User, Depends(require(*perms))]
+
+
+async def super_admin(user: CurrentUser) -> User:
+    if not user.is_super_admin:
+        raise ApiError(403, "forbidden", "Only a super admin can do this.")
+    return user
+
+
+SuperAdmin = Annotated[User, Depends(super_admin)]
+# people who work on course content: course managers, and mentors teaching a course
+CourseStaff = Annotated[User, Depends(require("courses", MENTOR_PANEL))]
 
 
 async def paid_user(user: CurrentUser, db: DB) -> User:

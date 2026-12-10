@@ -125,7 +125,7 @@ export default function BookDetail() {
             </div>
             <p className="mt-1 text-xs text-faint">{t("Sold at its own price. No subscription needed.")}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <div className="flex h-10 items-center rounded-full border border-line bg-white">
+              <div className="flex h-10 items-center rounded-full border border-line bg-surface">
                 <button className="flex h-10 w-10 items-center justify-center text-muted hover:text-text disabled:opacity-40" onClick={() => setQty(Math.max(1, qty - 1))} disabled={qty <= 1} aria-label={t("Fewer")}>
                   <Minus size={15} />
                 </button>

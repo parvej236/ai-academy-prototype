@@ -13,7 +13,9 @@ Runs as a background task; progress is kept in `course_generations`."""
 import json
 import logging
 import random
+import time
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -22,16 +24,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db import SessionLocal
-from app.services.ai_settings import AiConfig, get_ai_config
-from app.models import Course, CourseGeneration, CourseModule, Department
+from app.services.ai_settings import AiConfig, get_ai_config, post_gemini
+from app.models import AiRun, Course, CourseGeneration, CourseModule, Department
+from app.services.agents import get_agent_settings
 from app.schemas import LessonIn, ModuleIn, Quiz
 from app.services.ai_assist import QUESTION_SCHEMA, to_questions
 from app.services.courses import course_code, load_course, save_curriculum, set_instructors, unique_slug
 
 log = logging.getLogger("ai_academy.course_ai")
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-KINDS = {"video", "reading", "quiz", "lab"}
+KINDS = {"video", "reading", "quiz"}
 
 
 # ---------- what Gemini must return ----------
@@ -108,9 +110,9 @@ against the current law, write it as [Verify: what to check] so the reviewing ex
   - quiz: a two-sentence introduction in `body`, and in `questions` 4 single-choice questions (4 options, \
 `correct` holds the 0-based index of the right one, with a one-line explanation) plus 1 written question \
 (type "text") with a model answer;
-  - lab: a realistic scenario (a consignment, an assessment or a notice) and the tasks the learner does.
-- Mix lesson kinds sensibly: start modules with video or reading, end most modules with a quiz, \
-and include at least one lab in the course.
+- Mix lesson kinds sensibly: start modules with video or reading, and end most modules with a quiz. \
+Where a practical case helps, put a realistic scenario (a consignment, an assessment or a notice) and \
+the tasks the learner does inside a reading lesson.
 - Minutes are realistic study time for that lesson (5 to 45).
 - Audience: 3 to 5 short phrases. Outcomes: 4 to 6 measurable statements starting with a verb.
 - Write in plain, professional English. If the language is Bangla, write titles and bodies in \
@@ -123,7 +125,6 @@ def _prompt(req: dict, dept_name: str) -> str:
         f"Course topic: {req['topic']}",
         f"Department: {dept_name}",
         f"Category: {req['category']}",
-        f"Course type: {req['type']}",
         f"Level: {req['level']}",
         f"Language: {req['language']}",
         f"Exactly {req['modules']} modules, each with exactly {req['lessons_per_module']} lessons.",
@@ -135,23 +136,31 @@ def _prompt(req: dict, dept_name: str) -> str:
     return "\n".join(lines)
 
 
-async def _ask_gemini(req: dict, dept_name: str, cfg: AiConfig) -> tuple[_GenCourse, str]:
-    model = cfg.model
+async def _ask_gemini(req: dict, dept_name: str, cfg: AiConfig, temperature: float = 0.5) -> tuple[_GenCourse, str]:
     payload = {
         "systemInstruction": {"parts": [{"text": _SYSTEM}]},
         "contents": [{"role": "user", "parts": [{"text": _prompt(req, dept_name)}]}],
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseSchema": _SCHEMA,
-            "temperature": 0.6,
+            "temperature": temperature,
             "maxOutputTokens": 60000,
         },
     }
-    async with httpx.AsyncClient(timeout=settings.GEMINI_TIMEOUT_SECONDS) as client:
-        r = await client.post(GEMINI_URL.format(model=model), headers={"x-goog-api-key": cfg.api_key}, json=payload)
+    try:
+        async with httpx.AsyncClient(timeout=settings.GEMINI_TIMEOUT_SECONDS) as client:
+            r, model = await post_gemini(client, cfg, payload)
+    except httpx.TimeoutException as e:
+        raise RuntimeError("Gemini took too long to write the course. Try again, or ask for fewer modules or lessons.") from e
+    except httpx.HTTPError as e:
+        raise RuntimeError("Couldn't reach Google. Check the server's internet connection.") from e
+    # don't echo the response body: it can include request details
+    if r.status_code in (500, 503):
+        raise RuntimeError("Gemini is busy right now (Google's side). Your brief is kept: try Write with AI again in a minute.")
+    if r.status_code == 429:
+        raise RuntimeError("Gemini is limiting requests right now. Wait a minute and try again.")
     if r.status_code != 200:
-        # don't echo the response body: it can include request details
-        raise RuntimeError(f"Gemini answered HTTP {r.status_code}.")
+        raise RuntimeError(f"Gemini answered HTTP {r.status_code}. Check the key and model in Admin → AI agents.")
     data = r.json()
     cand = (data.get("candidates") or [{}])[0]
     text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))
@@ -228,16 +237,21 @@ async def run_generation(job_id: uuid.UUID) -> None:
         if not job or job.status != "queued":
             return
         cfg = await get_ai_config(db)
+        agent = (await get_agent_settings(db))["agents"]["course_writer"]
+        cfg = replace(cfg, model=agent["model"] or cfg.model)
         job.status = "running"
         job.model = cfg.model
         await db.commit()
+        started = time.monotonic()
         try:
+            if not agent["enabled"]:
+                raise RuntimeError("The Course writer is switched off in Admin → AI agents.")
             if not cfg.ready:
                 raise RuntimeError("No Gemini API key is set. Add one in Admin → AI agents → Connection.")
             dept = await db.get(Department, job.request["department_id"])
             if not dept:
                 raise RuntimeError("The department no longer exists.")
-            gen, model = await _ask_gemini(job.request, dept.name, cfg)
+            gen, model = await _ask_gemini(job.request, dept.name, cfg, float(agent["temperature"]))
             course = await _build(db, job, gen, dept)
             job.course_id = course.id
             job.model = model
@@ -251,6 +265,17 @@ async def run_generation(job_id: uuid.UUID) -> None:
             if not isinstance(e, RuntimeError):
                 log.exception("course_ai: job %s failed", job_id)
         job.finished_at = datetime.now(UTC)
+        db.add(
+            AiRun(
+                agent="course_writer",
+                user_id=job.created_by,
+                model=job.model or cfg.model,
+                ok=job.status == "done",
+                ms=int((time.monotonic() - started) * 1000),
+                task=f"Draft course: {job.request.get('topic', '')}"[:200],
+                error=(job.error or "")[:300] or None,
+            )
+        )
         await db.commit()
 
 

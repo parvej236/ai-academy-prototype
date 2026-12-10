@@ -3,6 +3,7 @@ import { Inter, Noto_Serif_Bengali } from "next/font/google";
 import { StoreProvider } from "@/lib/store";
 import { Toaster } from "@/components/ui";
 import { SkipLink } from "@/components/shell/skip-link";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 // English: Inter everywhere, for body text and headings alike.
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${bangla.variable}`}>
+    <html lang="en" className={`${inter.variable} ${bangla.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-dvh">
         <div className="ambient" aria-hidden />
         <StoreProvider>

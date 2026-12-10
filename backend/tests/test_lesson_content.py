@@ -47,17 +47,23 @@ async def test_quiz_rules_and_type_specific_content(client: AsyncClient) -> None
         two_right = {**QUIZ, "questions": [{**QUIZ["questions"][0], "correct": ["a", "b"]}]}
         assert (await put([{"title": "Q", "kind": "quiz", "quiz": two_right}])).status_code == 422
 
-        # each type keeps only its own content
+        # a lesson has no type: it keeps a video, notes, resources and a quiz
+        # together, and its icon kind is worked out from what it holds
+        link = {"kind": "link", "url": "https://nbr.gov.bd/sro", "name": "The SRO on NBR"}
         lessons = [
-            {"title": "Quiz", "kind": "quiz", "quiz": QUIZ, "video_url": "https://youtu.be/abcdefghijk"},
-            {"title": "Reading", "kind": "reading", "body": "# Notes", "video_url": "https://youtu.be/abcdefghijk", "quiz": QUIZ},
+            {"title": "All in one", "kind": "lab", "body": "# Notes", "video_url": "https://youtu.be/abcdefghijk", "quiz": QUIZ, "attachments": [link]},
+            {"title": "Just a quiz", "quiz": QUIZ},
+            {"title": "Notes", "body": "# Notes", "quiz": {**QUIZ, "questions": []}},
         ]
         r = await put(lessons)
         assert r.status_code == 200, r.text
-        quiz, reading = r.json()["modules"][0]["lessons"]
-        assert len(quiz["quiz"]["questions"]) == 3 and quiz["video_url"] == ""
-        assert quiz["quiz"]["questions"][2]["options"] == []
-        assert reading["video_url"] == "" and reading["quiz"] == {} and reading["body"] == "# Notes"
+        full, quiz, notes = r.json()["modules"][0]["lessons"]
+        assert full["kind"] == "video" and full["video_url"] and full["body"] == "# Notes"
+        assert len(full["quiz"]["questions"]) == 3 and full["attachments"][0]["kind"] == "link"
+        assert quiz["kind"] == "quiz" and quiz["quiz"]["questions"][2]["options"] == []
+        assert notes["kind"] == "reading" and notes["quiz"] == {}
+        bad = {"kind": "link", "url": "javascript:alert(1)", "name": "x"}
+        assert (await put([{"title": "Bad link", "attachments": [bad]}])).status_code == 422
 
 
 async def test_reading_files_upload_and_cleanup(client: AsyncClient, media_dir: Path) -> None:

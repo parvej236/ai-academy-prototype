@@ -8,12 +8,14 @@ import { CardAction, ConfirmButtons, EmptyRow, FilterBar, FilterSelect, ListPane
 import { api, errorText } from "@/lib/api";
 import type { Page } from "@/lib/admin-users";
 import type { AdminCourse, CourseStats, InstructorOption } from "@/lib/admin-courses";
-import { departments, fmtDate, getDepartment } from "@/lib/data";
+import { fmtDate, getDepartment } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 /* All courses, from the API. "New course" and "Edit" open their own pages. */
 export default function AdminCourses() {
+  const { departments } = useDepartments();
   const { toast } = useStore();
   const { t, n } = useT();
   const [q, setQ] = useState("");
@@ -107,13 +109,13 @@ export default function AdminCourses() {
           {rows.map((c) => (
             <li key={c.slug} className="p-4">
               <div className="flex items-start gap-3">
-                <Cover code={c.code} hue={c.hue} category={c.category} className="h-11 w-11 shrink-0 rounded-lg [&>span]:hidden" />
+                <Cover code={c.code} hue={c.hue} banner={c.banner_url || undefined} category={c.category} className="h-11 w-11 shrink-0 rounded-lg [&>span]:hidden" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-snug">
                     {c.title} {aiBadge(c)}
                   </p>
                   <p className="mt-0.5 text-xs text-faint">
-                    {getDepartment(c.department_id)?.name} · {t(c.type)} · {who(c)}
+                    {getDepartment(c.department_id)?.name} · {who(c)}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                     <StateBadge state={c.status} />
@@ -149,14 +151,14 @@ export default function AdminCourses() {
               <tr key={c.slug}>
                 <td className="min-w-[17rem]">
                   <span className="flex items-center gap-3">
-                    <Cover code={c.code} hue={c.hue} category={c.category} className="h-9 w-9 shrink-0 rounded-lg [&>span]:hidden" />
+                    <Cover code={c.code} hue={c.hue} banner={c.banner_url || undefined} category={c.category} className="h-9 w-9 shrink-0 rounded-lg [&>span]:hidden" />
                     <span className="min-w-0">
                       <Link href={editHref(c)} className="font-medium hover:text-accent-ink">
                         {c.title}
                       </Link>{" "}
                       {aiBadge(c)}
                       <span className="block text-xs text-faint">
-                        {getDepartment(c.department_id)?.name} · {t(c.type)} · {t(c.level)} · {t(c.language)}
+                        {getDepartment(c.department_id)?.name} · {t(c.level)} · {t(c.language)}
                       </span>
                     </span>
                   </span>

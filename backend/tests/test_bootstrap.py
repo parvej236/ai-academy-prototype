@@ -23,9 +23,11 @@ async def test_creates_admin_mentor_student_once(client: AsyncClient, monkeypatc
         created = await ensure_initial_accounts(db)
     assert sorted(c.split()[0] for c in created) == ["admin", "mentor", "student"]
 
+    panels = {"admin": ["student", "mentor", "admin"], "mentor": ["student", "mentor"], "student": ["student"]}
     for role in ("admin", "mentor", "student"):
-        r = await client.post(f"{A}/login", json={"identifier": f"init.{role}@example.com", "password": f"Init-{role}-1", "role": role})
+        r = await client.post(f"{A}/login", json={"identifier": f"init.{role}@example.com", "password": f"Init-{role}-1"})
         assert r.status_code == 200, r.text
+        assert r.json()["panels"] == panels[role]
         if role == "student":
             assert r.json()["plan"] == "monthly"
         await client.post(f"{A}/logout")
@@ -36,7 +38,7 @@ async def test_creates_admin_mentor_student_once(client: AsyncClient, monkeypatc
     async with SessionLocal() as db:
         assert await ensure_initial_accounts(db) == []
     await client.post(f"{A}/logout")
-    r = await client.post(f"{A}/login", json={"identifier": "init.admin@example.com", "password": "Changed-pass-2", "role": "admin"})
+    r = await client.post(f"{A}/login", json={"identifier": "init.admin@example.com", "password": "Changed-pass-2"})
     assert r.status_code == 200
 
 

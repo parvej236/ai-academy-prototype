@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
-from tests.conftest import PASSWORD, login, signup_and_verify
+from tests.conftest import PASSWORD, login, role_id, signup_and_verify
 
 ADMIN = "/api/v1/admin"
 
@@ -24,14 +24,17 @@ async def test_students_cannot_use_admin(client: AsyncClient) -> None:
 
 async def test_admin_lists_filters_and_creates(client: AsyncClient) -> None:
     async with admin_client() as a:
-        r = await a.post(f"{ADMIN}/users", json={"name": "New Mentor", "email": "mentor1@example.com", "phone": "01700000101", "role": "mentor"})
+        mentor = await role_id(a, "mentor")
+        r = await a.post(f"{ADMIN}/users", json={"name": "New Mentor", "email": "mentor1@example.com", "phone": "01700000101", "role_ids": [mentor]})
         assert r.status_code == 201, r.text
         temp = r.json()["temporary_password"]
-        assert temp and r.json()["user"]["role"] == "mentor"
-        r = await a.get(f"{ADMIN}/users", params={"role": "mentor", "q": "mentor1"})
+        assert temp and [x["key"] for x in r.json()["user"]["roles"]] == ["mentor"]
+        r = await a.get(f"{ADMIN}/users", params={"role": mentor, "q": "mentor1"})
         assert r.json()["total"] == 1
+        r = await a.get(f"{ADMIN}/users", params={"role": "student", "q": "mentor1"})
+        assert r.json()["total"] == 0
         r = await a.get(f"{ADMIN}/users/stats")
-        assert r.json()["by_role"]["mentor"] >= 1
+        assert next(x for x in r.json()["by_role"] if x["id"] == mentor)["users"] >= 1
     await login(client, "mentor1@example.com", temp)
 
 
@@ -47,19 +50,19 @@ async def test_suspend_ends_sessions_and_blocks_login(client: AsyncClient) -> No
 
 async def test_role_change_takes_effect_now(client: AsyncClient) -> None:
     user = await signup_and_verify(client, "promoted@example.com")
+    assert (await client.get(f"{ADMIN}/users")).status_code == 403
     async with admin_client() as a:
-        await a.patch(f"{ADMIN}/users/{user['id']}", json={"role": "admin"})
-    # old session (student token) was revoked; logging in again gives admin access
-    assert (await client.get("/api/v1/users/me")).status_code == 401
-    await login(client, "promoted@example.com")
+        r = await a.patch(f"{ADMIN}/users/{user['id']}", json={"role_ids": [await role_id(a, "super_admin")]})
+        assert r.status_code == 200, r.text
+    # same session, next request: the new access is there
     assert (await client.get(f"{ADMIN}/users")).status_code == 200
 
 
 async def test_admin_cannot_lock_themselves_out(client: AsyncClient) -> None:
     async with admin_client() as a:
         me = (await a.get("/api/v1/users/me")).json()
-        r = await a.patch(f"{ADMIN}/users/{me['id']}", json={"role": "student"})
-        assert r.status_code == 400 and r.json()["detail"]["code"] == "self_lockout"
+        r = await a.patch(f"{ADMIN}/users/{me['id']}", json={"role_ids": []})
+        assert r.status_code == 400 and r.json()["detail"]["code"] in ("self_lockout", "self_roles", "last_super_admin")
 
 
 async def test_close_account_removes_personal_data(client: AsyncClient) -> None:
@@ -131,10 +134,39 @@ async def test_admin_edits_email_and_details(client: AsyncClient) -> None:
 
 async def test_admin_user_needs_mobile(client: AsyncClient) -> None:
     async with admin_client() as a:
-        r = await a.post(f"{ADMIN}/users", json={"name": "No Mobile", "email": "nomobile@example.com", "role": "student"})
+        r = await a.post(f"{ADMIN}/users", json={"name": "No Mobile", "email": "nomobile@example.com"})
         assert r.status_code == 422 and "phone" in r.json()["detail"]["fields"]
-        r = await a.post(f"{ADMIN}/users", json={"name": "Has Mobile", "email": "hasmobile@example.com", "phone": "01700000202", "role": "student"})
+        r = await a.post(f"{ADMIN}/users", json={"name": "Has Mobile", "email": "hasmobile@example.com", "phone": "01700000202"})
         assert r.status_code == 201
         uid = r.json()["user"]["id"]
         r = await a.patch(f"{ADMIN}/users/{uid}", json={"phone": None})
         assert r.status_code == 422 and r.json()["detail"]["fields"]["phone"] == "Enter a mobile number."
+
+
+async def test_admin_account_actions(client: AsyncClient) -> None:
+    """Set a new password (typed or generated), send a reset code, unlock and sign out."""
+    user = await signup_and_verify(client, "actions@example.com")
+    uid = user["id"]
+    async with admin_client() as a:
+        # typed password: old one stops working, they're signed out
+        r = await a.post(f"{ADMIN}/users/{uid}/password", json={"password": "Brand-new-pass-9"})
+        assert r.status_code == 200 and r.json()["temporary_password"] is None
+        assert (await client.get("/api/v1/users/me")).status_code == 401
+        bad = await client.post("/api/v1/auth/login", json={"identifier": "actions@example.com", "password": PASSWORD})
+        assert bad.status_code == 401
+        await login(client, "actions@example.com", "Brand-new-pass-9")
+        # too short is refused by the password policy
+        assert (await a.post(f"{ADMIN}/users/{uid}/password", json={"password": "short"})).status_code == 422
+        # generated password
+        r = await a.post(f"{ADMIN}/users/{uid}/password", json={})
+        temp = r.json()["temporary_password"]
+        assert r.status_code == 200 and temp
+        await login(client, "actions@example.com", temp)
+
+        assert (await a.post(f"{ADMIN}/users/{uid}/send-reset")).status_code == 200
+        assert (await a.post(f"{ADMIN}/users/{uid}/unlock")).status_code == 200
+        r = await a.post(f"{ADMIN}/users/{uid}/revoke-sessions")
+        assert r.status_code == 200
+        assert (await client.get("/api/v1/users/me")).status_code == 401
+        detail = (await a.get(f"{ADMIN}/users/{uid}")).json()
+        assert detail["active_sessions"] == 0

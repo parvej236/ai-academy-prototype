@@ -96,7 +96,7 @@ export default function Cart() {
                         <span className="tnum shrink-0 font-semibold">{tk(b.price * qty)}</span>
                       </div>
                       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                        <div className="flex h-9 items-center rounded-full border border-line bg-white">
+                        <div className="flex h-9 items-center rounded-full border border-line bg-surface">
                           <button type="button" className="flex h-9 w-9 items-center justify-center text-muted hover:text-text" onClick={() => setCartQty(b.id, qty - 1)} aria-label={t("Fewer")}>
                             <Minus size={14} />
                           </button>
@@ -127,7 +127,7 @@ export default function Cart() {
                       ["courier", Truck, "Courier to my address", `${tk(COURIER_FEE)}, ${t("2 to 4 days anywhere in Bangladesh")}`],
                     ] as const
                   ).map(([id, Icon, h, sub]) => (
-                    <label key={id} className={cx("flex cursor-pointer gap-3 rounded-2xl border p-4 transition-colors", delivery === id ? "border-accent bg-accent/[0.05]" : "border-line bg-white hover:border-accent/30")}>
+                    <label key={id} className={cx("flex cursor-pointer gap-3 rounded-2xl border p-4 transition-colors", delivery === id ? "border-accent bg-accent/[0.05]" : "border-line bg-surface hover:border-accent/30")}>
                       <input type="radio" name="delivery" className="sr-only" checked={delivery === id} onChange={() => setDelivery(id)} />
                       <Icon size={19} className={delivery === id ? "text-accent-ink" : "text-faint"} />
                       <span>
@@ -177,7 +177,7 @@ export default function Cart() {
             <p className="font-semibold">{t("Payment")}</p>
             <div className="mt-3 space-y-2">
               {payOpts.map((p) => (
-                  <label key={p} className={cx("flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm", pay === p ? "border-accent bg-accent/[0.05] font-semibold" : "border-line bg-white")}>
+                  <label key={p} className={cx("flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm", pay === p ? "border-accent bg-accent/[0.05] font-semibold" : "border-line bg-surface")}>
                     <input type="radio" name="payment" checked={pay === p} onChange={() => setPayment(p)} className="accent-[var(--accent)]" />
                     {t(p)}
                   </label>

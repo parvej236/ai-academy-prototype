@@ -2,7 +2,7 @@
 
 import re
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -36,22 +36,34 @@ class ORM(BaseModel):
 
 
 # ---------- auth ----------
+def required_phone(v: str | None) -> str:
+    phone = clean_phone(v)
+    if not phone:
+        raise ValueError("Enter a mobile number.")
+    return phone
+
+
 class SignupIn(BaseModel):
     name: str = Field(min_length=3, max_length=120)
     email: EmailStr
-    phone: str | None = None
+    phone: str
     password: str
-    work_group: str | None = Field(default=None, max_length=60)
-    org: str | None = Field(default=None, max_length=160)
+    occupation: str | None = Field(default=None, max_length=120)
     lang: Literal["en", "bn"] = "en"
 
-    _phone = field_validator("phone")(classmethod(lambda cls, v: clean_phone(v)))
+    _phone = field_validator("phone", mode="before")(classmethod(lambda cls, v: required_phone(v)))
     _pw = field_validator("password")(classmethod(lambda cls, v: Password.check(v)))
 
     @field_validator("name")
     @classmethod
     def strip_name(cls, v: str) -> str:
         return " ".join(v.split())
+
+    @field_validator("occupation")
+    @classmethod
+    def strip_occupation(cls, v: str | None) -> str | None:
+        v = " ".join((v or "").split())
+        return v or None
 
 
 class SignupOut(BaseModel):
@@ -73,8 +85,8 @@ class ResendIn(BaseModel):
 class LoginIn(BaseModel):
     identifier: str = Field(min_length=3, max_length=254)  # email or mobile number
     password: str = Field(min_length=1, max_length=128)
-    # the portal chosen on the login page; the account must have this role
-    role: Literal["student", "mentor", "admin"] | None = None
+    code: str | None = Field(default=None, pattern=r"^\d{6}$")  # the emailed login code, when staff need one
+    remember: bool = False  # "Remember me": stay signed in after the browser closes
 
 
 class ForgotIn(BaseModel):
@@ -107,12 +119,16 @@ class UserOut(ORM):
     phone: str | None
     org: str
     work_group: str | None
+    occupation: str | None = None
     lang: str
-    role: str
     status: str
     email_verified: bool
     plan: str  # none | monthly | professional | firm
     created_at: datetime
+    roles: list["RoleBrief"] = []
+    permissions: list[str] = []  # expanded: a super admin gets every key
+    is_super_admin: bool = False
+    panels: list[str] = []  # "student" always, plus "mentor" and/or "admin"
 
 
 class UserUpdateIn(BaseModel):
@@ -120,6 +136,7 @@ class UserUpdateIn(BaseModel):
     phone: str | None = None
     org: str | None = Field(default=None, max_length=160)
     work_group: str | None = Field(default=None, max_length=60)
+    occupation: str | None = Field(default=None, max_length=120)
     lang: Literal["en", "bn"] | None = None
 
     _phone = field_validator("phone")(classmethod(lambda cls, v: clean_phone(v)))
@@ -161,18 +178,12 @@ class AdminUserDetail(AdminUserOut):
     subscription_end: datetime | None
 
 
-def required_phone(v: str | None) -> str:
-    phone = clean_phone(v)
-    if not phone:
-        raise ValueError("Enter a mobile number.")
-    return phone
-
-
 class AdminUserCreateIn(BaseModel):
     name: str = Field(min_length=3, max_length=120)
     email: EmailStr
     phone: str  # required for accounts made by an admin
-    role: Literal["student", "mentor", "admin"] = "student"
+    role_ids: list[UUID] = Field(default=[], max_length=20)  # none: a student
+    occupation: str | None = Field(default=None, max_length=120)
     org: str | None = None
     password: str | None = None  # left empty: a temporary one is generated and returned once
 
@@ -189,10 +200,48 @@ class AdminUserUpdateIn(BaseModel):
     email: EmailStr | None = None
     phone: str | None = None
     org: str | None = None
-    role: Literal["student", "mentor", "admin"] | None = None
+    occupation: str | None = Field(default=None, max_length=120)
+    role_ids: list[UUID] | None = Field(default=None, max_length=20)
     status: Literal["active", "suspended"] | None = None
 
     _phone = field_validator("phone")(classmethod(lambda cls, v: clean_phone(v)))
+
+
+# ---------- roles and permissions ----------
+class RoleBrief(ORM):
+    id: UUID
+    key: str
+    name: str
+
+
+class RoleOut(RoleBrief):
+    description: str
+    permissions: list[str]
+    system: bool
+    users: int = 0
+    updated_at: datetime
+
+
+class RoleIn(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    description: str = Field(default="", max_length=300)
+    permissions: list[str] = Field(default=[], max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
+class PermissionItem(BaseModel):
+    key: str
+    label: str
+    about: str
+
+
+class PermissionGroup(BaseModel):
+    title: str
+    items: list[PermissionItem]
 
 
 class Page[T](BaseModel):
@@ -222,8 +271,7 @@ class DepartmentOut(ORM):
     name_bn: str
     tagline: str
     description: str
-    head: str
-    head_title: str
+    cover_url: str = ""
     hue: int
     learners: int
     categories: list[str]
@@ -261,6 +309,7 @@ class CourseOut(ORM):
     instructor: str
     instructor_title: str
     hue: int
+    banner_url: str = ""
     status: str
     updated_at: datetime
     lesson_count: int = 0
@@ -298,7 +347,10 @@ CourseStatus = Literal["draft", "review", "scheduled", "published", "archived"]
 CourseType = Literal["Video course", "Live cohort", "Case clinic", "Short course", "Exam prep", "Certificate programme"]
 CourseLanguage = Literal["Bangla", "English", "Bilingual"]
 CourseLevel = Literal["Foundation", "Intermediate", "Advanced"]
-LessonKind = Literal["video", "reading", "quiz", "lab"]
+# A lesson has no type of its own: it can carry a video, notes, resources and a
+# quiz together. `kind` is worked out from what it holds (lessons.kind keeps it
+# for the outline's icon): a video lesson, a quiz-only lesson, or a reading.
+LessonKind = Literal["video", "reading", "quiz"]
 
 
 def _clean_list(v: list[str]) -> list[str]:
@@ -319,7 +371,7 @@ class InstructorOption(BaseModel):
     id: UUID
     name: str
     email: str
-    role: str  # account role: mentor | admin
+    role: str  # the account's role names, e.g. "Mentor"
     org: str = ""
     courses: int = 0
 
@@ -358,6 +410,7 @@ class AdminCourseOut(BaseModel):
     rating: float
     learners: int
     hue: int
+    banner_url: str = ""
     status: str
     ai_generated: bool
     instructor: str  # display name of the lead (kept for the public pages)
@@ -451,16 +504,27 @@ class Quiz(BaseModel):
 
 
 class Attachment(BaseModel):
-    url: str = Field(max_length=200)
+    """A lesson resource: an uploaded file learners download, or a link."""
+
+    kind: Literal["file", "link"] = "file"
+    url: str = Field(max_length=500)
     name: str = Field(min_length=1, max_length=200)
     size: int = Field(default=0, ge=0)
 
-    @field_validator("url")
-    @classmethod
-    def _url(cls, v: str) -> str:
-        if not FILE_URL.match(v):
-            raise ValueError("That file can't be found. Upload it again.")
-        return v
+    @model_validator(mode="after")
+    def _url(self) -> "Attachment":
+        from urllib.parse import urlparse
+
+        self.url = self.url.strip()
+        if self.kind == "file":
+            if not FILE_URL.match(self.url):
+                raise ValueError("That file can't be found. Upload it again.")
+            return self
+        u = urlparse(self.url)
+        if u.scheme not in ("https", "http") or not u.netloc:
+            raise ValueError("Links must start with https://")
+        self.size = 0
+        return self
 
 
 UPLOAD_URL = re.compile(r"^/api/v1/media/videos/[0-9a-f]{32}\.(mp4|webm|mov)$")
@@ -470,7 +534,7 @@ VIDEO_HOSTS = {"youtube": ("youtube.com", "www.youtube.com", "m.youtube.com", "y
 class LessonIn(BaseModel):
     id: str | None = Field(default=None, max_length=60)  # keep to preserve learners' progress
     title: str = Field(min_length=1, max_length=200)
-    kind: LessonKind = "video"
+    kind: str = ""  # ignored: worked out from the content below
     minutes: int = Field(default=10, ge=0, le=600)
     preview: bool = False
     body: str = Field(default="", max_length=20000)
@@ -484,14 +548,11 @@ class LessonIn(BaseModel):
     def _video(self) -> "LessonIn":
         from urllib.parse import urlparse
 
-        # each type keeps only what it uses: videos on video lessons, questions on quizzes
-        if self.kind != "quiz":
+        if self.quiz is not None and not self.quiz.questions:
             self.quiz = None
-        if self.kind == "quiz":
-            self.attachments = []
-        if self.kind != "video":
-            self.video_url = ""
         self.video_url = self.video_url.strip()
+        # the outline icon: a video, a lesson that is mostly its quiz, or a reading
+        self.kind = "video" if self.video_url else "quiz" if self.quiz and not self.attachments and len(self.body.strip()) < 500 else "reading"
         if not self.video_url:
             self.video_source, self.video_name = "", ""
             return self
@@ -525,6 +586,79 @@ class CourseStats(BaseModel):
     by_status: dict[str, int]
     ai_generated: int
     without_instructor: int
+
+
+class EnrolLearnersIn(BaseModel):
+    user_ids: list[UUID] = Field(min_length=1, max_length=200)
+
+
+class EnrolCandidate(BaseModel):
+    """A learner an admin can enrol: not enrolled in the course yet."""
+
+    user_id: UUID
+    name: str
+    email: str
+    phone: str | None = None
+
+
+class CourseEnrolmentRow(BaseModel):
+    """One learner enrolled in a course, for the course editor."""
+
+    user_id: UUID
+    name: str
+    email: str
+    enrolled_at: datetime
+    completed_at: datetime | None
+    completed_lessons: int
+    progress: int
+
+
+class CategoryCount(BaseModel):
+    name: str
+    courses: int
+    published: int
+    books: int = 0
+    listed: bool = True  # false: a course uses it but the department doesn't list it
+
+
+class AdminDepartmentOut(BaseModel):
+    id: str
+    name: str
+    name_bn: str
+    tagline: str
+    description: str = ""
+    cover_url: str = ""
+    hue: int
+    learners: int = 0
+    for_who: list[str] = []
+    position: int = 0
+    courses: int
+    published: int
+    books: int = 0
+    categories: list[CategoryCount]
+
+
+class DepartmentIn(BaseModel):
+    """Create or update a department. On update every field is optional."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=60)
+    name_bn: str | None = Field(default=None, max_length=60)
+    tagline: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    hue: int | None = Field(default=None, ge=0, le=360)
+    for_who: list[Annotated[str, Field(min_length=1, max_length=60)]] | None = Field(default=None, max_length=12)
+    categories: list[Annotated[str, Field(min_length=2, max_length=80)]] | None = Field(default=None, max_length=60)
+    position: int | None = Field(default=None, ge=0, le=999)
+
+
+class CategoryIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+
+
+class CategoryRenameIn(BaseModel):
+    old: str = Field(min_length=1, max_length=80)
+    new: str = Field(min_length=2, max_length=80)
+    department_id: str | None = Field(default=None, max_length=20)  # move it to this department
 
 
 class GenerateCourseIn(BaseModel):
@@ -863,8 +997,8 @@ class AssistIn(BaseModel):
     lesson_title: str = Field(min_length=1, max_length=200)
     kind: LessonKind
     # write: draft the lesson text; improve/simplify/expand/bangla: rework `text`;
-    # quiz: write questions; lab: write a case scenario with tasks
-    action: Literal["write", "improve", "simplify", "expand", "bangla", "quiz", "lab"]
+    # quiz: write questions
+    action: Literal["write", "improve", "simplify", "expand", "bangla", "quiz"]
     text: str = Field(default="", max_length=20000)
     instructions: str = Field(default="", max_length=1000)
     single: int = Field(default=4, ge=0, le=20)
@@ -921,3 +1055,142 @@ class CheckOut(BaseModel):
     percent: int
     passed: bool
     results: list[QuestionResult]
+
+
+# UserOut names RoleBrief before it is defined
+for _m in (UserOut, AdminUserOut, AdminUserDetail):
+    _m.model_rebuild()
+
+
+# ---------- email (SMTP) and Google sign-in (admin panel) ----------
+class MailSettingsOut(BaseModel):
+    configured: bool
+    source: Literal["admin", "env", "none"]
+    host: str
+    port: int
+    security: Literal["starttls", "ssl", "none"]
+    username: str
+    from_email: str
+    from_name: str
+    password_set: bool  # the password itself is never returned
+    unreadable: bool
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class MailSettingsIn(BaseModel):
+    host: str = Field(min_length=3, max_length=200, pattern=r"^[A-Za-z0-9.\-]+$")
+    port: int = Field(ge=1, le=65535)
+    security: Literal["starttls", "ssl", "none"] = "starttls"
+    username: str = Field(default="", max_length=254)
+    password: str | None = Field(default=None, max_length=200)  # empty: keep the saved one
+    from_email: EmailStr
+    from_name: str = Field(default="AI Academy", min_length=1, max_length=80)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def _blank(cls, v: object) -> object:
+        # Gmail shows App Passwords in groups of four; spaces are harmless to drop
+        return (v.replace(" ", "") or None) if isinstance(v, str) else v
+
+
+class MailTestIn(MailSettingsIn):
+    to: EmailStr
+
+
+class MailTestOut(BaseModel):
+    ok: bool
+    message: str
+
+
+class GoogleSettingsOut(BaseModel):
+    enabled: bool
+    client_id: str
+    source: Literal["admin", "env", "none"]
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class GoogleSettingsIn(BaseModel):
+    enabled: bool
+    client_id: str = Field(default="", max_length=200)
+
+    @field_validator("client_id")
+    @classmethod
+    def _cid(cls, v: str) -> str:
+        v = v.strip()
+        if v and not re.fullmatch(r"[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com", v):
+            raise ValueError("This doesn't look like a Google Client ID. It ends in .apps.googleusercontent.com.")
+        return v
+
+
+# ---------- drive ----------
+class DriveFolderOut(BaseModel):
+    id: UUID
+    parent_id: UUID | None
+    name: str
+    starred: bool
+    items: int = 0  # folders and files directly inside
+    updated_at: datetime
+
+
+class DriveFileOut(BaseModel):
+    id: UUID
+    folder_id: UUID | None
+    name: str
+    ext: str
+    size: int
+    starred: bool
+    uploaded_by: str | None = None
+    updated_at: datetime
+
+
+class DriveCrumb(BaseModel):
+    id: UUID
+    name: str
+
+
+class DriveListing(BaseModel):
+    folder: DriveFolderOut | None  # None = the top level, or a search / starred view
+    path: list[DriveCrumb]  # top level first, not including `folder`
+    folders: list[DriveFolderOut]
+    files: list[DriveFileOut]
+
+
+class DriveUsage(BaseModel):
+    files: int
+    folders: int
+    bytes: int
+    limit_mb: int  # per file
+
+
+class DriveFolderIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    parent_id: UUID | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = v.strip()
+        if not v or "/" in v:
+            raise ValueError("Use a name without slashes.")
+        return v
+
+
+class DriveItemPatch(BaseModel):
+    """Rename, move (send `parent_id` / `folder_id`, null = top level) or star."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    parent_id: UUID | None = None  # folders
+    folder_id: UUID | None = None  # files
+    starred: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v or "/" in v:
+            raise ValueError("Use a name without slashes.")
+        return v

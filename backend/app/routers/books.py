@@ -11,11 +11,13 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, not_found
-from app.deps import DB, AdminUser, CurrentUser, OptionalUser
-from app.models import Book, BookOrder, Department, OrderItem, Payment
+from app.deps import DB, CurrentUser, OptionalUser, Perm
+from app.models import Book, BookOrder, Department, OrderItem, Payment, User
 from app.schemas import BookOut, BookPatchIn, BookWriteIn, Message, OrderIn, OrderOut, OrderStatusIn, Page
+from app.services.notify import notify
 from app.services.auth import audit
 
+AdminUser = Perm("books")
 router = APIRouter(tags=["books"])
 COURIER_FEE = 100
 _ALPHABET = string.ascii_uppercase + string.digits
@@ -130,6 +132,8 @@ async def place_order(body: OrderIn, request: Request, db: DB, user: OptionalUse
     if order.status == "paid":
         db.add(Payment(user_id=order.user_id, order_id=order.id, amount=order.total, method=body.payment, status="paid", reference=f"DEMO-{secrets.token_hex(5).upper()}"))
     await audit(db, "books.order_placed", user, "order", order.id, {"total": order.total}, request)
+    what = "Collect it at the stall" if order.delivery == "pickup" else "We'll send it by courier"
+    await notify(db, user, "order_placed", f"Order {order.id} placed", f"Thank you. Total ৳{order.total}. {what}; we'll tell you when it moves.", f"/books/order/{order.id}")
     await db.commit()
     return OrderOut.model_validate(await _order(db, order.id))
 
@@ -242,5 +246,8 @@ async def order_status(order_id: str, body: OrderStatusIn, request: Request, db:
                 b.sold = max(0, b.sold - i.qty)
     o.status = body.status
     await audit(db, "admin.order_status", admin, "order", o.id, {"from": before, "to": body.status}, request)
+    if o.user_id:
+        words = {"paid": "is paid", "ready": "is ready to collect", "shipped": "is on its way", "completed": "is complete", "cancelled": "was cancelled", "pending": "is waiting for payment"}
+        await notify(db, await db.get(User, o.user_id), "order_status", f"Order {o.id} {words.get(body.status, 'was updated')}", f"Your book order {o.id} {words.get(body.status, 'was updated')}.", f"/books/order/{o.id}")
     await db.commit()
     return OrderOut.model_validate(await _order(db, order_id))

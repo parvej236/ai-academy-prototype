@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import hash_password, now
 from app.db import SessionLocal
+from app.services.roles import ensure_system_roles, grant
 from app.models import (
     Book,
     BookOrder,
@@ -37,7 +38,6 @@ from app.models import (
     OrderItem,
     Plan,
     Reply,
-    Role,
     Subscription,
     Thread,
     User,
@@ -57,7 +57,7 @@ def ts(s: str) -> datetime:
 async def seed_content(db: AsyncSession) -> None:
     for i, d in enumerate(DATA["departments"]):
         if not await db.get(Department, d["id"]):
-            db.add(Department(id=d["id"], name=d["name"], name_bn=d["nameBn"], tagline=d["tagline"], description=d["description"], head=d["head"], head_title=d["headTitle"], hue=d["hue"], learners=d["learners"], categories=d["categories"], for_who=d["forWho"], position=i))
+            db.add(Department(id=d["id"], name=d["name"], name_bn=d["nameBn"], tagline=d["tagline"], description=d["description"], hue=d["hue"], learners=d["learners"], categories=d["categories"], for_who=d["forWho"], position=i))
     for i, p in enumerate(DATA["plans"]):
         if not await db.get(Plan, p["id"]):
             db.add(Plan(id=p["id"], name=p["name"], price=p["price"], period=p["period"], months=MONTHS.get(p["id"], 1), for_who=p["for"], features=p["features"], min_seats=5 if p["id"] == "firm" else 1, position=i))
@@ -118,17 +118,17 @@ async def seed_content(db: AsyncSession) -> None:
 
 
 DEMO = [
-    # name, email, phone, role, status, plan, org, group
-    ("Academy Admin", "admin@example.com", None, Role.admin, UserStatus.active, None, "Tradevics AI", None),
-    ("Shirin Akter", "shirin@example.com", "01811000222", Role.mentor, UserStatus.active, None, "AI Academy", "C&F Agent"),
-    ("Nadia Karim", "nadia.k@example.com", "01711000111", Role.student, UserStatus.active, "professional", "Karim Traders", "Importer"),
-    ("Rashed Mahmud", "rashed.m@example.com", "01711234567", Role.student, UserStatus.active, "monthly", "Mahmud Imports", "Importer"),
-    ("Farzana Yeasmin", "farzana.y@example.com", "01819445566", Role.student, UserStatus.active, "firm", "Benapole Clearing Ltd.", "C&F Agent"),
-    ("Tanjila Akter", "tanjila.a@example.com", "01555102030", Role.student, UserStatus.pending, None, "Independent", "Student / aspiring agent"),
-    ("Shafiqul Islam", "shafiqul.i@example.com", "01611908070", Role.student, UserStatus.active, None, "Islam Trading", "Exporter"),
-    ("Imran Hossain", "imran.h@example.com", "01912778899", Role.mentor, UserStatus.active, None, "AI Academy", "Tax Practitioner"),
-    ("Mehedi Hasan", "mehedi.h@example.com", "01313445500", Role.student, UserStatus.suspended, "monthly", "Delta Logistics Ltd", "Freight Forwarder"),
-    ("Sumaiya Rahman", "sumaiya.r@example.com", None, Role.student, UserStatus.active, "professional", "Rahman & Co", "Tax Practitioner"),
+    # name, email, phone, role key (None: a student), status, plan, org, group
+    ("Academy Admin", "admin@example.com", None, "super_admin", UserStatus.active, None, "Tradevics AI", None),
+    ("Shirin Akter", "shirin@example.com", "01811000222", "mentor", UserStatus.active, None, "AI Academy", "C&F Agent"),
+    ("Nadia Karim", "nadia.k@example.com", "01711000111", None, UserStatus.active, "professional", "Karim Traders", "Importer"),
+    ("Rashed Mahmud", "rashed.m@example.com", "01711234567", None, UserStatus.active, "monthly", "Mahmud Imports", "Importer"),
+    ("Farzana Yeasmin", "farzana.y@example.com", "01819445566", None, UserStatus.active, "firm", "Benapole Clearing Ltd.", "C&F Agent"),
+    ("Tanjila Akter", "tanjila.a@example.com", "01555102030", None, UserStatus.pending, None, "Independent", "Student / aspiring agent"),
+    ("Shafiqul Islam", "shafiqul.i@example.com", "01611908070", None, UserStatus.active, None, "Islam Trading", "Exporter"),
+    ("Imran Hossain", "imran.h@example.com", "01912778899", "mentor", UserStatus.active, None, "AI Academy", "Tax Practitioner"),
+    ("Mehedi Hasan", "mehedi.h@example.com", "01313445500", None, UserStatus.suspended, "monthly", "Delta Logistics Ltd", "Freight Forwarder"),
+    ("Sumaiya Rahman", "sumaiya.r@example.com", None, None, UserStatus.active, "professional", "Rahman & Co", "Tax Practitioner"),
 ]
 
 
@@ -140,15 +140,18 @@ async def seed_users(db: AsyncSession) -> None:
         log.warning("SEED_DEMO_PASSWORD is empty: skipping demo accounts")
         return
     pw = hash_password(settings.SEED_DEMO_PASSWORD)
+    await ensure_system_roles(db)
     for i, (name, email, phone, role, status, plan, org, group) in enumerate(DEMO):
         if await db.scalar(select(User).where(func.lower(User.email) == email)):
             continue
-        u = User(name=name, email=email, phone=phone, role=role, status=status, org=org, work_group=group, password_hash=pw, email_verified_at=None if status == UserStatus.pending else now())
+        u = User(name=name, email=email, phone=phone, status=status, org=org, work_group=group, password_hash=pw, email_verified_at=None if status == UserStatus.pending else now())
         u.created_at = now() - timedelta(days=90 - i * 7)
         if status == UserStatus.active:
             u.last_login_at = now() - timedelta(hours=i * 9 + 1)
         db.add(u)
         await db.flush()
+        if role:
+            await grant(db, u, role)
         if plan:
             db.add(Subscription(user_id=u.id, plan_id=plan, status="active", seats=5 if plan == "firm" else 1, current_period_end=now() + timedelta(days=30 * MONTHS[plan])))
 

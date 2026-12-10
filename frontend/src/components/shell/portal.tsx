@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Award,
   BarChart3,
-  Bell,
   BookOpen,
   BotMessageSquare,
   Building2,
@@ -26,9 +25,14 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  UserRoundCog,
   Users,
   X,
+  Tags,
+  Layers,
+  HardDrive,
+  BookPlus,
+  PackageCheck,
+  QrCode,
   Lock,
   BellRing,
   ListChecks,
@@ -42,14 +46,19 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { Avatar, Logo, cx } from "@/components/ui";
-import { useStore } from "@/lib/store";
+import { can, hasPanel, useStore, type User } from "@/lib/store";
 import { LangToggle, useT } from "@/lib/i18n";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Role } from "@/lib/data";
 import { PlanGate } from "@/components/plan-picker";
-import { Assistant } from "@/components/assistant";
+import { NotificationBell } from "@/components/notification-bell";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutGrid; exact?: boolean };
-type NavGroup = { title?: string; items: NavItem[] };
+// `perm`: the admin permission that opens the item (admin panel only)
+type NavItem = { href: string; label: string; icon: typeof LayoutGrid; exact?: boolean; perm?: string };
+// `collapsible` groups fold under their title; they start closed unless they
+// hold the page you're on. `pinned` groups sit in the sidebar's footer, next to
+// "Visit website", instead of the scrolling list.
+type NavGroup = { title?: string; icon?: typeof LayoutGrid; collapsible?: boolean; pinned?: boolean; items: NavItem[] };
 
 const nav: Record<Role, NavGroup[]> = {
   student: [
@@ -57,11 +66,14 @@ const nav: Record<Role, NavGroup[]> = {
       items: [
         { href: "/app", label: "Dashboard", icon: LayoutGrid, exact: true },
         { href: "/app/courses", label: "My courses", icon: BookOpen },
-        { href: "/departments", label: "Departments", icon: Building2 },
-        { href: "/books", label: "Book stall", icon: BookMarked },
+      ],
+    },
+    {
+      title: "Practice",
+      items: [
+        { href: "/app/live", label: "Live classes", icon: Radio },
         { href: "/app/lab", label: "Practical lab", icon: FlaskConical },
         { href: "/app/exams", label: "Exams", icon: ClipboardCheck },
-        { href: "/app/live", label: "Live classes", icon: Radio },
       ],
     },
     {
@@ -91,66 +103,124 @@ const nav: Record<Role, NavGroup[]> = {
     },
   ],
   admin: [
-    { items: [{ href: "/admin", label: "Overview", icon: LayoutGrid, exact: true }] },
+    {
+      items: [
+        { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
+        { href: "/admin/drive", label: "Drive", icon: HardDrive, perm: "documents" },
+      ],
+    },
     {
       title: "Course management",
+      icon: LibraryBig,
+      collapsible: true,
       items: [
-        { href: "/admin/courses", label: "Courses", icon: LibraryBig },
-        { href: "/admin/schedule", label: "Master schedule", icon: CalendarRange },
-        { href: "/admin/documents", label: "Documents", icon: FileStack },
-        { href: "/admin/enrolments", label: "Enrolments", icon: Users },
-        { href: "/admin/live", label: "Live and video", icon: Radio },
-        { href: "/admin/books", label: "Book stall", icon: BookMarked },
+        { href: "/admin/courses", label: "Courses", icon: LibraryBig, perm: "courses" },
+        { href: "/admin/categories", label: "Categories", icon: Tags, perm: "courses" },
+        { href: "/admin/departments", label: "Departments", icon: Building2, perm: "courses" },
+        { href: "/admin/live", label: "Live and video", icon: Radio, perm: "live" },
+        { href: "/admin/billing", label: "Subscriptions and billing", icon: CreditCard, perm: "billing" },
       ],
     },
     {
       title: "Assessment",
+      icon: ClipboardCheck,
+      collapsible: true,
       items: [
-        { href: "/admin/lab", label: "Lab and simulator", icon: FlaskConical },
-        { href: "/admin/questions", label: "Question bank", icon: ListChecks },
-        { href: "/admin/exams", label: "Exams and grading", icon: Gavel },
-        { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+        { href: "/admin/lab", label: "Lab and simulator", icon: FlaskConical, perm: "lab" },
+        { href: "/admin/questions", label: "Question bank", icon: ListChecks, perm: "questions" },
+        { href: "/admin/exams", label: "Exams and grading", icon: Gavel, perm: "exams" },
+        { href: "/admin/analytics", label: "Analytics", icon: BarChart3, perm: "analytics" },
       ],
     },
     {
-      title: "People",
+      title: "Users",
+      icon: UsersRound,
+      collapsible: true,
       items: [
-        { href: "/admin/users", label: "Users", icon: UsersRound },
-        { href: "/admin/mentors", label: "Mentors and tutors", icon: UserRoundCog },
-        { href: "/admin/community", label: "Community", icon: MessagesSquare },
-        { href: "/admin/certificates", label: "Certificates", icon: Award },
+        { href: "/admin/users", label: "Users", icon: UsersRound, perm: "users" },
+        { href: "/admin/access", label: "Roles and permissions", icon: ShieldCheck, perm: "roles" },
       ],
     },
     {
-      title: "Platform",
+      title: "Book stall",
+      icon: BookMarked,
+      collapsible: true,
       items: [
-        { href: "/admin/access", label: "Roles and tenants", icon: Building2 },
-        { href: "/admin/billing", label: "Subscriptions and billing", icon: CreditCard },
-        { href: "/admin/security", label: "Security", icon: ShieldCheck },
-        { href: "/admin/notifications", label: "Notifications", icon: BellRing },
-        { href: "/admin/integrations", label: "API keys and integrations", icon: KeyRound },
-        { href: "/admin/ai", label: "AI agents", icon: BotMessageSquare },
+        { href: "/admin/books", label: "Books and stock", icon: BookMarked, perm: "books" },
+        { href: "/admin/books/new", label: "Add a book", icon: BookPlus, perm: "books" },
+        { href: "/admin/books/orders", label: "Orders", icon: PackageCheck, perm: "books" },
+        { href: "/admin/books/labels", label: "QR labels", icon: QrCode, perm: "books" },
+      ],
+    },
+    {
+      title: "Learning and community",
+      icon: Layers,
+      collapsible: true,
+      items: [
+        { href: "/admin/community", label: "Community", icon: MessagesSquare, perm: "community" },
+        { href: "/admin/certificates", label: "Certificates", icon: Award, perm: "certificates" },
+      ],
+    },
+    {
+      title: "Settings",
+      icon: Settings,
+      collapsible: true,
+      pinned: true,
+      items: [
+        { href: "/admin/ai", label: "AI agents", icon: BotMessageSquare, perm: "ai" },
+        { href: "/admin/security", label: "Security", icon: Lock, perm: "security" },
+        { href: "/admin/notifications", label: "Notifications", icon: BellRing, perm: "notifications" },
+        { href: "/admin/integrations", label: "Email and sign-in", icon: KeyRound, perm: "integrations" },
       ],
     },
   ],
 };
 
-const roleName: Record<Role, string> = { student: "Student", mentor: "Mentor", admin: "Admin" };
+const panelInfo: Record<Role, { label: string; href: string; icon: typeof LayoutGrid }> = {
+  student: { label: "Student dashboard", href: "/app", icon: LayoutGrid },
+  mentor: { label: "Mentor panel", href: "/mentor", icon: GraduationCap },
+  admin: { label: "Admin panel", href: "/admin", icon: ShieldCheck },
+};
+
+// what to show under the name: role names, or "Student" when there are none
+const roleLabel = (u: User) => (u.roles.length ? u.roles.map((r) => r.name).join(", ") : "Student");
+
+// the nav item for this page: the longest href the path is under, so a page
+// at /admin/books/orders belongs to "Orders", not to "Books and stock"
+function bestMatch(items: NavItem[], path: string): NavItem | undefined {
+  let best: NavItem | undefined;
+  for (const i of items) {
+    const hit = i.exact ? path === i.href : path === i.href || path.startsWith(i.href + "/");
+    if (hit && (!best || i.href.length > best.href.length)) best = i;
+  }
+  return best;
+}
+
+// admin nav filtered to what this user may open
+function adminGroups(u: User): NavGroup[] {
+  return nav.admin
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => !i.perm || can(u, i.perm)),
+    }))
+    .filter((g) => g.items.length);
+}
 const SIDEBAR_KEY = "aia-sidebar";
 
 export function PortalShell({ role, children }: { role: Role; children: ReactNode }) {
-  const { user, ready, logout, notifications, markAllRead } = useStore();
+  const { user, ready, logout } = useStore();
   const { t } = useT();
   const router = useRouter();
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
-  const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [switcher, setSwitcher] = useState(false);
   // desktop sidebar folded down to icons only; remembered per browser
   const [mini, setMini] = useState(false);
   // animate width changes only after a click, never on page load
   const [animate, setAnimate] = useState(false);
-  const bellRef = useRef<HTMLDivElement>(null);
+  // collapsible nav groups the user opened or closed, by title
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Ctrl/Cmd + K focuses search
@@ -183,53 +253,50 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   };
 
   useEffect(() => {
-    if (ready && !user) router.replace(`/login?role=${role}&next=${encodeURIComponent(path)}`);
-  }, [ready, user, router, path, role]);
+    if (ready && !user) router.replace(`/login?next=${encodeURIComponent(path)}`);
+  }, [ready, user, router, path]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- close overlays on route change
     setDrawer(false);
-    setBell(false);
     setMenu(false);
+    setSwitcher(false);
   }, [path]);
-
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBell(false);
-    };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, []);
 
   if (!ready || !user) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
+      <div data-portal className="flex min-h-dvh items-center justify-center">
         <div className="h-8 w-8 rotate-45 animate-pulse rounded-lg border border-accent/40 bg-accent/10" />
       </div>
     );
   }
 
-  // Role guard (the API enforces the same rules): students use /app, mentors
-  // /mentor, admins /admin. Admins may also look into the mentor portal.
-  // Mentors and admins also moderate the community, which lives under /app.
-  const allowed = user.role === role || (role === "mentor" && user.role === "admin") || (role === "student" && path.startsWith("/app/community"));
-  if (!allowed) {
+  // Panel guard (the API enforces the same rules). Everyone has the student
+  // dashboard; the mentor and admin panels need the matching access, and each
+  // admin page needs its own permission.
+  const routeItem = role === "admin" ? bestMatch(nav.admin.flatMap((g) => g.items), path) : undefined;
+  const panelOk = role === "student" || hasPanel(user, role);
+  const pageOk = !routeItem?.perm || can(user, routeItem.perm);
+  if (!panelOk || !pageOk) {
     return (
-      <div className="flex min-h-dvh items-center justify-center p-6">
+      <div data-portal className="flex min-h-dvh items-center justify-center p-6">
         <div className="glass-strong w-full max-w-md p-6 text-center sm:p-8">
-          <h1 className="font-display text-xl font-semibold">{t(`This area is for ${roleName[role].toLowerCase()}s`)}</h1>
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface-2">
+            <Lock size={18} className="text-faint" />
+          </div>
+          <h1 className="font-display text-xl font-semibold">{panelOk ? t("You don't have access to this page") : t(`You don't have access to the ${panelInfo[role].label.toLowerCase()}`)}</h1>
           <p className="mt-2 text-sm text-muted">
-            {t("You're signed in as")} {user.name} ({t(roleName[user.role])}).
+            {t("You're signed in as")} {user.name} ({t(roleLabel(user))}). {t("Ask a super admin if you need access.")}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Link href={user.role === "admin" ? "/admin" : user.role === "mentor" ? "/mentor" : "/app"} className="btn btn-primary">
-              {t("Go to my portal")}
+            <Link href={panelOk ? panelInfo[role].href : "/app"} className="btn btn-primary">
+              {panelOk ? t(`Back to ${panelInfo[role].label.toLowerCase()}`) : t("Go to my dashboard")}
             </Link>
             <button
               className="btn btn-glass"
               onClick={async () => {
                 await logout();
-                router.replace(`/login?role=${role}&next=${encodeURIComponent(path)}`);
+                router.replace(`/login?next=${encodeURIComponent(path)}`);
               }}
             >
               {t("Log in with another account")}
@@ -240,19 +307,78 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
     );
   }
 
-  const groups = nav[role];
-  const unread = notifications.filter((n) => !n.read).length;
-  const isActive = (i: NavItem) => (i.exact ? path === i.href : path.startsWith(i.href));
-
-  const current = groups.flatMap((g) => g.items).find(isActive);
+  const groups = role === "admin" ? adminGroups(user) : nav[role];
+  const panels = (Object.keys(panelInfo) as Role[]).filter((p) => p === "student" || hasPanel(user, p));
+  const current = bestMatch(groups.flatMap((g) => g.items), path);
+  const isActive = (i: NavItem) => i === current;
   const portalName = t(role === "admin" ? "Admin" : role === "mentor" ? "Mentor" : "Workspace");
+
+  // Full width: groups fold under a header; their pages are plain text on a
+  // guide line. Folded to icons (`small`): every page as an icon.
+  const navGroup = (g: NavGroup, gi: number, small: boolean, spacing: string) => {
+    const fold = !!g.collapsible && !!g.title && !small;
+    const holdsActive = g.items.some(isActive);
+    const open = !fold || (openGroups[g.title!] ?? holdsActive);
+    const listId = `nav-group-${gi}`;
+    const row = "group relative flex h-9 w-full items-center rounded-lg text-[0.875rem] transition-colors";
+    return (
+      <div key={gi} className={spacing}>
+        {fold ? (
+          <button
+            type="button"
+            onClick={() => setOpenGroups((o) => ({ ...o, [g.title!]: !open }))}
+            aria-expanded={open}
+            aria-controls={listId}
+            className={cx(row, "gap-3 px-3 text-left font-medium text-text hover:bg-tint/[0.05]")}
+          >
+            {g.icon && <g.icon size={17} strokeWidth={1.9} className={cx("shrink-0", holdsActive ? "text-accent-ink" : "text-muted group-hover:text-text")} />}
+            <span className="flex-1 truncate">{t(g.title!)}</span>
+            <ChevronDown size={15} strokeWidth={2} className={cx("shrink-0 text-faint transition-transform duration-200", open ? "rotate-0" : "-rotate-90")} aria-hidden />
+          </button>
+        ) : (
+          g.title && !small && <p className="mb-1.5 truncate px-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-faint">{t(g.title)}</p>
+        )}
+        {open && (
+          <ul id={listId} className={cx(fold ? "relative mb-1 ml-5 mt-0.5 space-y-0.5 border-l border-line" : "space-y-0.5")}>
+            {g.items.map((i) => {
+              const active = isActive(i);
+              return (
+                <li key={i.href} className="relative">
+                  <Link
+                    href={i.href}
+                    aria-current={active ? "page" : undefined}
+                    title={small ? t(i.label) : undefined}
+                    aria-label={small ? t(i.label) : undefined}
+                    className={cx(
+                      row,
+                      small ? "justify-center" : fold ? "ml-2 w-auto pl-3 pr-2.5" : "gap-3 px-3",
+                      active ? "bg-accent/10 font-semibold text-text" : fold ? "font-normal text-muted hover:bg-tint/[0.05] hover:text-text" : "font-medium text-text hover:bg-tint/[0.05]",
+                    )}
+                  >
+                    {/* sub-pages: the guide line takes the accent colour beside the open page */}
+                    {active && fold && <span className="absolute -left-[9px] top-1.5 bottom-1.5 w-[2px] rounded-full bg-accent" aria-hidden />}
+                    {active && !fold && !small && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-accent" aria-hidden />}
+                    {!fold && <i.icon size={small ? 18 : 17} strokeWidth={active ? 2.1 : 1.9} className={cx("shrink-0", active ? "text-accent-ink" : "text-muted group-hover:text-text")} />}
+                    {!small && <span className="truncate">{t(i.label)}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  };
+
+  const mainGroups = groups.filter((g) => !g.pinned);
+  const pinnedGroups = groups.filter((g) => g.pinned);
 
   // `small` = icons only (desktop, folded). The mobile drawer is always full.
   const sidebar = (small: boolean) => (
     <div className="flex h-full flex-col">
       {/* brand */}
       <div className={cx("flex h-16 shrink-0 items-center gap-2 border-b border-line", small ? "justify-center px-2" : "justify-between px-5")}>
-        <Logo compact={small} href={role === "admin" ? "/admin" : role === "mentor" ? "/mentor" : "/app"} />
+        <Logo compact={small} href={panelInfo[role].href} />
         {!small && (
           <>
             <span className="rounded-md bg-ink px-1.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-white">{portalName}</span>
@@ -265,38 +391,12 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
 
       {/* navigation */}
       <nav className="thin-scroll flex-1 overflow-y-auto overflow-x-hidden px-3 py-4" aria-label="Main">
-        {groups.map((g, gi) => (
-          <div key={gi} className={gi ? (small ? "mt-3 border-t border-line pt-3" : "mt-6") : ""}>
-            {g.title && !small && <p className="mb-2 truncate px-2.5 text-[0.66rem] font-semibold uppercase tracking-[0.09em] text-faint">{t(g.title)}</p>}
-            <ul className="space-y-px">
-              {g.items.map((i) => {
-                const active = isActive(i);
-                return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      aria-current={active ? "page" : undefined}
-                      title={small ? t(i.label) : undefined}
-                      aria-label={small ? t(i.label) : undefined}
-                      className={cx(
-                        "group relative flex h-9 items-center rounded-lg text-[0.84rem] transition-colors",
-                        small ? "justify-center" : "gap-2.5 px-2.5",
-                        active ? "bg-accent/10 font-semibold text-text" : "font-medium text-muted hover:bg-tint/[0.045] hover:text-text",
-                      )}
-                    >
-                      {active && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-accent" aria-hidden />}
-                      <i.icon size={small ? 18 : 16} strokeWidth={active ? 2.1 : 1.8} className={cx("shrink-0", active ? "text-accent-ink" : "text-faint group-hover:text-muted")} />
-                      {!small && <span className="truncate">{t(i.label)}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        {mainGroups.map((g, gi) => navGroup(g, gi, small, gi ? (small ? "mt-3 border-t border-line pt-3" : g.collapsible ? (mainGroups[gi - 1].collapsible ? "mt-0.5" : "mt-3 border-t border-line pt-3") : "mt-6") : ""))}
       </nav>
 
-      {role === "student" && user.plan === "none" &&
+      {role === "student" &&
+        user.plan === "none" &&
+        panels.length === 1 &&
         (small ? (
           <div className="flex justify-center py-2">
             <Link href="/pricing" className="btn btn-glass !h-9 !w-9 !rounded-lg !px-0" title={t("See plans")} aria-label={t("See plans")}>
@@ -317,13 +417,14 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
 
       {/* footer */}
       <div className="border-t border-line p-3">
+        {pinnedGroups.map((g, gi) => navGroup(g, 100 + gi, small, small ? "mb-3 border-b border-line pb-3" : "mb-0.5"))}
         <Link
           href="/"
           title={small ? t("Visit website") : undefined}
           aria-label={small ? t("Visit website") : undefined}
-          className={cx("flex h-9 items-center rounded-lg text-[0.84rem] font-medium text-muted transition-colors hover:bg-tint/[0.045] hover:text-text", small ? "justify-center" : "gap-2.5 px-2.5")}
+          className={cx("group flex h-9 items-center rounded-lg text-[0.875rem] font-medium text-text transition-colors hover:bg-tint/[0.05]", small ? "justify-center" : "gap-3 px-3")}
         >
-          <Globe size={small ? 18 : 16} strokeWidth={1.8} className="shrink-0 text-faint" />
+          <Globe size={small ? 18 : 17} strokeWidth={1.9} className="shrink-0 text-muted group-hover:text-text" />
           {!small && t("Visit website")}
         </Link>
       </div>
@@ -331,18 +432,18 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   );
 
   return (
-    <div className={cx("min-h-dvh bg-[#f7f5f2]", animate && "transition-[padding] duration-200 ease-out", mini ? "lg:pl-[72px]" : "lg:pl-64")}>
+    <div data-portal className={cx("min-h-dvh bg-paper", animate && "transition-[padding] duration-200 ease-out", mini ? "lg:pl-[72px]" : "lg:pl-[17rem]")}>
       {/* sidebar */}
-      <aside className={cx("fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-white lg:block", animate && "transition-[width] duration-200 ease-out", mini ? "w-[72px]" : "w-64")}>{sidebar(mini)}</aside>
+      <aside className={cx("fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-surface lg:block", animate && "transition-[width] duration-200 ease-out", mini ? "w-[72px]" : "w-[17rem]")}>{sidebar(mini)}</aside>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-[#1c1917]/25 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
-          <aside className="drawer-in absolute inset-y-0 left-0 w-72 border-r border-line bg-white shadow-xl">{sidebar(false)}</aside>
+          <aside className="drawer-in absolute inset-y-0 left-0 w-72 border-r border-line bg-surface shadow-xl">{sidebar(false)}</aside>
         </div>
       )}
 
       {/* top bar */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur-md">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
           <button className="btn btn-ghost btn-sm !px-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu">
             <Menu size={18} />
@@ -359,7 +460,44 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
 
           {/* where am I */}
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2 text-sm md:flex">
-            <span className="text-faint">{portalName}</span>
+            {panels.length > 1 ? (
+              <span className="relative shrink-0">
+                <button
+                  className="flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 font-medium text-muted transition-colors hover:bg-tint/[0.045] hover:text-text"
+                  onClick={() => setSwitcher(!switcher)}
+                  aria-expanded={switcher}
+                  aria-haspopup="menu"
+                  title={t("Switch panel")}
+                >
+                  {t(panelInfo[role].label)}
+                  <ChevronDown size={13} className="text-faint" />
+                </button>
+                {switcher && (
+                  <>
+                    <span className="fixed inset-0 z-10" onClick={() => setSwitcher(false)} aria-hidden />
+                    <span className="glass-strong pop-menu absolute left-0 top-10 z-20 block w-56 !bg-surface p-1.5" role="menu">
+                      {panels.map((p) => {
+                        const P = panelInfo[p];
+                        return (
+                          <Link
+                            key={p}
+                            href={P.href}
+                            role="menuitem"
+                            aria-current={p === role ? "page" : undefined}
+                            className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm", p === role ? "bg-accent/10 font-semibold text-text" : "text-muted hover:bg-tint/5 hover:text-text")}
+                          >
+                            <P.icon size={15} className={p === role ? "text-accent-ink" : "text-faint"} />
+                            {t(P.label)}
+                          </Link>
+                        );
+                      })}
+                    </span>
+                  </>
+                )}
+              </span>
+            ) : (
+              <span className="text-faint">{portalName}</span>
+            )}
             {current && !current.exact && (
               <>
                 <ChevronRight size={14} className="shrink-0 text-faint" />
@@ -375,49 +513,25 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <label className="relative hidden w-[min(28vw,320px)] sm:block">
+            <label className="topbar-search relative hidden w-[min(28vw,320px)] sm:block">
               <span className="sr-only">{t("Search")}</span>
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
               <input ref={searchRef} className="field !h-9 !rounded-lg !bg-tint/[0.035] pl-9 pr-14 text-sm" placeholder={t("Search")} />
-              <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-line bg-white px-1.5 py-0.5 text-[0.64rem] font-semibold text-faint lg:block">Ctrl K</kbd>
+              <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[0.64rem] font-semibold text-faint lg:block">Ctrl K</kbd>
             </label>
             <LangToggle className="ml-1" />
+            <ThemeToggle className="!rounded-lg" />
             <Link href="/" className="btn btn-ghost btn-sm !h-9 !w-9 !rounded-lg !px-0" title={t("Visit website")} aria-label={t("Visit website")}>
               <Globe size={17} />
             </Link>
-            <div className="relative" ref={bellRef}>
-              <button className="btn btn-ghost btn-sm relative !h-9 !w-9 !rounded-lg !px-0" onClick={() => setBell(!bell)} aria-label={`Notifications, ${unread} unread`}>
-                <Bell size={17} />
-                {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white" />}
-              </button>
-              {bell && (
-                <div className="glass-strong pop-menu absolute right-0 top-11 w-[min(88vw,360px)] p-2">
-                  <div className="flex items-center justify-between px-3 py-2">
-                    <span className="text-sm font-semibold">{t("Notifications")}</span>
-                    <button className="text-xs text-accent-ink hover:underline" onClick={markAllRead}>
-                      {t("Mark all read")}
-                    </button>
-                  </div>
-                  {notifications.map((n) => (
-                    <Link key={n.id} href={n.href} className="flex gap-3 rounded-xl px-3 py-2.5 hover:bg-tint/5">
-                      <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read ? "bg-tint/15" : "bg-accent")} />
-                      <span className="min-w-0">
-                        <span className="block text-sm leading-snug">{n.title}</span>
-                        <span className="block text-xs text-muted">{n.body}</span>
-                        <span className="mt-0.5 block text-[0.7rem] text-faint">{n.at}</span>
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <NotificationBell />
             <span className="mx-1.5 hidden h-6 w-px bg-line sm:block" aria-hidden />
             <div className="relative">
               <button onClick={() => setMenu(!menu)} className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-tint/[0.045]" aria-expanded={menu} aria-haspopup="menu">
                 <Avatar name={user.name} size={32} />
-                <span className="hidden text-left leading-tight sm:block">
+                <span className="topbar-who hidden text-left leading-tight sm:block">
                   <span className="block max-w-[160px] truncate text-[0.82rem] font-semibold">{user.name}</span>
-                  <span className="block text-[0.7rem] text-faint">{t(roleName[user.role])}</span>
+                  <span className="block max-w-[160px] truncate text-[0.7rem] text-faint">{t(roleLabel(user))}</span>
                 </span>
                 <ChevronDown size={14} className="hidden text-faint sm:block" />
               </button>
@@ -431,6 +545,14 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
                     <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-tint/5 hover:text-text">
                       {t("Visit website")}
                     </Link>
+                    {panels.length > 1 &&
+                      panels
+                        .filter((p) => p !== role)
+                        .map((p) => (
+                          <Link key={p} href={panelInfo[p].href} className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-tint/5 hover:text-text">
+                            {t(panelInfo[p].label)}
+                          </Link>
+                        ))}
                     {role === "student" && (
                       <Link href="/app/settings" className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-tint/5 hover:text-text">
                         {t("Plan and settings")}
@@ -457,9 +579,8 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
           width so tables line up with the header's edges; the learner and mentor
           portals keep a comfortable reading width. */}
       <main id="main" tabIndex={-1} className={cx("px-4 pb-28 pt-5 outline-none sm:px-6 sm:pb-24 lg:px-8", role !== "admin" && "mx-auto max-w-[1360px] lg:pt-8")}>
-        {role === "student" && user.role === "student" && user.plan === "none" && !path.startsWith("/app/settings") ? <PlanGate /> : children}
+        {role === "student" && !hasPanel(user, "mentor") && !hasPanel(user, "admin") && user.plan === "none" && !path.startsWith("/app/settings") ? <PlanGate /> : children}
       </main>
-      <Assistant />
     </div>
   );
 }
@@ -475,9 +596,7 @@ export function Paywall({ children, what }: { children: ReactNode; what: string 
         <Lock size={18} className="-rotate-45 text-accent-ink" />
       </div>
       <h2 className="font-display text-xl font-semibold">{lang === "bn" ? `${t(what)} ${t("needs a subscription")}` : `${what} needs a subscription`}</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
-        {t("AI Academy is a paid platform. Pick a plan to unlock full lessons, the practical lab, exams and expert-led live classes.")}
-      </p>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{t("AI Academy is a paid platform. Pick a plan to unlock full lessons, the practical lab, exams and expert-led live classes.")}</p>
       <Link href="/pricing" className="btn btn-primary mt-6">
         {t("Compare plans")}
       </Link>

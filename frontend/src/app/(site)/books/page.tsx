@@ -5,16 +5,18 @@ import { useMemo, useState } from "react";
 import { Clock, MapPin, PackageCheck, QrCode, ScanLine, Search, ShoppingBag, Truck } from "lucide-react";
 import { BookCard, StallArt } from "@/components/books";
 import { Empty, Tabs } from "@/components/ui";
-import { departments, type DeptId } from "@/lib/data";
+import { type DeptId } from "@/lib/data";
 import { bookFormats, stall, type BookFormat } from "@/lib/books";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 const sorts = ["Faculty picks", "Best selling", "Newest", "Price: low to high", "Price: high to low"] as const;
 
 /* The book stall: faculty-written books sold at their own price, separate from
    the subscription. Anyone can buy, with or without an account. */
 export default function BookStall() {
+  const { departments } = useDepartments();
   const { t, n, lang } = useT();
   const { books, cart } = useStore();
   const [dept, setDept] = useState<DeptId | "all">("all");
@@ -54,7 +56,7 @@ export default function BookStall() {
             </Link>
             <Link href="/books/cart" className="btn btn-glass">
               <ShoppingBag size={17} /> {t("Cart")}
-              {inCart > 0 && <span className="tnum rounded-full bg-accent px-1.5 text-xs font-bold text-ink">{n(inCart)}</span>}
+              {inCart > 0 && <span className="tnum rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{n(inCart)}</span>}
             </Link>
           </div>
           <ul className="mt-6 space-y-1.5 text-sm text-muted">

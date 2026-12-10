@@ -26,7 +26,7 @@ export default function Settings() {
   const [sub, setSub] = useState<Sub | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [prefs, setPrefs] = useState({ live: true, sms: true, digest: false, forum: true });
-  const [profile, setProfile] = useState({ name: user?.name ?? "", org: user?.org ?? "", phone: user?.phone ?? "" });
+  const [profile, setProfile] = useState({ name: user?.name ?? "", org: user?.org ?? "", phone: user?.phone ?? "", occupation: user?.occupation ?? "" });
   const [pErr, setPErr] = useState<Record<string, string>>({});
   const [pw, setPw] = useState({ current: "", next: "" });
   const [pwErr, setPwErr] = useState("");
@@ -43,7 +43,7 @@ export default function Settings() {
     setBusy("profile");
     setPErr({});
     try {
-      setUser(await api<ApiUser>("/users/me", { method: "PATCH", body: { name: profile.name, org: profile.org, phone: profile.phone || null } }));
+      setUser(await api<ApiUser>("/users/me", { method: "PATCH", body: { name: profile.name, org: profile.org, phone: profile.phone || null, occupation: profile.occupation.trim() || null } }));
       toast(t("Profile saved"));
     } catch (e) {
       if (e instanceof ApiError && (Object.keys(e.fields).length || e.code === "phone_taken")) setPErr(e.code === "phone_taken" ? { phone: e.message } : e.fields);
@@ -155,6 +155,12 @@ export default function Settings() {
                 </label>
                 <input id="p" className="field" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" />
                 {pErr.phone && <p className="mt-1 text-xs text-rose">{pErr.phone}</p>}
+              </div>
+              <div>
+                <label className="label" htmlFor="oc">
+                  {t("Occupation")}
+                </label>
+                <input id="oc" className="field" value={profile.occupation} onChange={(e) => setProfile({ ...profile, occupation: e.target.value })} autoComplete="organization-title" placeholder={t("e.g. C&F Agent")} maxLength={120} />
               </div>
               <div className="sm:col-span-2">
                 <button className="btn btn-primary btn-sm" disabled={busy === "profile"}>

@@ -2,81 +2,202 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  CircleCheck,
-  FilePlus2,
-  Loader2,
-  Sparkles,
-  TriangleAlert,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CircleCheck, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import { PageHeader, cx } from "@/components/ui";
-import {
-  Field,
-  FormSheet,
-  RequiredNote,
-  inputCls,
-} from "@/components/admin-user-form";
+import { Field, RequiredNote, inputCls } from "@/components/admin-user-form";
 import { InstructorPicker } from "@/components/instructor-picker";
-import { CoursePreview, Steps } from "@/components/course-preview";
+import { CourseChat, type CourseDraft } from "@/components/course-chat";
 import { api, ApiError, errorText } from "@/lib/api";
-import {
-  levels,
-  type AdminCourseDetail,
-  type Generation,
-} from "@/lib/admin-courses";
-import {
-  courseLanguages,
-  courseTypes,
-  departments,
-  getDepartment,
-  type DeptId,
-} from "@/lib/data";
+import { levels, uploadCourseBanner, type AdminCourseDetail, type Generation } from "@/lib/admin-courses";
+import { CourseSteps } from "@/components/course-steps";
+import { BannerField } from "@/components/course-banner-field";
+import { courseLanguages, departments, getDepartment, type DeptId } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
-type Mode = "blank" | "ai";
-const areaCls = "field min-h-20 !rounded-lg !bg-white py-2.5";
+/* New course, step 1 of 4 (Details). Fill the form yourself, or plan it in
+   the AI chat, which asks questions and fills the form as you answer. Save
+   and continue creates the draft and opens step 2 (Lessons) in the course
+   editor; Write with AI drafts every module and lesson instead. */
 
-/* New course: either a blank draft (title, department, instructors: the
-   lessons are added in the editor), or a whole draft written by AI from a
-   short brief. Both land in the course editor as a draft. */
+const areaCls = "field min-h-20 !rounded-lg !bg-surface py-2.5";
+const first: CourseDraft = {
+  title: "",
+  summary: "",
+  department_id: "customs",
+  category: departments[0].categories[0],
+  type: "Video course",
+  level: "Foundation",
+  language: "Bilingual",
+  modules: 5,
+  lessons_per_module: 4,
+  audience: "",
+  notes: "",
+};
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
 export default function NewCourse() {
-  const { t } = useT();
-  const [mode, setMode] = useState<Mode>("blank");
+  const { departments } = useDepartments();
+  const { t, n } = useT();
+  const router = useRouter();
+  const { toast } = useStore();
+  const [d, setD] = useState<CourseDraft>(first);
+  const [teachers, setTeachers] = useState<string[]>([]);
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<"" | "blank" | "ai">("");
+  const [banner, setBanner] = useState<File | null>(null);
+  const [job, setJob] = useState<Generation | null>(null);
+  const [flash, setFlash] = useState<Set<string>>(new Set());
+  const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const choice = (
-    m: Mode,
-    Icon: typeof Sparkles,
-    title: string,
-    sub: string,
-  ) => (
-    <button
-      type="button"
-      onClick={() => setMode(m)}
-      aria-pressed={mode === m}
-      className={cx(
-        "flex items-start gap-3 rounded-lg border bg-white p-4 text-left transition-colors",
-        mode === m
-          ? "border-accent ring-1 ring-accent"
-          : "border-line hover:border-tint/30",
-      )}
-    >
-      <span
-        className={cx(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-          mode === m ? "bg-accent text-white" : "bg-accent/12 text-accent-ink",
-        )}
-      >
-        <Icon size={17} />
-      </span>
-      <span>
-        <span className="block font-semibold">{t(title)}</span>
-        <span className="block text-sm text-muted">{t(sub)}</span>
-      </span>
-    </button>
+  // the AI chat filled some fields: apply them and highlight them briefly
+  const apply = (u: Partial<CourseDraft>) => {
+    setD((v) => ({ ...v, ...u }));
+    setErrs({});
+    setFlash(new Set(Object.keys(u)));
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(new Set()), 2200);
+  };
+  const hi = (k: keyof CourseDraft, cls = inputCls) => cx(cls, "transition-shadow duration-500", flash.has(k) && "!border-accent ring-2 ring-accent/40");
+  const set = <K extends keyof CourseDraft>(k: K, v: CourseDraft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  // check the AI job every 3 seconds until it's finished
+  useEffect(() => {
+    if (!job || job.status === "done" || job.status === "failed") return;
+    const id = setTimeout(async () => {
+      try {
+        setJob(await api<Generation>(`/admin/courses/generate/${job.id}`));
+      } catch {
+        setJob({ ...job });
+      }
+    }, 3000);
+    return () => clearTimeout(id);
+  }, [job]);
+  // a banner picked before the course existed is sent once it does; a failed
+  // upload doesn't stop the flow, it can be added again under Details
+  const sendBanner = async (slug: string) => {
+    if (!banner) return;
+    try {
+      await uploadCourseBanner(slug, banner);
+    } catch (e) {
+      toast(`${t("The banner wasn't saved")}: ${errorText(e)}`, "warn");
+    }
+  };
+  const doneSlug = job?.status === "done" ? job.course_slug : null;
+  useEffect(() => {
+    if (!doneSlug) return;
+    let live = true;
+    (async () => {
+      await sendBanner(doneSlug);
+      if (live) router.push(`/admin/courses/${doneSlug}?tab=content`);
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when the job finishes
+  }, [doneSlug]);
+
+  const check = () => {
+    if (d.title.trim().length < 5) {
+      setErrs({ title: t("Give the course a title of at least 5 characters, or describe it in the chat.") });
+      document.getElementById("course-title")?.focus();
+      return false;
+    }
+    setErrs({});
+    return true;
+  };
+  const fail = (err: unknown, fallback: string) =>
+    setErrs(err instanceof ApiError && Object.keys(err.fields).length ? err.fields : { form: errorText(err, fallback), code: err instanceof ApiError ? err.code : "" });
+
+  const createBlank = async () => {
+    if (!check()) return;
+    setBusy("blank");
+    try {
+      const c = await api<AdminCourseDetail>("/admin/courses", {
+        method: "POST",
+        body: { title: d.title.trim(), summary: d.summary.trim(), department_id: d.department_id, category: d.category, level: d.level, language: d.language, instructor_ids: teachers },
+      });
+      await sendBanner(c.slug);
+      toast(`${t("Draft saved")}: ${c.title}`);
+      router.push(`/admin/courses/${c.slug}?tab=content`);
+    } catch (err) {
+      fail(err, "Couldn't create the course.");
+      setBusy("");
+    }
+  };
+
+  const writeWithAi = async () => {
+    if (!check()) return;
+    setBusy("ai");
+    try {
+      const notes = [d.summary.trim() && `Summary: ${d.summary.trim()}`, d.notes.trim()].filter(Boolean).join("\n").slice(0, 1500);
+      setJob(
+        await api<Generation>("/admin/courses/generate", {
+          method: "POST",
+          body: {
+            topic: d.title.trim().slice(0, 300),
+            department_id: d.department_id,
+            category: d.category,
+            level: d.level,
+            language: d.language,
+            modules: d.modules,
+            lessons_per_module: d.lessons_per_module,
+            audience: d.audience.trim().slice(0, 500),
+            notes,
+            instructor_ids: teachers,
+          },
+        }),
+      );
+    } catch (err) {
+      fail(err, "Couldn't start writing the course.");
+    }
+    setBusy("");
+  };
+
+  const back = (
+    <Link href="/admin/courses" className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]">
+      <ArrowLeft size={15} /> {t("All courses")}
+    </Link>
   );
+
+  if (job) {
+    const failed = job.status === "failed";
+    return (
+      <>
+        <PageHeader title="New course" actions={back} />
+        <div className="rounded-lg border border-line bg-surface p-6 text-center sm:p-12">
+          {failed ? <TriangleAlert size={28} className="mx-auto text-rose" /> : job.status === "done" ? <CircleCheck size={28} className="mx-auto text-mint" /> : <Loader2 size={28} className="mx-auto animate-spin text-accent" />}
+          <p className="mt-3 font-semibold">{failed ? t("The course couldn't be written") : job.status === "done" ? t("Done. Opening the course…") : t("Writing your course…")}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+            {failed
+              ? job.error
+              : `${n(d.modules)} ${t("modules")} × ${n(d.lessons_per_module)} ${t("lessons")}. ${t("This usually takes one to three minutes. You can leave this page; the draft will appear in the course list.")}`}
+          </p>
+          <div className="mt-5 flex justify-center gap-2">
+            {failed ? (
+              <>
+                <button className="btn btn-primary !rounded-lg" onClick={writeWithAi}>
+                  {t("Try again")}
+                </button>
+                <button className="btn btn-ghost !rounded-lg" onClick={() => setJob(null)}>
+                  {t("Change the brief")}
+                </button>
+              </>
+            ) : (
+              <Link href="/admin/courses" className="btn btn-ghost !rounded-lg">
+                {t("Back to courses")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const dept = getDepartment(d.department_id as DeptId);
+  const cats = dept ? (dept.categories.includes(d.category) ? dept.categories : [...dept.categories, d.category]) : [d.category];
 
   return (
     <>
@@ -86,534 +207,132 @@ export default function NewCourse() {
         </Link>{" "}
         / {t("New course")}
       </nav>
-      <PageHeader
-        title="New course"
-        actions={
-          <Link
-            href="/admin/courses"
-            className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]"
-          >
-            <ArrowLeft size={15} /> {t("All courses")}
-          </Link>
-        }
-      />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px]">
-        {choice(
-          "blank",
-          FilePlus2,
-          "Start blank",
-          "Name it, pick who teaches, then add lessons yourself.",
-        )}
-        {choice(
-          "ai",
-          Sparkles,
-          "Write with AI",
-          "Describe the course; AI drafts every module and lesson for you to review.",
-        )}
-        <span className="hidden xl:block" />
+      <PageHeader title="New course" sub="Fill in the form, or describe the course in the AI chat and it fills the form for you." actions={back} />
+      <div className="max-w-4xl">
+        <CourseSteps current="details" locked notes={{ details: t("Title, banner, instructors") }} />
       </div>
-      {/* both stay mounted, so switching keeps what was typed */}
-      <div hidden={mode !== "blank"}>
-        <BlankForm />
-      </div>
-      <div hidden={mode !== "ai"}>
-        <AiForm />
-      </div>
-    </>
-  );
-}
 
-/* form on the left, preview and help on the right (stacked on small screens) */
-function WithSide({
-  children,
-  side,
-}: {
-  children: React.ReactNode;
-  side: React.ReactNode;
-}) {
-  return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-      {children}
-      <aside className="space-y-4 xl:sticky xl:top-20">{side}</aside>
-    </div>
-  );
-}
-
-/* department, category, type, level and language: the same in both forms */
-type Basics = {
-  department_id: DeptId;
-  category: string;
-  type: string;
-  level: string;
-  language: string;
-};
-const firstBasics: Basics = {
-  department_id: "customs",
-  category: departments[0].categories[0],
-  type: "Video course",
-  level: "Foundation",
-  language: "Bilingual",
-};
-
-function BasicFields({ v, set }: { v: Basics; set: (v: Basics) => void }) {
-  const { t } = useT();
-  return (
-    <>
-      <Field label="Department" required>
-        <select
-          className={inputCls}
-          value={v.department_id}
-          onChange={(e) =>
-            set({
-              ...v,
-              department_id: e.target.value as DeptId,
-              category: getDepartment(e.target.value as DeptId)!.categories[0],
-            })
-          }
-        >
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Category" required>
-        <select
-          className={inputCls}
-          value={v.category}
-          onChange={(e) => set({ ...v, category: e.target.value })}
-        >
-          {getDepartment(v.department_id)!.categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Type">
-        <select
-          className={inputCls}
-          value={v.type}
-          onChange={(e) => set({ ...v, type: e.target.value })}
-        >
-          {courseTypes.map((x) => (
-            <option key={x} value={x}>
-              {t(x)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Level">
-          <select
-            className={inputCls}
-            value={v.level}
-            onChange={(e) => set({ ...v, level: e.target.value })}
-          >
-            {levels.map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Language">
-          <select
-            className={inputCls}
-            value={v.language}
-            onChange={(e) => set({ ...v, language: e.target.value })}
-          >
-            {courseLanguages.map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-    </>
-  );
-}
-
-function BlankForm() {
-  const { t } = useT();
-  const router = useRouter();
-  const { toast } = useStore();
-  const [title, setTitle] = useState("");
-  const [summary, setSummary] = useState("");
-  const [basics, setBasics] = useState(firstBasics);
-  const [teachers, setTeachers] = useState<string[]>([]);
-  const [names, setNames] = useState<string[]>([]);
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (title.trim().length < 5)
-      return setErrs({
-        title: t("Give the course a title of at least 5 characters."),
-      });
-    setErrs({});
-    setBusy(true);
-    try {
-      const c = await api<AdminCourseDetail>("/admin/courses", {
-        method: "POST",
-        body: {
-          ...basics,
-          title: title.trim(),
-          summary: summary.trim(),
-          instructor_ids: teachers,
-        },
-      });
-      toast(`${t("Created")} ${c.title}`);
-      router.push(`/admin/courses/${c.slug}`);
-    } catch (err) {
-      setErrs(
-        err instanceof ApiError && Object.keys(err.fields).length
-          ? err.fields
-          : { form: errorText(err, "Couldn't create the course.") },
-      );
-      setBusy(false);
-    }
-  };
-
-  return (
-    <WithSide
-      side={
-        <>
-          <CoursePreview
-            title={title}
-            department={basics.department_id}
-            category={basics.category}
-            type={basics.type}
-            level={basics.level}
-            language={basics.language}
-            instructors={names}
-            summary={summary}
-          />
-          <Steps
-            title="What happens next"
-            steps={[
-              "Create the course as a draft",
-              "Add modules and lessons, each with a video (upload or link) and notes",
-              "Send it for review",
-              "An admin publishes it for learners",
-            ]}
-          />
-        </>
-      }
-    >
-      <FormSheet
-        className="w-full"
-        onSubmit={submit}
-        footer={
-          <>
-            {errs.form && (
-              <span className="mr-auto text-sm text-rose">{errs.form}</span>
-            )}
-            <Link href="/admin/courses" className="btn btn-ghost !rounded-lg">
-              {t("Cancel")}
-            </Link>
-            <button className="btn btn-primary !rounded-lg" disabled={busy}>
-              {busy && <Loader2 size={15} className="animate-spin" />}{" "}
-              {t("Create course")}
-            </button>
-          </>
-        }
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          createBlank();
+        }}
+        className="max-w-4xl rounded-lg border border-line bg-surface"
       >
-        <RequiredNote />
-        <Field label="Title" error={errs.title} wide required>
-          <input
-            className={inputCls}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t("e.g. HS classification in practice")}
-            autoComplete="off"
-            autoFocus
-          />
-        </Field>
-        <BasicFields v={basics} set={setBasics} />
-        <Field
-          label="Instructors"
-          error={errs.instructor_ids}
-          hint="The first one is the lead. You can add more later."
-          wide
-        >
-          <InstructorPicker
-            value={teachers}
-            onChange={(ids, ns) => (setTeachers(ids), setNames(ns))}
-          />
-        </Field>
-        <Field
-          label="Summary"
-          hint="Optional. One or two sentences learners see on the course page."
-          wide
-        >
-          <textarea
-            className={areaCls}
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-          />
-        </Field>
-      </FormSheet>
-    </WithSide>
-  );
-}
-
-function AiForm() {
-  const { t, n } = useT();
-  const router = useRouter();
-  const [topic, setTopic] = useState("");
-  const [basics, setBasics] = useState(firstBasics);
-  const [size, setSize] = useState({ modules: 5, lessons_per_module: 4 });
-  const [audience, setAudience] = useState("");
-  const [notes, setNotes] = useState("");
-  const [teachers, setTeachers] = useState<string[]>([]);
-  const [names, setNames] = useState<string[]>([]);
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [job, setJob] = useState<Generation | null>(null);
-
-  // check the job every 3 seconds until it's finished
-  useEffect(() => {
-    if (!job || job.status === "done" || job.status === "failed") return;
-    const id = setTimeout(async () => {
-      try {
-        setJob(await api<Generation>(`/admin/courses/generate/${job.id}`));
-      } catch {
-        setJob({ ...job }); // try again on the next tick
-      }
-    }, 3000);
-    return () => clearTimeout(id);
-  }, [job]);
-
-  useEffect(() => {
-    if (job?.status === "done" && job.course_slug)
-      router.push(`/admin/courses/${job.course_slug}`);
-  }, [job, router]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (topic.trim().length < 5)
-      return setErrs({ topic: t("Describe the topic in a few words.") });
-    setErrs({});
-    setBusy(true);
-    try {
-      setJob(
-        await api<Generation>("/admin/courses/generate", {
-          method: "POST",
-          body: {
-            ...basics,
-            ...size,
-            topic: topic.trim(),
-            audience: audience.trim(),
-            notes: notes.trim(),
-            instructor_ids: teachers,
-          },
-        }),
-      );
-    } catch (err) {
-      setErrs(
-        err instanceof ApiError && Object.keys(err.fields).length
-          ? err.fields
-          : {
-              form: errorText(err, "Couldn't start writing the course."),
-              code: err instanceof ApiError ? err.code : "",
-            },
-      );
-    }
-    setBusy(false);
-  };
-
-  if (job) {
-    const failed = job.status === "failed";
-    return (
-      <div className="rounded-lg border border-line bg-white p-6 text-center sm:p-12">
-        {failed ? (
-          <TriangleAlert size={28} className="mx-auto text-rose" />
-        ) : job.status === "done" ? (
-          <CircleCheck size={28} className="mx-auto text-mint" />
-        ) : (
-          <Loader2 size={28} className="mx-auto animate-spin text-accent" />
-        )}
-        <p className="mt-3 font-semibold">
-          {failed
-            ? t("The course couldn't be written")
-            : job.status === "done"
-              ? t("Done. Opening the course…")
-              : t("Writing your course…")}
-        </p>
-        <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-          {failed
-            ? job.error
-            : `${n(size.modules)} ${t("modules")} × ${n(size.lessons_per_module)} ${t("lessons")}. ${t("This usually takes one to three minutes. You can leave this page; the draft will appear in the course list.")}`}
-        </p>
-        <div className="mt-5 flex justify-center gap-2">
-          {failed ? (
-            <button
-              className="btn btn-primary !rounded-lg"
-              onClick={() => setJob(null)}
+        <div className="grid gap-x-5 gap-y-4 p-4 sm:grid-cols-2 sm:p-6">
+          <RequiredNote />
+          <BannerField file={banner} onFile={setBanner} />
+          <Field label="Title" error={errs.title} wide required>
+            <input id="course-title" className={hi("title")} value={d.title} onChange={(e) => set("title", e.target.value)} placeholder={t("e.g. HS classification in practice")} autoComplete="off" />
+          </Field>
+          <Field label="Department" required>
+            <select
+              className={hi("department_id")}
+              value={d.department_id}
+              onChange={(e) => setD({ ...d, department_id: e.target.value, category: getDepartment(e.target.value as DeptId)?.categories[0] ?? "" })}
             >
-              {t("Change the brief and try again")}
-            </button>
-          ) : (
-            <Link href="/admin/courses" className="btn btn-ghost !rounded-lg">
-              {t("Back to courses")}
-            </Link>
-          )}
+              {departments.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Category" required>
+            <select className={hi("category")} value={d.category} onChange={(e) => set("category", e.target.value)}>
+              {cats.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+            <Field label="Level">
+              <select className={hi("level")} value={d.level} onChange={(e) => set("level", e.target.value)}>
+                {levels.map((x) => (
+                  <option key={x} value={x}>
+                    {t(x)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Language">
+              <select className={hi("language")} value={d.language} onChange={(e) => set("language", e.target.value)}>
+                {courseLanguages.map((x) => (
+                  <option key={x} value={x}>
+                    {t(x)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Instructors" error={errs.instructor_ids} hint="Optional. The first one is the lead; you can add more later." wide>
+            <InstructorPicker value={teachers} onChange={(ids) => setTeachers(ids)} />
+          </Field>
+          <Field label="Summary" hint="Optional. One or two sentences learners see on the course page." wide>
+            <textarea className={hi("summary", areaCls)} value={d.summary} onChange={(e) => set("summary", e.target.value)} />
+          </Field>
         </div>
-      </div>
-    );
-  }
 
-  const range = (a: number, b: number) =>
-    Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  return (
-    <WithSide
-      side={
-        <>
-          <CoursePreview
-            title={topic}
-            placeholder="AI writes the title from your topic"
-            department={basics.department_id}
-            category={basics.category}
-            type={basics.type}
-            level={basics.level}
-            language={basics.language}
-            instructors={names}
-            lessons={size.modules * size.lessons_per_module}
-          />
-          <Steps
-            title="How AI writing works"
-            steps={[
-              "AI writes the title, summary, outcomes and every lesson: notes, video scripts, quizzes and a lab",
-              "It's saved as a draft, marked as written by AI",
-              "Add your lesson videos and check every [Verify] note against the current law",
-              "Send it for review, then publish",
-            ]}
-          />
-        </>
-      }
-    >
-      <FormSheet
-        className="w-full"
-        onSubmit={submit}
-        footer={
-          <>
-            <span className="mr-auto text-sm">
-              {errs.form ? (
-                <span className="text-rose">
-                  {errs.form}{" "}
-                  {errs.code === "ai_unavailable" && (
-                    <Link href="/admin/ai" className="font-semibold underline">
-                      {t("Set up the key")}
-                    </Link>
-                  )}
-                </span>
-              ) : (
-                <span className="text-faint">
-                  {t(
-                    "Saved as a draft for an expert to check before publishing.",
-                  )}
-                </span>
+        {/* only used when AI writes the course */}
+        <div className="border-t border-line px-4 py-4 sm:px-6">
+          <p className="flex items-center gap-1.5 text-sm font-semibold">
+            <Sparkles size={14} className="text-accent-ink" /> {t("For Write with AI")}
+          </p>
+          <p className="text-xs text-faint">{t("Only Write with AI uses these, to size and aim the lessons. If you add the lessons yourself, skip them.")}</p>
+          <div className="mt-3 grid gap-x-5 gap-y-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Modules">
+                <select className={hi("modules")} value={d.modules} onChange={(e) => set("modules", +e.target.value)}>
+                  {range(2, 12).map((x) => (
+                    <option key={x} value={x}>
+                      {n(x)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Lessons each">
+                <select className={hi("lessons_per_module")} value={d.lessons_per_module} onChange={(e) => set("lessons_per_module", +e.target.value)}>
+                  {range(2, 8).map((x) => (
+                    <option key={x} value={x}>
+                      {n(x)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <Field label="Who is it for?" hint="e.g. new C&F agent staff">
+              <input className={hi("audience")} value={d.audience} onChange={(e) => set("audience", e.target.value)} autoComplete="off" />
+            </Field>
+            <Field label="Anything to cover or avoid?" hint="Laws, SROs, forms or cases to include." wide>
+              <textarea className={hi("notes", areaCls)} value={d.notes} onChange={(e) => set("notes", e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-line bg-surface-2 px-4 py-3 sm:px-6 sm:py-4">
+          {errs.form ? (
+            <span className="mr-auto text-sm text-rose">
+              {errs.form}{" "}
+              {(errs.code === "ai_unavailable" || errs.code === "agent_off") && (
+                <Link href="/admin/ai" className="font-semibold underline">
+                  {t("Open AI agents")}
+                </Link>
               )}
             </span>
-            <Link href="/admin/courses" className="btn btn-ghost !rounded-lg">
-              {t("Cancel")}
-            </Link>
-            <button className="btn btn-primary !rounded-lg" disabled={busy}>
-              {busy ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : (
-                <Sparkles size={15} />
-              )}{" "}
-              {t("Write the course")}
-            </button>
-          </>
-        }
-      >
-        <RequiredNote />
-        <Field
-          label="What should the course teach?"
-          error={errs.topic}
-          wide
-          required
-        >
-          <input
-            className={inputCls}
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder={t(
-              "e.g. Bonded warehouse procedures for garment exporters",
-            )}
-            autoComplete="off"
-          />
-        </Field>
-        <BasicFields v={basics} set={setBasics} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Modules">
-            <select
-              className={inputCls}
-              value={size.modules}
-              onChange={(e) => setSize({ ...size, modules: +e.target.value })}
-            >
-              {range(2, 12).map((x) => (
-                <option key={x} value={x}>
-                  {n(x)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Lessons each">
-            <select
-              className={inputCls}
-              value={size.lessons_per_module}
-              onChange={(e) =>
-                setSize({ ...size, lessons_per_module: +e.target.value })
-              }
-            >
-              {range(2, 8).map((x) => (
-                <option key={x} value={x}>
-                  {n(x)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          ) : (
+            <span className="mr-auto text-xs text-faint">{t("It's saved as a draft. Nothing is published yet.")}</span>
+          )}
+          <button type="button" className="btn btn-glass !rounded-lg" disabled={!!busy} onClick={writeWithAi}>
+            {busy === "ai" ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {t("Write with AI")}
+          </button>
+          <button type="submit" className="btn btn-primary !rounded-lg" disabled={!!busy}>
+            {busy === "blank" && <Loader2 size={15} className="animate-spin" />} {t("Save and continue to Lessons")} <ArrowRight size={15} />
+          </button>
         </div>
-        <Field
-          label="Instructors"
-          error={errs.instructor_ids}
-          hint="Optional. The first one is the lead."
-          wide
-        >
-          <InstructorPicker
-            value={teachers}
-            onChange={(ids, ns) => (setTeachers(ids), setNames(ns))}
-          />
-        </Field>
-        <Field
-          label="Who is it for?"
-          hint="Optional, e.g. new C&F agent staff."
-          wide
-        >
-          <input
-            className={inputCls}
-            value={audience}
-            onChange={(e) => setAudience(e.target.value)}
-            autoComplete="off"
-          />
-        </Field>
-        <Field
-          label="Anything AI should cover or avoid?"
-          hint="Optional. Laws, forms or cases to include."
-          wide
-        >
-          <textarea
-            className={areaCls}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </Field>
-      </FormSheet>
-    </WithSide>
+      </form>
+
+      <CourseChat draft={d} onApply={apply} onWrite={writeWithAi} onBlank={createBlank} busy={!!busy} />
+    </>
   );
 }

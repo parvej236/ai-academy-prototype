@@ -65,7 +65,7 @@ async def test_save_test_use_and_remove_key(client: AsyncClient, monkeypatch: py
 
         used: list[str] = []
 
-        async def fake_write(req: dict, dept_name: str, cfg: object) -> tuple[course_ai._GenCourse, str]:
+        async def fake_write(req: dict, dept_name: str, cfg: object, temperature: float = 0.5) -> tuple[course_ai._GenCourse, str]:
             used.append(cfg.api_key)  # type: ignore[attr-defined]
             raise RuntimeError("stop here")
 

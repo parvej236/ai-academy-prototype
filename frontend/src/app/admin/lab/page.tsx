@@ -257,7 +257,7 @@ export default function AdminLab() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={t("Review attempt")}>
         {edit && (
           <div className="space-y-4">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border border-line bg-[#faf9f7] p-4 text-sm">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border border-line bg-surface-2 p-4 text-sm">
               <dt className="text-faint">{t("Learner")}</dt>
               <dd>{edit.student}</dd>
               <dt className="text-faint">{t("Case")}</dt>
@@ -270,7 +270,7 @@ export default function AdminLab() {
               <input type="range" min={0} max={100} value={score} onChange={(e) => setScore(+e.target.value)} className="w-full accent-[var(--accent)]" />
             </Field>
             <Field label="Reason" hint="Saved to the audit log. Needed when you change the AI score." required={score !== edit.score}>
-              <textarea rows={3} className="field !rounded-lg !bg-white" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea rows={3} className="field !rounded-lg !bg-surface" value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
             <div className="flex justify-end gap-2">
               <button className="btn btn-ghost !rounded-lg" onClick={() => setEdit(null)}>

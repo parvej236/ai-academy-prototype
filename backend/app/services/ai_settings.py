@@ -8,6 +8,7 @@ saved key, GEMINI_API_KEY from backend/.env is used.
 Rotating JWT_SECRET makes a saved key unreadable; the panel then asks for it
 again."""
 
+import asyncio
 import base64
 import hashlib
 import time
@@ -23,7 +24,9 @@ from app.models import AppSetting, User
 
 KEY = "ai"
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-MODELS = ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite")
+MODELS = ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-flash-latest", "gemini-flash-lite-latest")  # 2.5-flash-lite was retired by Google
+# a lighter model to try when the chosen one is overloaded
+FALLBACK = {"gemini-2.5-flash": "gemini-flash-lite-latest", "gemini-2.5-pro": "gemini-2.5-flash", "gemini-flash-latest": "gemini-flash-lite-latest"}
 
 
 def _fernet() -> Fernet:
@@ -142,24 +145,46 @@ class AiError(RuntimeError):
     """A Gemini call that failed, with a message safe to show an admin."""
 
 
-async def gemini_json(cfg: AiConfig, system: str, prompt: str, schema: dict, *, max_tokens: int = 16000, temperature: float = 0.5, timeout: int = 90) -> dict:
+async def post_gemini(client: httpx.AsyncClient, cfg: AiConfig, payload: dict) -> tuple[httpx.Response, str]:
+    """POST to generateContent, riding out Google's "overloaded" answers.
+
+    500/503 usually clear within a few seconds: try the chosen model three
+    times with a short pause, then once on a lighter fallback model. If the
+    fallback fails too, the answer is reported as 503 (busy), not as the
+    fallback's own error. Returns the response and the model that answered."""
+    models = [cfg.model, *([FALLBACK[cfg.model]] if cfg.model in FALLBACK else [])]
+    for attempt in range(len(models) + 2):
+        model = models[0] if attempt < 3 else models[-1]
+        r = await client.post(f"{GEMINI_BASE}/{model}:generateContent", headers={"x-goog-api-key": cfg.api_key}, json=payload)
+        if r.status_code not in (500, 503) or attempt == len(models) + 1:
+            break
+        if attempt < 2:
+            await asyncio.sleep(1.5 * (attempt + 1))
+    if model != cfg.model and r.status_code != 200:
+        r = httpx.Response(503)
+    return r, model
+
+
+async def gemini_json(cfg: AiConfig, system: str, prompt: str, schema: dict, *, max_tokens: int = 16000, temperature: float = 0.5, timeout: int = 90, history: list[dict] | None = None) -> dict:
     """One Gemini call that must answer JSON in `schema`."""
     import json
 
     payload = {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [*(history or []), {"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema, "temperature": temperature, "maxOutputTokens": max_tokens},
     }
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
-            r = await client.post(f"{GEMINI_BASE}/{cfg.model}:generateContent", headers={"x-goog-api-key": cfg.api_key}, json=payload)
+            r, _ = await post_gemini(client, cfg, payload)
     except httpx.TimeoutException as e:
         raise AiError("Gemini took too long to answer. Try again, or ask for less.") from e
     except httpx.HTTPError as e:
         raise AiError("Couldn't reach Google. Check the server's internet connection.") from e
     if r.status_code == 429:
         raise AiError("Gemini is limiting requests right now. Wait a minute and try again.")
+    if r.status_code in (500, 503):
+        raise AiError("Gemini is busy right now (Google's side). Try again in a moment.")
     if r.status_code != 200:
         raise AiError(f"Gemini answered HTTP {r.status_code}. Check the key in AI agents → Connection.")
     data = r.json()

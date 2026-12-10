@@ -123,6 +123,65 @@ async def save_file(file: UploadFile) -> tuple[str, int]:
     return FILE_PREFIX + name, size
 
 
+async def save_drive_file(file: UploadFile) -> tuple[str, str, int]:
+    """A Drive upload: same file types and checks as lesson documents, kept in
+    MEDIA_DIR/drive and served only through the Drive's own endpoint."""
+    ext = Path(file.filename or "").suffix.lower().lstrip(".")
+    if ext not in FILE_TYPES:
+        raise ApiError(415, "bad_type", "Upload a PDF, Word, PowerPoint, Excel, text or image file.")
+    head = await file.read(CHUNK)
+    if not _file_ok(ext, head):
+        raise ApiError(415, "bad_type", f"That file isn't a real .{ext} file.")
+    name, size = await _store(file, "drive", ext, head, settings.MAX_FILE_MB)
+    return name, ext, size
+
+
+IMAGE_PREFIX = "/api/v1/media/images/"
+IMAGE_NAME = re.compile(r"^[0-9a-f]{32}\.(png|jpg|webp)$")
+IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+MAX_IMAGE_MB = 5
+
+
+def _image_kind(head: bytes) -> str | None:
+    if head.startswith(b"\x89PNG"):
+        return "png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+async def save_image(file: UploadFile) -> str:
+    """A public picture (department covers): PNG, JPEG or WebP up to 5 MB,
+    checked by its first bytes, kept in MEDIA_DIR/images."""
+    head = await file.read(CHUNK)
+    ext = _image_kind(head)
+    if not ext:
+        raise ApiError(415, "not_image", "Upload a JPG, PNG or WebP picture.")
+    name, _ = await _store(file, "images", ext, head, MAX_IMAGE_MB)
+    return IMAGE_PREFIX + name
+
+
+def image_path_for(name: str) -> Path | None:
+    if not IMAGE_NAME.match(name):
+        return None
+    p = _dir("images") / name
+    return p if p.is_file() else None
+
+
+def delete_image(url: str) -> None:
+    if url.startswith(IMAGE_PREFIX) and (p := image_path_for(url.removeprefix(IMAGE_PREFIX))):
+        p.unlink(missing_ok=True)
+
+
+def drive_path_for(name: str) -> Path | None:
+    if not FILE_NAME.match(name):
+        return None
+    p = _dir("drive") / name
+    return p if p.is_file() else None
+
+
 def path_for(name: str) -> Path | None:
     if not VIDEO_NAME.match(name):
         return None

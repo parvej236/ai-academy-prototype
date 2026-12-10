@@ -27,7 +27,8 @@ frontend/src/
     books.tsx          book cover, book card, QR renderer and download, stall illustration
     plan-picker.tsx    plan cards + checkout, and the PlanGate shown to accounts without a plan
     social-auth.tsx    Google and Apple sign-in buttons
-    assistant.tsx      "Ask AI Academy" panel: mascot, docked resizable right sidebar, Gemini + fallback matcher
+    ai-mark.tsx        the AI mascot (used by the course planning chat)
+    course-chat.tsx    New course planning chat: docked, resizable right sidebar
     illustrations/     SVG illustrations and course category glyphs
   lib/
     data.ts            all dummy data and types (the future API contract)

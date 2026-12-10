@@ -1,7 +1,8 @@
 """Passwords, tokens and one-time codes.
 
 - Passwords: Argon2id (argon2-cffi defaults), rehashed when parameters change.
-- Access token: short-lived JWT (HS256) carrying the user id, role and session id.
+- Access token: short-lived JWT (HS256) carrying the user id and session id.
+  Permissions are read from the database on each request, so role changes apply at once.
 - Refresh token: opaque random string; only its SHA-256 is stored, rotated on use.
 - One-time codes: 6 digits, stored as an HMAC so a database leak doesn't reveal them.
 """
@@ -52,11 +53,10 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-def create_access_token(user_id: UUID, role: str, session_id: UUID) -> str:
+def create_access_token(user_id: UUID, session_id: UUID) -> str:
     issued = now()
     payload = {
         "sub": str(user_id),
-        "role": role,
         "sid": str(session_id),
         "typ": "access",
         "iat": issued,

@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   CircleX,
   Download,
+  ExternalLink,
+  ListChecks,
   Loader2,
   RotateCcw,
 } from "lucide-react";
@@ -12,8 +14,9 @@ import { Badge, cx } from "@/components/ui";
 import { MarkdownView } from "@/components/markdown";
 import { VideoPlayer } from "@/components/lesson-video";
 import {
-  FileIcon,
+  ResourceIcon,
   fileHref,
+  isLink,
   type Attachment,
 } from "@/components/attachments-field";
 import { api, errorText } from "@/lib/api";
@@ -32,7 +35,7 @@ type Question = {
 export type LessonContent = {
   id: string;
   title: string;
-  kind: "video" | "reading" | "quiz" | "lab";
+  kind: "video" | "reading" | "quiz";
   minutes: number;
   preview: boolean;
   body: string;
@@ -57,8 +60,9 @@ type Checked = {
   results: Result[];
 };
 
-/* Shows one lesson as a learner sees it: the video, the text, files to
-   download, and a quiz they can answer and check. */
+/* Shows one lesson as a learner sees it, in order: the video, the notes,
+   resources to download or open, and the quiz they answer and check. Each
+   part shows only when the lesson has it. */
 export function LessonViewer({
   slug,
   lessonId,
@@ -98,10 +102,16 @@ export function LessonViewer({
   if (state.err || !state.lesson)
     return <p className="py-10 text-sm text-rose">{state.err}</p>;
   const l = state.lesson;
+  if (!l.video_url && !l.body.trim() && !l.attachments.length && !l.questions.length)
+    return (
+      <p className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-faint">
+        {t("This lesson's material isn't up yet. Check back soon.")}
+      </p>
+    );
 
   return (
     <div className="space-y-5">
-      {l.kind === "video" && l.video_url && (
+      {l.video_url && (
         <VideoPlayer
           video={{
             video_source: l.video_source,
@@ -111,43 +121,48 @@ export function LessonViewer({
           className="!max-w-none"
         />
       )}
-      {l.kind === "video" && !l.video_url && (
-        <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-faint">
-          {t("The video for this lesson isn't up yet.")}
-        </p>
-      )}
       {l.body.trim() && <MarkdownView text={l.body} hideNotes />}
       {l.attachments.length > 0 && (
         <div>
           <p className="mb-2 text-sm font-semibold">
-            {t(l.kind === "lab" ? "Case documents" : "Files")}
+            {t("Resources")}{" "}
+            <span className="font-normal text-faint">· {t("download or open")}</span>
           </p>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-white">
-            {l.attachments.map((a) => (
-              <li key={a.url}>
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+            {l.attachments.map((a, i) => (
+              <li key={a.url + i}>
                 <a
                   href={fileHref(a)}
                   target="_blank"
                   rel="noopener"
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-[#faf9f7]"
+                  className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-surface-2"
                 >
-                  <FileIcon name={a.name} />
+                  <ResourceIcon a={a} />
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {a.name}
                   </span>
-                  {a.size > 0 && (
+                  {isLink(a) ? (
+                    <span className="text-xs text-faint">{t("Link")}</span>
+                  ) : a.size > 0 && (
                     <span className="text-xs text-faint">
                       {fmtSize(a.size)}
                     </span>
                   )}
-                  <Download size={15} className="text-faint" />
+                  {isLink(a) ? <ExternalLink size={15} className="text-faint" /> : <Download size={15} className="text-faint" />}
                 </a>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {l.kind === "quiz" && <QuizTaker slug={slug} lesson={l} />}
+      {l.questions.length > 0 && (
+        <div className={cx((l.video_url || l.body.trim() || l.attachments.length > 0) && "border-t border-line pt-5")}>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <ListChecks size={16} className="text-accent-ink" /> {t("Lesson quiz")}
+          </p>
+          <QuizTaker slug={slug} lesson={l} />
+        </div>
+      )}
     </div>
   );
 }
@@ -192,7 +207,7 @@ function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
           className={cx(
             "flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3",
             checked.total === 0
-              ? "border-line bg-[#faf9f7]"
+              ? "border-line bg-surface-2"
               : checked.passed
                 ? "border-mint/40 bg-mint/10"
                 : "border-rose/40 bg-rose/10",
@@ -248,7 +263,7 @@ function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
           return (
             <li
               key={q.id}
-              className="rounded-lg border border-line bg-white p-4"
+              className="rounded-lg border border-line bg-surface p-4"
             >
               <div className="flex items-start gap-3">
                 <span className="tnum text-sm font-semibold text-faint">
@@ -276,7 +291,7 @@ function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
               {q.type === "text" ? (
                 <div className="mt-3">
                   <textarea
-                    className="field min-h-24 !rounded-lg !bg-white py-2.5"
+                    className="field min-h-24 !rounded-lg !bg-surface py-2.5"
                     value={(picked as string) ?? ""}
                     onChange={(e) =>
                       setAnswers({ ...answers, [q.id]: e.target.value })
@@ -296,7 +311,7 @@ function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
                     </p>
                   )}
                   {r?.model_answer && (
-                    <div className="mt-3 rounded-lg bg-[#faf9f7] p-3 text-sm">
+                    <div className="mt-3 rounded-lg bg-surface-2 p-3 text-sm">
                       <p className="mb-1 font-semibold">{t("Model answer")}</p>
                       <MarkdownView text={r.model_answer} hideNotes />
                     </div>

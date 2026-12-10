@@ -172,7 +172,7 @@ export function LessonVideoField({
   return (
     <div>
       <div
-        className="mb-2.5 inline-flex rounded-lg border border-line bg-white p-0.5 text-sm"
+        className="mb-2.5 inline-flex rounded-lg border border-line bg-surface p-0.5 text-sm"
         role="tablist"
       >
         {(
@@ -201,7 +201,7 @@ export function LessonVideoField({
 
       {mode === "upload" ? (
         progress !== null ? (
-          <div className="rounded-lg border border-line bg-white px-4 py-6">
+          <div className="rounded-lg border border-line bg-surface px-4 py-6">
             <p className="mb-2 flex items-center gap-2 text-sm font-medium">
               <Loader2 size={15} className="animate-spin text-accent" />{" "}
               {t("Uploading…")}{" "}
@@ -225,7 +225,7 @@ export function LessonVideoField({
             }}
             className={cx(
               "flex flex-col items-center rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors",
-              drag ? "border-accent bg-accent/5" : "border-line bg-white",
+              drag ? "border-accent bg-accent/5" : "border-line bg-surface",
             )}
           >
             <UploadCloud size={26} className="text-faint" />

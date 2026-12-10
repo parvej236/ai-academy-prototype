@@ -6,11 +6,14 @@ import {
   FileSpreadsheet,
   FileText,
   FileType2,
+  ExternalLink,
   Image as ImageIcon,
+  Link2,
   Loader2,
   Paperclip,
   Presentation,
   Trash2,
+  Plus,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -19,14 +22,16 @@ import { fmtSize } from "@/lib/video";
 import { uploadWithProgress } from "@/lib/upload";
 import { useT } from "@/lib/i18n";
 
-export type Attachment = { url: string; name: string; size: number };
+/* A lesson resource: an uploaded file, or a link to a page elsewhere. */
+export type Attachment = { kind?: "file" | "link"; url: string; name: string; size: number };
+export const isLink = (a: Attachment) => a.kind === "link";
 
 const ACCEPT =
   ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg";
 const MAX_MB = 50;
 
 export const fileHref = (a: Attachment) =>
-  `${a.url}?download=${encodeURIComponent(a.name)}`;
+  isLink(a) ? a.url : `${a.url}?download=${encodeURIComponent(a.name)}`;
 
 export function FileIcon({ name, size = 18 }: { name: string; size?: number }) {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -53,7 +58,22 @@ export function FileIcon({ name, size = 18 }: { name: string; size?: number }) {
   return <Icon size={size} className={cx("shrink-0", tone)} />;
 }
 
-/* Files learners open or download with the lesson (handouts, case papers). */
+/* An icon for a resource: the file's type, or a link. */
+export function ResourceIcon({ a, size = 18 }: { a: Attachment; size?: number }) {
+  return isLink(a) ? <Link2 size={size} className="shrink-0 text-cyan" /> : <FileIcon name={a.name} size={size} />;
+}
+
+const linkProblem = (url: string) => {
+  try {
+    const u = new URL(url.trim());
+    return ["https:", "http:"].includes(u.protocol) ? "" : "Links must start with https://";
+  } catch {
+    return "Paste the full address, starting with https://";
+  }
+};
+
+/* Resources learners open or download with the lesson: files (slides,
+   PDFs, forms) and links (an SRO on the NBR site, a video elsewhere). */
 export function AttachmentsField({
   value,
   onChange,
@@ -72,6 +92,17 @@ export function AttachmentsField({
   );
   const [err, setErr] = useState("");
   const [drag, setDrag] = useState(false);
+  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
+  const addLink = () => {
+    if (!link) return;
+    const bad = linkProblem(link.url);
+    if (bad) return setErr(t(bad));
+    const url = link.url.trim();
+    const name = link.name.trim() || new URL(url).hostname;
+    onChange([...value, { kind: "link", url, name, size: 0 }]);
+    setLink(null);
+    setErr("");
+  };
 
   const add = async (files: FileList | File[]) => {
     setErr("");
@@ -106,19 +137,23 @@ export function AttachmentsField({
   return (
     <div>
       {value.length > 0 && (
-        <ul className="mb-2 divide-y divide-line rounded-lg border border-line bg-white">
+        <ul className="mb-2 divide-y divide-line rounded-lg border border-line bg-surface">
           {value.map((a, i) => (
             <li
-              key={a.url}
+              key={a.url + i}
               className="flex items-center gap-3 px-3 py-2.5 text-sm"
             >
-              <FileIcon name={a.name} />
+              <ResourceIcon a={a} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{a.name}</span>
-                {a.size > 0 && (
-                  <span className="block text-xs text-faint">
-                    {fmtSize(a.size)}
-                  </span>
+                {isLink(a) ? (
+                  <span className="block truncate text-xs text-faint">{a.url}</span>
+                ) : (
+                  a.size > 0 && (
+                    <span className="block text-xs text-faint">
+                      {fmtSize(a.size)}
+                    </span>
+                  )
                 )}
               </span>
               <a
@@ -129,7 +164,7 @@ export function AttachmentsField({
                 aria-label={`${t("Open")} ${a.name}`}
                 title={t("Open")}
               >
-                <Download size={14} />
+                {isLink(a) ? <ExternalLink size={14} /> : <Download size={14} />}
               </a>
               {!disabled && (
                 <button
@@ -149,7 +184,7 @@ export function AttachmentsField({
       {uploading.map((u) => (
         <div
           key={u.name}
-          className="mb-2 rounded-lg border border-line bg-white px-3 py-2.5 text-sm"
+          className="mb-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm"
         >
           <p className="mb-1.5 flex items-center gap-2">
             <Loader2 size={14} className="animate-spin text-accent" />{" "}
@@ -175,7 +210,7 @@ export function AttachmentsField({
           }}
           className={cx(
             "flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3.5",
-            drag ? "border-accent bg-accent/5" : "border-line bg-white",
+            drag ? "border-accent bg-accent/5" : "border-line bg-surface",
           )}
         >
           <UploadCloud size={20} className="text-faint" />
@@ -195,6 +230,13 @@ export function AttachmentsField({
           >
             <Paperclip size={14} /> {t("Add files")}
           </button>
+          <button
+            type="button"
+            className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]"
+            onClick={() => setLink({ name: "", url: "" })}
+          >
+            <Link2 size={14} /> {t("Add a link")}
+          </button>
           <input
             ref={input}
             type="file"
@@ -206,6 +248,33 @@ export function AttachmentsField({
               (e.target.value = "")
             )}
           />
+        </div>
+      )}
+      {link && (
+        <div className="mt-2 grid gap-2 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[1fr_1.4fr_auto]">
+          <input
+            className="field !rounded-lg"
+            placeholder={t("Title, e.g. SRO 123 on the NBR site")}
+            value={link.name}
+            maxLength={200}
+            onChange={(e) => setLink({ ...link, name: e.target.value })}
+          />
+          <input
+            className="field !rounded-lg"
+            placeholder="https://"
+            value={link.url}
+            autoFocus
+            onChange={(e) => setLink({ ...link, url: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addLink())}
+          />
+          <span className="flex gap-2">
+            <button type="button" className="btn btn-primary !h-10 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]" onClick={addLink}>
+              <Plus size={14} /> {t("Add")}
+            </button>
+            <button type="button" className="btn btn-ghost !h-10 !rounded-lg !px-2.5" onClick={() => (setLink(null), setErr(""))} aria-label={t("Cancel")}>
+              <X size={15} />
+            </button>
+          </span>
         </div>
       )}
       {err && (

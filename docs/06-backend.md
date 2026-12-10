@@ -40,8 +40,8 @@ The frontend reaches the API through its own origin. `next.config.ts` proxies `/
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15 and 30 by default |
 | `ALLOWED_ORIGINS` | Comma-separated frontend origins allowed to make state-changing requests |
 | `COOKIE_SECURE` | `true` in production (HTTPS) |
-| `SMTP_*` | Email for verification and reset codes. Without `SMTP_HOST`, codes are written to the server log. |
-| `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` | Turn on Google and Apple sign-in for learners (ID-token verification). The buttons only appear when these are set. |
+| `SMTP_*` | Fallback email settings for verification and reset codes. Admins normally set these in **Admin → Email and sign-in → Email (SMTP)**; settings saved there win. With neither, codes are written to the server log. |
+| `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` | Google and Apple sign-in (ID-token verification). Google is normally set in **Admin → Email and sign-in → Google sign-in**, which wins over `GOOGLE_CLIENT_ID`. The buttons only appear once configured. |
 | `SEED_DEMO_PASSWORD` | Only for `python -m app.seed --demo-users` (local testing) |
 | `MEDIA_DIR`, `MAX_VIDEO_MB`, `MAX_FILE_MB` | Where uploads are kept (`media`), and the size limits for videos (2048) and lesson files (50) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS` | Optional fallback for AI course writing (Google Gemini). Admins normally set the key in **Admin → AI agents → Connection** instead; a key saved there wins. Without any key, **Write with AI** answers 503 and everything else works. |
@@ -53,9 +53,9 @@ There are no demo or shared logins. Accounts are created these ways:
 | Who | How |
 |---|---|
 | **Initial admin, mentor and student** | Created automatically when the API starts, from `INIT_*` settings in `backend/.env` (`app/services/bootstrap.py`) |
-| **Students** | Sign up at `/signup` (email code), or with Google or Apple once configured |
-| **More mentors and admins** | An admin creates them in **Admin → Users → Add user**. A temporary password is shown once, and they change it in Settings. |
-| **By hand on the server** | `python -m app.cli create-admin --email … --name …`. It asks for the password twice without showing it. |
+| **Students** | Sign up at `/signup` with full name, email, mobile number, password and an optional occupation, then a 6-digit email code. Or with Google or Apple once configured. |
+| **Staff** | An admin creates them in **Admin → Users → Add user** and ticks their roles. A temporary password is shown once, and they change it in Settings. |
+| **By hand on the server** | `python -m app.cli create-admin --email … --name …` makes a super admin. It asks for the password twice without showing it. |
 
 **The initializer.** On every start the API checks the three `INIT_*` accounts:
 - **Creating them.** Each is created only if no account uses that email. The student also gets `INIT_STUDENT_PLAN` (Professional by default).
@@ -69,62 +69,54 @@ There are no demo or shared logins. Accounts are created these ways:
 | `INIT_MENTOR_EMAIL`, `INIT_MENTOR_NAME`, `INIT_MENTOR_PASSWORD` | The initial mentor |
 | `INIT_STUDENT_EMAIL`, `INIT_STUDENT_NAME`, `INIT_STUDENT_PASSWORD`, `INIT_STUDENT_PLAN` | The initial student and their plan (`none`, `monthly`, `professional`, `firm`) |
 
-More commands: `python -m app.cli set-role --email … --role mentor`, `set-password --email …`, `list-staff`.
+More commands: `python -m app.cli grant-role --email … --role mentor`, `revoke-role --email … --role <key>`, `set-password --email …`, `list-staff`.
 
-The login page has **Student, Mentor and Admin** tabs. The server checks the chosen role against the account:
-- After a correct password, a wrong tab answers `role_mismatch` and the page switches to the right tab.
-- A wrong password reveals nothing.
-- After login, each role lands in its own portal: `/app`, `/mentor` or `/admin`.
-- The portals admit only their role. The exceptions are that admins may open the mentor portal, and staff may use the community.
-- The API enforces the same rules on every endpoint.
+### Roles, permissions and panels
 
-`python -m app.seed --demo-users` still adds sample learners for local testing. It refuses to run with `APP_ENV=prod`. Don't use it on a real database.
+Everyone logs in the same way (email or mobile number, and password) and lands on the student dashboard at `/app`. What else they see depends on their roles:
 
-## Accounts and security
+- **Roles** live in the `access_roles` table and are managed in **Admin → Roles and permissions** (`/admin/access`). A person can hold any number of roles (`user_access_roles`). No role means a student.
+- **Permissions** are fixed in code (`app/core/permissions.py`): `mentor.panel` opens the mentor panel, and each admin feature (`courses`, `books`, `users`, `roles`, `integrations`, …) is one key. Any admin key opens the admin panel, showing only those features.
+- **Built-in roles:** *Super admin* (`*`, everything, now and later; can't be edited) and *Mentor* (`mentor.panel`). Custom roles can't hold `*`.
+- **Panel switcher.** People with more than the student dashboard switch panels from the top bar (and the profile menu). `/mentor` and `/admin` show a "no access" page without the matching access, and so does any admin page whose permission is missing.
+- **Checked on every request.** Permissions are read from the database each time, not from the token, so a role change applies at once. The API checks the same permissions as the menu.
 
-- **Sign-up.** Name, email, optional mobile and password. The account starts as `pending`, and a 6-digit code is emailed. Verifying the code activates the account and signs the person in. Repeating sign-up for an unverified email updates it, rather than failing.
-- **Login** by email or mobile number. Unknown accounts get the same error and the same response time as wrong passwords, so login can't be used to find out who has an account.
-- **Lockout.** Five wrong passwords lock the account for 15 minutes. Admins can unlock it early.
-- **One-time codes** last 10 minutes and allow 5 attempts. A new code can be requested after 60 seconds. Codes are stored as HMACs, so a database leak doesn't reveal them.
-- **Sessions.** Every sign-in is a row in `auth_sessions` (one per device).
-  - The access token (15 min) names its session. Logging out, or an admin revoking the session, ends access immediately instead of when the token expires.
-  - Refresh tokens rotate on every use. If an old token comes back after the grace window, that suggests it was stolen, so the whole session family is ended.
-  - Two tabs refreshing at once is detected and simply retried.
-- **Cookies.**
-  - `aia_access` (path `/`) and `aia_refresh` (path `/api/v1/auth`) are httpOnly and SameSite=Lax, and Secure in production.
-  - `aia_hint` is a readable flag with no secret in it. It tells the frontend a session may exist, so anonymous visitors make no session calls.
-- **CSRF.** On top of SameSite cookies, any POST, PUT, PATCH or DELETE from an origin not in `ALLOWED_ORIGINS` is refused.
-- **Password reset.**
-  - It works by email code and signs the person out on every device.
-  - "Forgot password" gives the same answer for unknown emails.
-  - A completed reset also counts as verifying the email.
-- **Changing a password** signs out the person's other devices.
-- **Google and Apple.**
-  - With client IDs set, `POST /auth/oauth/{provider}` verifies the provider's ID token against its published keys. It then signs in the linked account, links an existing account with the same verified email, or creates a new one.
-  - `GET /auth/providers` tells the login page which providers are configured. Without client IDs the buttons don't appear at all, and nothing is faked.
-  - Google uses the official Google Identity Services button. Apple uses Sign in with Apple JS in popup mode, which needs `APPLE_REDIRECT_URI`.
-- **Plans gate features.** Courses, enrolments, progress, live registration and the community answer `402 plan_required` for students without a plan. Mentors and admins have full access. The book stall never needs a plan.
-- **Audit log.** Sign-ups, logins, lockouts, resets, admin changes, subscriptions and orders are written to `audit_log` with the actor and IP address.
-- **Errors** always look like `{"detail": {"code", "message", ...}}`. Validation errors add `fields` (one message per field), which the frontend shows beside each input.
-
-## User management (admins)
-
-In the frontend, `/admin/users` lists accounts. **Add user** opens its own page (`/admin/users/new`): details, role and a generated or chosen password. Clicking a user opens their page (`/admin/users/{id}`), where you can edit name, email, mobile, company, role and access, run security actions, see their recent activity, and close the account (type their email to confirm). These endpoints serve those pages:
+Guards against escalation:
+- Only a super admin can grant or remove Super admin, or change a super admin's account.
+- Nobody can give a role, or add a permission to a role, that they don't have themselves.
+- Nobody can change their own roles, suspend themselves, or remove the last active super admin.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /admin/users` | Search by name, email, mobile or company; filter by role, status and plan; sort; paginate |
-| `GET /admin/users/stats` | Totals by role and status, people with a plan, new this week |
+| `GET /admin/permissions` | The permission list, grouped as in the admin menu |
+| `GET /admin/roles` | Roles with their permissions and how many people hold each |
+| `POST /admin/roles`, `PATCH /admin/roles/{id}`, `DELETE /admin/roles/{id}` | Add, change and delete roles (built-in roles can't be deleted) |
+
+### Email and Google sign-in settings
+
+**Admin → Email and sign-in** (permission `integrations`):
+
+- **Email (SMTP).** Has Gmail, Outlook and custom presets, plus a step-by-step Gmail App Password guide. **Send test** tries the form's settings without saving them. The password is stored encrypted and never returned. Endpoints: `GET/PUT/DELETE /admin/settings/mail` and `POST /admin/settings/mail/test`.
+- **Google sign-in.** Has a guide (Google Cloud Console → OAuth consent screen → OAuth client ID of type Web application → Authorized JavaScript origins), the Client ID and an on/off switch. No client secret is needed. Endpoints: `GET/PUT /admin/settings/google`.
+
+## User management (admins)
+
+In the frontend, `/admin/users` lists accounts. **Add user** opens its own page (`/admin/users/new`): details, occupation, roles (any number) and a generated or chosen password. Clicking a user opens their page (`/admin/users/{id}`), where you can edit name, email, mobile, company, occupation, roles and access, run security actions, see their recent activity, and close the account (type their email to confirm). These endpoints serve those pages:
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/users` | Search by name, email, mobile or company; filter by role (a role, any staff, or students only), status and plan; sort; paginate |
+| `GET /admin/users/stats` | Totals per role, staff and students, by status, people with a plan, new this week |
 | `GET /admin/users/{id}` | Profile, plan end date, devices signed in, enrolments and book orders |
 | `POST /admin/users` | Create a learner, mentor or admin. Leave the password empty to generate a temporary one, shown once. |
-| `PATCH /admin/users/{id}` | Change name, email, mobile, company, role or status (active or suspended). Role, email and suspension changes sign the person out at once. |
+| `PATCH /admin/users/{id}` | Change name, email, mobile, company, occupation, roles (`role_ids`) or status (active or suspended). Email and suspension changes sign the person out at once; role changes apply on their next request. |
 | `POST /admin/users/{id}/unlock` | Clear a lockout |
 | `POST /admin/users/{id}/revoke-sessions` | Sign out of every device |
 | `POST /admin/users/{id}/send-reset` | Email a reset code |
 | `DELETE /admin/users/{id}` | Close the account. Personal details are cleared, but the row stays for orders, payments and the audit trail, and the email can be used again. |
 | `GET /admin/audit-log` | Recent activity, filterable by action prefix or user |
 
-Guards stop an admin from removing their own admin role, suspending or closing their own account, or removing the last admin.
+Guards stop an admin from changing their own roles, suspending or closing their own account, or removing the last super admin.
 
 ## Course management
 
@@ -169,21 +161,35 @@ Figures that need checking against current law are marked `[Verify: …]` for th
 | `POST /admin/courses/generate` | admin | Start an AI draft (`202`) |
 | `GET /admin/courses/generate/{job}`, `GET /admin/course-generations` | admin | Job status (`queued`, `running`, `done` with `course_slug`, or `failed` with `error`) and recent jobs |
 
-### Lesson types
+### Planning chat (New course)
 
-Each lesson has a type, and the editor shows only the fields that type uses. The API also clears fields that don't belong, so a quiz never keeps a stray video.
+**Admin → Courses → New course** has one form and a chat on the right. The chat can be resized by dragging its left edge (double-click resets), and the width is remembered. The AI asks short questions and fills in the form as the admin answers. When the basics are covered, it offers **Write with AI** or **Create blank draft**.
 
-| Type | What it holds |
+- `POST /admin/courses/assistant` with `{messages: [{role, text}], form, lang}` returns `{reply, updates, suggestions, ready, action, reply_lang, model}`.
+- **Any language:** the admin can write in English, Bangla or Banglish (Bangla in Latin letters). The AI replies in the same style (`reply_lang`: `en`, `bn` or `banglish`), and its suggestion chips match. The title and summary follow the course language.
+- **Acting from the chat:** messages like "write it", "লিখে দাও" or "likhe dao" set `action: write`, and "khali draft banao" sets `action: blank`. The page then starts Write with AI or creates the blank draft. The action only counts once the form is ready.
+- **In the panel:** a progress bar shows how many of the 7 basics are filled, and tapping a missing item asks about it. Each AI message lists the fields it changed, with an Undo button. A failed turn can be resent with Try again. A mic button takes voice input in Bangla or English, in browsers that support speech recognition.
+- **Checked on the server:** Gemini returns the whole form every turn. The server keeps only valid values that changed: real departments, categories from that department (matched case-insensitively), allowed types, levels and languages, and modules 2–12 and lessons 2–8.
+- **Agent settings and logging:** it runs as the **Course writer** agent, so that agent's on/off switch and model apply. Every turn is logged in AI runs as "Planning chat: …".
+- **Gemini overloaded:** both the chat and Write with AI go through `post_gemini`. A 500 or 503 from Google is tried three times on the chosen model, with short pauses, then once on a lighter model (`gemini-2.5-flash` falls back to `gemini-flash-lite-latest`). If that fails too, the admin sees "Gemini is busy right now". A failed Write with AI job keeps the brief and offers Try again.
+
+### What a lesson holds
+
+A lesson has no type field. Each one can hold any of these, all optional, and learners see them in this order:
+
+| Part | What it is |
 |---|---|
-| Video | A video (below) plus Markdown notes |
-| Reading | Markdown text plus files to read or download |
-| Quiz | Instructions plus questions: single choice, multiple choice or written. Each has points, an explanation, and for written ones a model answer and word limit. The quiz has a pass mark (default 60%) and can shuffle. |
-| Lab | A Markdown case (scenario, documents, tasks, what a good answer covers) plus case documents |
+| Video | An upload, or a YouTube, Vimeo or direct link (below) |
+| Notes | Markdown: the reading, or key points under the video |
+| Resources | Files learners download (PowerPoint, PDF, Word, Excel, text, images) and links (`{"kind": "link", "url": "https://…", "name": …}`), at most 20 |
+| Quiz | Single choice, multiple choice or written questions. Each has points, an explanation, and for written ones a model answer and word limit. The quiz has a pass mark (default 60%) and can shuffle. A quiz with no questions is dropped. |
+
+`lessons.kind` is still stored, but only for the outline icon. The API works it out on save and ignores any value sent: `video` when there is a video, `quiz` when the lesson is mostly its quiz (no resources and under 500 characters of notes), otherwise `reading`. There is no lab type any more; migration `b8e2f4a6c1d3` turned old lab lessons into readings.
 
 **Files.** `POST /admin/uploads/file` takes PDF, Word, PowerPoint, Excel, text, CSV, PNG and JPG up to `MAX_FILE_MB` (default 50), checked by first bytes. Files are stored under `MEDIA_DIR/files` with random names, at most 20 per lesson. `GET /media/files/{name}?download=<name>` serves them; unused files are deleted like videos.
 
 **AI help.** `POST /admin/ai/assist` (admins, or the course's instructors) works on one lesson at a time:
-- `write` and `lab`: draft a reading or a lab case
+- `write`: draft the lesson notes
 - `improve`, `simplify`, `expand`, `bangla`: rework the current text
 - `quiz`: write a set number of single, multiple and written questions at a chosen difficulty, from the module's lesson notes when there are any
 
@@ -227,16 +233,100 @@ Admins set the Gemini API key and model in **Admin → AI agents → Connection*
 | `POST /admin/ai/connection/test` | Test a pasted key, or the saved one |
 | `DELETE /admin/ai/connection/key` | Remove the saved key |
 
+### AI agents, usage and limits
+
+**Admin → AI agents** has three tabs: Connection (above), Agents and Usage and limits.
+
+- **Agents:** `course_writer` (the New course planning chat and Write with AI) and `lesson_assistant`. Each can be switched off, or given its own model and temperature. A switched-off agent answers 503 `agent_off`; nothing is sent to Gemini.
+- **Daily limit:** AI requests per person per day for the lesson assistant (`0` = no limit; super admins aren't limited). Only lesson-assistant calls count toward it, over a rolling 24 hours; course-writer and scheduler chats don't use it up. Over the limit the API answers 429 `ai_limit`.
+- **Logging:** every call is stored in `ai_runs` (agent, person, model, result, time taken, a short task label). Prompts and answers aren't stored.
+- **Removed:** the "Ask AI Academy" website assistant and its `POST /assistant/ask` endpoint were removed on 2026-12-09. Old runs show as "Website assistant (removed)". The frontend `GEMINI_API_KEY` in `.env.local` isn't used.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/ai/agents` | Agents with their settings and 30-day figures, the daily limit, and the models on offer |
+| `PUT /admin/ai/agents/{id}` | `enabled`, `model` (`""` = the default), `temperature` |
+| `PUT /admin/ai/limits` | `daily_limit` |
+| `GET /admin/ai/runs` | Calls, filtered by `agent` and `status` (`ok` or `failed`), paged |
+| `GET /admin/ai/usage` | This month's calls, failures, median time and people, plus calls per day for 14 days |
+
+## Platform (admin)
+
+Settings are stored as groups in `app_settings` (`security`, `notification_rules`, `ai_agents`, `mail`, `google_oauth`, `ai`) and cached in memory for 10 seconds.
+
+### Security
+
+**Admin → Security** (permission `security`). The server enforces every policy:
+
+- **Passwords:** minimum length (8–64), and optionally letters plus numbers. Checked at sign-up, reset and password change.
+- **Lockouts:** how many wrong passwords trigger a lockout, and for how long.
+- **Sessions:** how many days a session lasts, and an optional device limit per account (the oldest device is signed out).
+- **Staff login code:** anyone with a role also enters a 6-digit emailed code. Login answers 401 `code_required` until `code` is sent.
+- **Admin IP allow-list:** CIDR ranges checked on every admin request (the mentor panel is exempt). A save that would lock out your own address is refused with 400 `would_lock_out`.
+
+| Endpoint | What it does |
+|---|---|
+| `GET`/`PUT /admin/security/policy` | The policy, plus your IP, signed-in device count and who last changed it |
+| `POST /admin/security/sign-out-everyone` | End every session except your own |
+| `GET /admin/audit-log` | The audit log: `action` prefix, `user_id`, `q` (person, action, target or IP), paged |
+| `GET /admin/security/audit-log.csv` | The same filters, as CSV (up to 10,000 rows) |
+
+### Notifications
+
+In-app notifications appear under the bell. Email goes out through the SMTP settings; without SMTP, emails are only written to the log.
+
+- **Automatic messages:** welcome, plan started or cancelled, payment refunded, book order placed or updated, certificate issued, access changed, and password changed. Each can go in-app and/or by email. Password-change emails can't be switched off.
+- **Announcements:** written by an admin for an audience: everyone, people with or without a plan, students only, all staff, or one role. Rows are bulk-inserted, one per recipient.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /me/notifications` | The latest notifications and the unread count |
+| `POST /me/notifications/{id}/read`, `/me/notifications/read-all` | Mark read |
+| `GET`/`PUT /admin/notifications/rules` | Rules, with the number sent in the last 30 days |
+| `POST /admin/announcements/preview` | How many people an audience reaches, and how many have a verified email |
+| `GET`/`POST /admin/announcements`, `DELETE /admin/announcements/{id}` | List (with read counts), send, delete (removes it from everyone's bell) |
+
+### Subscriptions and billing
+
+**Admin → Subscriptions and billing** (permission `billing`).
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/billing/stats` | Revenue this month and last, active plans, pending payments, cancellations and churn, revenue by month, plans by type |
+| `GET /admin/payments` | Filters: `q`, `status`, `method`, `kind` (`subscription` or `book`), paged. `GET /admin/payments/methods` lists the methods used. |
+| `POST /admin/payments/{id}/refund` | Marks it refunded. For a plan payment, the plan ends now. |
+| `POST /admin/payments/{id}/mark-paid` | For a pending or failed payment |
+| `GET /admin/subscriptions` | Filters: `q`, `status` (`active`, `cancelled` or `expired`), `plan` |
+| `POST /admin/subscriptions` | Give a plan: an office payment (cash, bank, bKash, Nagad, card) or complimentary. Replaces any current plan. |
+| `POST /admin/subscriptions/{id}` | `extend` (by `days`), `cancel`, `resume` or `end_now` |
+| `GET /admin/plans`, `PUT /admin/plans/{id}` | Edit name, price, audience, features, minimum seats and whether it's on sale. At least one plan must stay on sale. |
+
+### API keys and the external API
+
+**Admin → Email and sign-in → API keys** (permission `integrations`). Keys are read-only. The secret (`aia_…`) is shown once; only its SHA-256 hash is stored. An admin can only grant scopes for data they can see themselves.
+
+| Scope | Needs permission | Endpoint |
+|---|---|---|
+| `users:read` | `users` | `GET /ext/users` |
+| `subscriptions:read` | `billing` | `GET /ext/subscriptions` |
+| `payments:read` | `billing` | `GET /ext/payments` |
+| `courses:read` | `courses` | `GET /ext/courses` |
+| `reports:read` | `analytics` | `GET /ext/reports/summary` |
+
+Send the key as `Authorization: Bearer aia_…` or in the `X-API-Key` header. Lists take `page` and `size` (up to 200). Admin endpoints: `GET /admin/api-keys/scopes`, `GET`/`POST /admin/api-keys`, `POST /admin/api-keys/{id}/rotate`, `DELETE /admin/api-keys/{id}` (revoke).
+
+`GET /admin/settings/status` reports each outside service as `connected`, `not_set_up`, `demo` or `not_available`. The services are SMTP, SMS, Google, Apple, Gemini, payments, storage and the API. This feeds the **Services** tab.
+
 ## API map
 
 Everything is under `/api/v1`. The interactive docs at `/api/docs` list request and response shapes.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `GET /auth/providers`; `POST /auth/signup`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login` (optional `role`), `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/oauth/{google,apple}`; `GET /auth/sessions`, `DELETE /auth/sessions/{id}` |
+| Auth | `GET /auth/providers`; `POST /auth/signup`, `/auth/verify-email`, `/auth/resend-code`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/oauth/{google,apple}`; `GET /auth/sessions`, `DELETE /auth/sessions/{id}` |
 | Me | `GET`/`PATCH /users/me`, `POST /users/me/password`, `GET /me/subscription`, `POST /me/subscription`, `POST /me/subscription/cancel`, `GET`/`POST /me/enrolments`, `PUT /me/progress/{lesson}`, `GET /me/orders`, `GET /me/certificates` |
-| Catalogue | `GET /departments`, `/departments/{id}`, `/courses`, `/courses/{slug}`; course management under `/admin/courses` (see above) |
-| Plans | `GET /plans`; admin `GET /admin/payments` |
+| Catalogue | `GET /departments`, `/departments/{id}`, `/courses`, `/courses/{slug}`; course management under `/admin/courses` (see above); departments and their categories under `/admin/departments` (create, edit, delete when unused; `/admin/departments/{id}/categories` adds, renames or moves to another department, carrying courses and books along, and deletes unused ones; `POST/DELETE /admin/departments/{id}/cover` sets or clears the cover photo, served publicly from `/media/images/{name}`). Per course: `POST/DELETE /admin/courses/{slug}/banner` sets or clears the banner (same image rules, 5 MB, PNG/JPG/WebP); `GET /admin/courses/{slug}/enrol-candidates?q=` lists active people not on the course, `POST /admin/courses/{slug}/enrolments {user_ids}` enrols them without payment, `DELETE /admin/courses/{slug}/enrolments/{user_id}` takes one off and keeps their lesson progress; all three are admin-only and audited |
+| Plans | `GET /plans`; admin billing, security, notifications and API keys: see Platform above |
 | Book stall | `GET /books`, `/books/{id}`, `/books/lookup/{sku-or-isbn}`; `POST /orders` (guests welcome; stock is locked per row), `GET /orders/{code}`; admin `GET`/`POST /admin/books`, `PATCH`/`DELETE /admin/books/{id}`, `GET /admin/orders`, `PATCH /admin/orders/{id}` (cancelling restocks) |
 | Live | `GET /live`, `POST /live/{id}/register` (toggle) |
 | Community | `GET /community/groups`, `POST /community/groups/{id}/join`, `GET`/`POST /community/threads`, `GET /community/threads/{id}`, `POST /community/threads/{id}/replies`, `POST /community/threads/{id}/vote` (once per person) |
@@ -269,8 +359,9 @@ The 46 tests run against `TEST_DATABASE_URL`, rebuilding the schema each run. Th
 - sign-up and verification, duplicate emails and mobiles, validation messages
 - unverified login, code attempt limits, login by mobile, lockout, account enumeration
 - refresh rotation and stolen-token detection, logout and reset ending access at once
-- password change, login by role, the admin CLI, the initial-account initializer, no demo or fake social endpoints, foreign-origin refusal
+- password change, login, the admin CLI, the initial-account initializer, no demo or fake social endpoints, foreign-origin refusal
 - admin guards: role changes, suspension, self-lockout, closing accounts
+- roles and permissions: custom roles, several roles at once, no escalation, last super admin, email and Google settings
 - the plan gate and subscriptions
 - guest book orders, stock and restocking, and delivery and payment rules
 - course management:
@@ -296,12 +387,13 @@ The 46 tests run against `TEST_DATABASE_URL`, rebuilding the schema each run. Th
 ## What the frontend uses today
 
 Wired to the API:
-- login by role, sign-up and email verification
+- login, sign-up and email verification, panel switching and permission-filtered admin menu
 - password reset, Google and Apple sign-in (once configured), logout and session restore
 - plan checkout and cancellation
 - profile, password and signed-in devices in settings
 - the admin Users page
 - course management (list, create, AI drafts, lesson editor, publishing) and the Gemini connection
+- the admin Overview, AI agents, Subscriptions and billing, Security, Notifications, Email and sign-in (SMTP, Google, API keys, Services), and the notification bell
 - the public course list, department pages and course pages, with free previews
 
 The other screens still read the browser's demo data. Their endpoints exist and are tested, so moving each screen over is a frontend change. Suggested order: book stall, enrolments and the learner player, live classes, community, certificates.
@@ -309,7 +401,7 @@ The other screens still read the browser's demo data. Their endpoints exist and 
 ## Not built yet
 
 - The lab simulator and exam grading. These need the AI agents: Claude through the Anthropic API, per [04-tech-stack.md](04-tech-stack.md).
-- Mentor reports and sessions, notifications, and the remaining admin modules (schedule, documents, question bank, analytics, tenants, API keys).
+- Mentor reports and sessions, and the remaining admin modules (schedule, documents, question bank, analytics, tenants).
 - Before production:
   - real payment gateways and their webhooks
   - SMTP and an SMS gateway

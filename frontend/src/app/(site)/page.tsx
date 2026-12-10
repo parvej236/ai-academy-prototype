@@ -7,10 +7,11 @@ import { TourVideo } from "@/components/landing/tour-video";
 import { ClearanceJourney } from "@/components/landing/clearance-journey";
 import Image from "next/image";
 import { DeptCard } from "@/components/dept-card";
-import { CertifyArt, DeptArt, ExamArt, LabArt, LearnArt, LiveArt, PortScene } from "@/components/illustrations";
+import { CertifyArt, DeptArtFor, ExamArt, LabArt, LearnArt, LiveArt, PortScene } from "@/components/illustrations";
 import { Avatar, Badge } from "@/components/ui";
-import { departments, fmtBDT, fmtDateTime, liveClasses, mentorReports, plans } from "@/lib/data";
+import { fmtBDT, fmtDateTime, liveClasses, mentorReports, plans } from "@/lib/data";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 const faqs: [string, string][] = [
   ["Who teaches the courses?", "Former customs officials, senior C&F agents, chartered accountants and advocates. Each department has a head who reviews every course before it's published."],
@@ -22,6 +23,7 @@ const faqs: [string, string][] = [
 ];
 
 export default function Home() {
+  const { departments } = useDepartments();
   const { t, n, lang } = useT();
   const upcoming = liveClasses.filter((l) => l.status !== "recorded").slice(0, 3);
   const report = mentorReports[0];
@@ -52,11 +54,10 @@ export default function Home() {
             {/* the four ways in */}
             <ul className="rise mt-10 grid max-w-md grid-cols-4 gap-2" style={{ animationDelay: "300ms" }}>
               {departments.map((d) => {
-                const Art = DeptArt[d.id];
                 return (
                   <li key={d.id}>
-                    <Link href={`/departments/${d.id}`} className="lift group block rounded-2xl border border-line bg-white p-1.5 text-center">
-                      <Art className="w-full rounded-xl" />
+                    <Link href={`/departments/${d.id}`} className="lift group block rounded-2xl border border-line bg-surface p-1.5 text-center">
+                      <DeptArtFor id={d.id} hue={d.hue} cover={d.cover} className="w-full rounded-xl" />
                       <span className="block py-1.5 text-xs font-semibold">{lang === "bn" ? d.nameBn : d.name}</span>
                     </Link>
                   </li>
@@ -145,7 +146,7 @@ export default function Home() {
               { Art: ExamArt, h: "Get examined", d: "Timed MCQs, mock papers, case studies and a viva board. The Examiner Agent sets fresh questions each attempt." },
               { Art: CertifyArt, h: "Get certified", d: "Pass and receive a certificate with a public serial number anyone can verify." },
             ].map((s, i) => (
-              <li key={s.h} className="bg-white/90 p-5">
+              <li key={s.h} className="bg-surface/90 p-5">
                 <s.Art className="w-full rounded-[14px]" />
                 <div className="mt-5 flex items-center justify-between px-2">
                   <h3 className="font-semibold">{t(s.h)}</h3>
@@ -193,7 +194,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <h2 className={h2}>{t("Four departments, one subscription")}</h2>
+              <h2 className={h2}>{t("Every department, one subscription")}</h2>
               <p className="mt-4 text-muted">{t("Customs, VAT, Tax and Judgement. Each has its own head, its own categories and courses in several formats.")}</p>
             </div>
             <Link href="/departments" className="btn btn-glass">
@@ -310,7 +311,7 @@ export default function Home() {
 
 function AgentDiagram() {
   const { t } = useT();
-  const node = "rounded-2xl border border-line bg-white px-4 py-3.5 text-center";
+  const node = "rounded-2xl border border-line bg-surface px-4 py-3.5 text-center";
   return (
     <div
       className="glass relative p-6 sm:p-9"
@@ -331,7 +332,7 @@ function AgentDiagram() {
         <path d="M100 0 C100 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
         <path d="M300 0 C300 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
       </svg>
-      <div className="mx-auto max-w-[260px] rounded-2xl bg-accent px-4 py-4 text-center text-ink">
+      <div className="mx-auto max-w-[260px] rounded-2xl bg-accent px-4 py-4 text-center text-on-accent">
         <p className="text-sm font-semibold">{t("Evaluation Engine")}</p>
         <p className="mt-0.5 text-xs text-white/70">scores against the rubric</p>
       </div>

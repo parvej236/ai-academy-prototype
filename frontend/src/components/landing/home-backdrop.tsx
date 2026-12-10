@@ -77,6 +77,8 @@ export function HomeBackdrop() {
         {/* deeper water under the footer */}
         <div className="absolute inset-x-0 bottom-0 h-[26%] bg-[#b9d5e3]/35" />
       </div>
+      {/* dark theme: the painting dims to night so light text stays readable */}
+      <div className="home-veil absolute inset-0" />
     </div>
   );
 }

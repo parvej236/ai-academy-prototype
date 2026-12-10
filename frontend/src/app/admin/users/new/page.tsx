@@ -4,18 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, CircleCheck, Copy } from "lucide-react";
 import { PageHeader } from "@/components/ui";
-import { Field, FormSheet, RequiredNote, inputCls } from "@/components/admin-user-form";
+import { Field, FormSheet, RequiredNote, RolePicker, inputCls } from "@/components/admin-user-form";
 import { api, ApiError, errorText } from "@/lib/api";
-import { roleInfo, type AdminUser, type UserRole } from "@/lib/admin-users";
+import type { AdminUser } from "@/lib/admin-users";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
-/* Add a user: a plain form. Staff accounts (mentor, admin) are only made
-   here; students usually sign up themselves. */
+/* Add a user: a plain form. Students usually sign up themselves; staff are
+   added here and given roles. */
 export default function NewUser() {
   const { toast } = useStore();
   const { t } = useT();
-  const [f, setF] = useState({ name: "", email: "", phone: "", role: "mentor" as UserRole, pwMode: "generate" as "generate" | "set", password: "" });
+  const [f, setF] = useState({ name: "", email: "", phone: "", occupation: "", pwMode: "generate" as "generate" | "set", password: "" });
+  const [roleIds, setRoleIds] = useState<string[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ user: AdminUser; temp: string | null } | null>(null);
@@ -36,7 +37,7 @@ export default function NewUser() {
     try {
       const r = await api<{ user: AdminUser; temporary_password: string | null }>("/admin/users", {
         method: "POST",
-        body: { name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), role: f.role, password: f.pwMode === "set" ? f.password : null },
+        body: { name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), occupation: f.occupation.trim() || null, role_ids: roleIds, password: f.pwMode === "set" ? f.password : null },
       });
       setDone({ user: r.user, temp: r.temporary_password });
       toast(`${r.user.name} ${t("was added")}`);
@@ -45,6 +46,7 @@ export default function NewUser() {
         const fe = { ...e.fields };
         if (e.code === "email_taken") fe.email = e.message;
         if (e.code === "phone_taken") fe.phone = e.message;
+        if (e.code === "forbidden" || e.status === 403) fe.form = e.message;
         setErrs(Object.keys(fe).length ? fe : { form: e.message });
       } else setErrs({ form: errorText(e) });
     } finally {
@@ -62,17 +64,17 @@ export default function NewUser() {
     return (
       <>
         <PageHeader title="User added" actions={back} />
-        <div className="max-w-xl rounded-lg border border-line bg-white p-6">
+        <div className="max-w-xl rounded-lg border border-line bg-surface p-6">
           <p className="flex items-center gap-2 font-semibold">
             <CircleCheck size={20} className="text-mint" /> {done.user.name} {t("can log in now")}
           </p>
           <p className="mt-1 text-sm text-muted">
-            {done.user.email} · {t(roleInfo[done.user.role].label)}. {t("They log in at /login with the")} “{t(roleInfo[done.user.role].label)}” {t("tab.")}
+            {done.user.email} · {done.user.roles.length ? done.user.roles.map((r) => r.name).join(", ") : t("Student")}. {t("They log in at /login with their email or mobile number and land on the student dashboard; their panels appear there.")}
           </p>
           {done.temp && (
             <div className="mt-5">
               <p className="text-[0.8rem] font-medium">{t("Temporary password")}</p>
-              <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-[#faf9f7] px-3 py-2">
+              <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
                 <code className="tnum flex-1 font-semibold">{done.temp}</code>
                 <button
                   type="button"
@@ -97,7 +99,7 @@ export default function NewUser() {
               className="btn btn-glass !rounded-lg"
               onClick={() => {
                 setDone(null);
-                setF({ name: "", email: "", phone: "", role: f.role, pwMode: "generate", password: "" });
+                setF({ name: "", email: "", phone: "", occupation: "", pwMode: "generate", password: "" });
               }}
             >
               {t("Add another user")}
@@ -119,6 +121,8 @@ export default function NewUser() {
       <PageHeader title="Add user" actions={back} />
 
       <FormSheet
+        className="w-full"
+        cols="sm:grid-cols-2 xl:grid-cols-3"
         onSubmit={submit}
         footer={
           <>
@@ -133,7 +137,7 @@ export default function NewUser() {
         }
       >
           <RequiredNote />
-          <Field label="Full name" error={errs.name} wide required>
+          <Field label="Full name" error={errs.name} required>
             <input className={inputCls} value={f.name} onChange={set("name")} autoComplete="off" />
           </Field>
           <Field label="Email" error={errs.email} hint="They log in with this." required>
@@ -142,14 +146,8 @@ export default function NewUser() {
           <Field label="Mobile number" error={errs.phone} hint="Can also be used to log in." required>
             <input className={inputCls} type="tel" value={f.phone} onChange={set("phone")} placeholder="01XXXXXXXXX" autoComplete="off" />
           </Field>
-          <Field label="Role" hint={roleInfo[f.role].about} wide required>
-            <select className={inputCls} value={f.role} onChange={set("role")}>
-              {(Object.keys(roleInfo) as UserRole[]).map((r) => (
-                <option key={r} value={r}>
-                  {t(roleInfo[r].label)}
-                </option>
-              ))}
-            </select>
+          <Field label="Occupation" hint="Optional.">
+            <input className={inputCls} value={f.occupation} onChange={set("occupation")} placeholder={t("e.g. C&F Agent")} autoComplete="off" />
           </Field>
           <Field label="Password" hint={f.pwMode === "generate" ? "A temporary password is shown once after saving." : undefined}>
             <select className={inputCls} value={f.pwMode} onChange={set("pwMode")}>
@@ -162,6 +160,7 @@ export default function NewUser() {
               <input className={inputCls} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" />
             </Field>
           )}
+          <RolePicker value={roleIds} onChange={setRoleIds} />
       </FormSheet>
     </>
   );

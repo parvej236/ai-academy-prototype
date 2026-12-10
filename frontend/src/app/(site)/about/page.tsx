@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { BookMarked, Clock, FlaskConical, Mail, MapPin, Phone, ScaleIcon, UsersRound } from "lucide-react";
-import { DeptArt, PortScene } from "@/components/illustrations";
-import { Avatar } from "@/components/ui";
-import { departments } from "@/lib/data";
+import { DeptArtFor, PortScene } from "@/components/illustrations";
+
 import { useCourses } from "@/lib/public-courses";
 import { stall } from "@/lib/books";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 const principles = [
   {
     icon: UsersRound,
     h: "Practitioners teach",
-    p: "Every course is written by people who have done the work: former customs officials, senior C&F agents, chartered accountants and advocates. Each department head reviews a course before it goes live.",
+    p: "Every course is written by people who have done the work: former customs officials, senior C&F agents, chartered accountants and advocates. Every course is reviewed before it goes live.",
   },
   {
     icon: FlaskConical,
@@ -28,6 +28,7 @@ const principles = [
 ];
 
 export default function About() {
+  const { departments } = useDepartments();
   const { t, n, lang } = useT();
   const { courses } = useCourses();
   const live = (courses ?? []).filter((c) => c.status === "published").length;
@@ -88,25 +89,18 @@ export default function About() {
         </div>
       </section>
 
-      {/* department heads */}
+      {/* the departments */}
       <section className="mt-20">
-        <h2 className="font-display text-[1.6rem] font-semibold tracking-tight sm:text-[2rem]">{t("The people who lead each department")}</h2>
-        <p className="mt-2 max-w-2xl text-muted">{t("Each head signs off every course in their department and teaches the advanced live classes.")}</p>
+        <h2 className="font-display text-[1.6rem] font-semibold tracking-tight sm:text-[2rem]">{t("Our departments")}</h2>
+        <p className="mt-2 max-w-2xl text-muted">{t("Each department has its own courses, practical labs and exams, taught by people who do the work every day.")}</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {departments.map((d) => {
-            const Art = DeptArt[d.id];
             return (
               <Link key={d.id} href={`/departments/${d.id}`} className="glass lift group flex flex-col overflow-hidden">
-                <Art className="h-auto w-full" />
+                <DeptArtFor id={d.id} hue={d.hue} cover={d.cover} className="h-auto w-full" />
                 <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs font-semibold text-accent-ink">{lang === "bn" ? d.nameBn : d.name}</p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <Avatar name={d.head} size={40} />
-                    <div className="min-w-0">
-                      <p className="font-semibold leading-snug">{d.head}</p>
-                      <p className="mt-0.5 text-xs leading-snug text-muted">{t(d.headTitle)}</p>
-                    </div>
-                  </div>
+                  <p className="font-semibold leading-snug">{lang === "bn" ? d.nameBn : d.name}</p>
+                  <p className="mt-1.5 text-sm leading-snug text-muted">{t(d.tagline)}</p>
                 </div>
               </Link>
             );

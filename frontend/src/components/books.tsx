@@ -33,7 +33,7 @@ export function QR({ value, className, label }: { value: string; className?: str
     };
   }, [value]);
   return (
-    <div role="img" aria-label={label} className={cx("aspect-square bg-white [&>svg]:block [&>svg]:h-full [&>svg]:w-full", !svg && "animate-pulse rounded-lg bg-tint/[0.06]", className)} dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />
+    <div role="img" aria-label={label} className={cx("aspect-square bg-surface [&>svg]:block [&>svg]:h-full [&>svg]:w-full", !svg && "animate-pulse rounded-lg bg-tint/[0.06]", className)} dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />
   );
 }
 
@@ -162,7 +162,7 @@ export function CartLink({ className }: { className?: string }) {
   return (
     <Link href="/books/cart" className={cx("btn btn-ghost btn-sm relative !px-2.5", className)} aria-label={`${t("Cart")}, ${count}`}>
       <ShoppingBag size={18} />
-      <span className="tnum absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[0.62rem] font-bold text-ink">{n(count)}</span>
+      <span className="tnum absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[0.62rem] font-bold text-on-accent">{n(count)}</span>
     </Link>
   );
 }

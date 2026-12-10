@@ -6,25 +6,48 @@
    localStorage until their screens are switched to the API. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { forumThreads, notificationsSeed, type ForumThread, type PlanId, type Role } from "./data";
+import { forumThreads, type ForumThread, type PlanId, type Role } from "./data";
 import { booksSeed, isDigital, orderTotal, ordersSeed, type Book, type BookOrder, type OrderStatus } from "./books";
-import { api, ApiError, type ApiUser } from "./api";
+import { api, ApiError, type ApiUser, type RoleBrief } from "./api";
 
 export interface User {
   id: string;
   name: string;
   email: string;
   phone: string | null;
-  role: Role;
   plan: PlanId;
   org: string;
   workGroup: string | null;
+  occupation: string | null;
   lang: "en" | "bn";
+  roles: RoleBrief[];
+  permissions: string[];
+  isSuperAdmin: boolean;
+  panels: Role[]; // always "student", plus "mentor" / "admin" from roles
 }
 
-const toUser = (u: ApiUser): User => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, plan: u.plan, org: u.org, workGroup: u.work_group, lang: u.lang });
+const toUser = (u: ApiUser): User => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  phone: u.phone,
+  plan: u.plan,
+  org: u.org,
+  workGroup: u.work_group,
+  occupation: u.occupation,
+  lang: u.lang,
+  roles: u.roles,
+  permissions: u.permissions,
+  isSuperAdmin: u.is_super_admin,
+  panels: u.panels,
+});
 
-export type SignupData = { name: string; email: string; phone?: string; password: string; workGroup?: string; lang: "en" | "bn" };
+/* access checks for the UI (the API enforces the same rules) */
+export const can = (u: User | null | undefined, ...perms: string[]) => !!u && perms.some((p) => u.permissions.includes(p));
+export const hasPanel = (u: User | null | undefined, panel: Role) => !!u && u.panels.includes(panel);
+export const isStaff = (u: User | null | undefined) => hasPanel(u, "mentor") || hasPanel(u, "admin");
+
+export type SignupData = { name: string; email: string; phone: string; password: string; occupation?: string; lang: "en" | "bn" };
 
 interface Toast {
   id: number;
@@ -44,7 +67,6 @@ interface State {
   examResults: Record<string, { score: number; at: string }>;
   labResults: Record<string, { score: number; at: string }>;
   registeredLive: string[];
-  notifications: typeof notificationsSeed;
   books: Book[];
   cart: { bookId: string; qty: number }[];
   bookOrders: BookOrder[];
@@ -64,7 +86,6 @@ const initial: State = {
   examResults: { "gir-check": { score: 80, at: "2026-11-21" } },
   labResults: { "laptops-ctg": { score: 72, at: "2026-11-19" } },
   registeredLive: ["budget-2026"],
-  notifications: notificationsSeed,
   books: booksSeed,
   cart: [],
   bookOrders: ordersSeed,
@@ -74,7 +95,8 @@ interface Ctx extends State {
   ready: boolean;
   setLang: (l: Lang) => void;
   /* accounts (backend) */
-  login: (identifier: string, password: string, role?: Role) => Promise<User>;
+  // remember: "Remember me" (stay signed in after the browser closes)
+  login: (identifier: string, password: string, code?: string, remember?: boolean) => Promise<User>;
   signup: (d: SignupData) => Promise<{ email: string; devCode: string | null }>;
   verifyEmail: (email: string, code: string) => Promise<User>;
   resendCode: (email: string, purpose?: "verify" | "reset") => Promise<string | null>;
@@ -93,7 +115,6 @@ interface Ctx extends State {
   saveExam: (id: string, score: number) => void;
   saveLab: (id: string, score: number) => void;
   toggleLive: (id: string) => void;
-  markAllRead: () => void;
   saveBook: (b: Book) => void;
   deleteBook: (id: string) => void;
   addToCart: (bookId: string, qty?: number) => void;
@@ -168,22 +189,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ready,
       toasts,
       toast,
-      hasAccess: !!state.user && (state.user.plan !== "none" || state.user.role !== "student"),
+      hasAccess: !!state.user && (state.user.plan !== "none" || isStaff(state.user)),
       setLang: (lang) => set(() => ({ lang })),
       setUser: (u) => {
         const user = toUser(u);
         set(() => ({ user }));
         return user;
       },
-      login: async (identifier, password, role) => {
-        const u = toUser(await api<ApiUser>("/auth/login", { method: "POST", body: { identifier, password, role } }));
+      login: async (identifier, password, code, remember = false) => {
+        const u = toUser(await api<ApiUser>("/auth/login", { method: "POST", body: { identifier, password, remember, ...(code ? { code } : {}) } }));
         set(() => ({ user: u }));
         return u;
       },
       signup: async (d) => {
         const r = await api<{ email: string; dev_code: string | null }>("/auth/signup", {
           method: "POST",
-          body: { name: d.name, email: d.email, phone: d.phone || null, password: d.password, work_group: d.workGroup, lang: d.lang },
+          body: { name: d.name, email: d.email, phone: d.phone, password: d.password, occupation: d.occupation || null, lang: d.lang },
         });
         return { email: r.email, devCode: r.dev_code };
       },
@@ -241,7 +262,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               ...t,
               id,
               author: s.user?.name ?? "You",
-              role: s.user?.role === "mentor" ? "Mentor" : "Member",
+              role: can(s.user, "community") ? "Moderator" : hasPanel(s.user, "mentor") ? "Mentor" : "Member",
               at: new Date().toISOString(),
               votes: 0,
               views: 1,
@@ -275,7 +296,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         set((s) => ({
           registeredLive: s.registeredLive.includes(id) ? s.registeredLive.filter((x) => x !== id) : [...s.registeredLive, id],
         })),
-      markAllRead: () => set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
       saveBook: (b) => set((s) => ({ books: s.books.some((x) => x.id === b.id) ? s.books.map((x) => (x.id === b.id ? b : x)) : [b, ...s.books] })),
       deleteBook: (id) => set((s) => ({ books: s.books.filter((b) => b.id !== id), cart: s.cart.filter((c) => c.bookId !== id) })),
       addToCart: (bookId, qty = 1) =>

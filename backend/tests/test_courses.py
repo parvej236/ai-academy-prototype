@@ -12,7 +12,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import Course, Enrolment, User
 from app.services import course_ai
-from tests.conftest import login, signup_and_verify
+from tests.conftest import role_id, login, signup_and_verify
 from tests.test_admin_and_store import ADMIN, admin_client
 
 BASE = {"title": "Rules of origin for exporters", "department_id": "customs", "category": "Origin", "summary": "s"}
@@ -26,7 +26,7 @@ async def as_user(email: str, password: str) -> AsyncIterator[AsyncClient]:
 
 
 async def make_mentor(a: AsyncClient, email: str, phone: str) -> tuple[str, str]:
-    r = await a.post(f"{ADMIN}/users", json={"name": f"Mentor {email[:6]}", "email": email, "phone": phone, "role": "mentor"})
+    r = await a.post(f"{ADMIN}/users", json={"name": f"Mentor {email[:6]}", "email": email, "phone": phone, "role_ids": [await role_id(a, "mentor")]})
     assert r.status_code == 201, r.text
     return r.json()["user"]["id"], r.json()["temporary_password"]
 
@@ -143,7 +143,7 @@ async def test_generate_writes_a_draft(client: AsyncClient, monkeypatch: pytest.
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
     sent: list[dict] = []
 
-    async def fake(req: dict, dept_name: str, cfg: object) -> tuple[course_ai._GenCourse, str]:
+    async def fake(req: dict, dept_name: str, cfg: object, temperature: float = 0.5) -> tuple[course_ai._GenCourse, str]:
         sent.append(req)
         mods = [
             {"title": f"Module {m}", "lessons": [{"title": f"Lesson {m}.{i}", "kind": "quiz" if i == 2 else "reading", "minutes": 99, "body": "# Notes"} for i in range(3)]}
@@ -172,7 +172,7 @@ async def test_generate_writes_a_draft(client: AsyncClient, monkeypatch: pytest.
 async def test_generation_failure_is_reported(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
 
-    async def boom(req: dict, dept_name: str, cfg: object):  # noqa: ANN202
+    async def boom(req: dict, dept_name: str, cfg: object, temperature: float = 0.5):  # noqa: ANN202
         raise RuntimeError("Gemini answered HTTP 500.")
 
     monkeypatch.setattr(course_ai, "_ask_gemini", boom)
@@ -180,3 +180,131 @@ async def test_generation_failure_is_reported(client: AsyncClient, monkeypatch: 
         r = await a.post(f"{ADMIN}/courses/generate", json=GEN)
         job = (await a.get(f"{ADMIN}/courses/generate/{r.json()['id']}")).json()
         assert job["status"] == "failed" and job["error"] == "Gemini answered HTTP 500." and job["course_slug"] is None
+
+
+async def test_course_enrolments_and_departments(client: AsyncClient) -> None:
+    async with admin_client() as a:
+        await signup_and_verify(client, "learner.enr@example.com")
+        async with SessionLocal() as db:
+            uid = await db.scalar(select(User.id).where(User.email == "learner.enr@example.com"))
+            cid = await db.scalar(select(Course.id).where(Course.slug == "hs-classification"))
+            db.add(Enrolment(user_id=uid, course_id=cid))
+            await db.commit()
+        r = await a.get(f"{ADMIN}/courses/hs-classification/enrolments")
+        assert r.status_code == 200, r.text
+        row = next(x for x in r.json() if x["email"] == "learner.enr@example.com")
+        assert row["progress"] == 0 and row["completed_lessons"] == 0
+
+        r = await a.get(f"{ADMIN}/departments")
+        assert r.status_code == 200, r.text
+        customs = next(d for d in r.json() if d["id"] == "customs")
+        assert customs["courses"] >= 1 and customs["categories"]
+        assert customs["courses"] == sum(c["courses"] for c in customs["categories"])
+    # learners can't see either list
+    assert (await client.get(f"{ADMIN}/departments")).status_code in (401, 403)
+
+
+async def test_departments_and_categories_crud(client: AsyncClient) -> None:
+    async with admin_client() as a:
+        r = await a.post(f"{ADMIN}/departments", json={"name": "Port  Logistics", "tagline": "Ships and berths", "categories": ["Berthing", "berthing", "Demurrage"], "for_who": ["Shipping agents"]})
+        assert r.status_code == 201, r.text
+        d = r.json()
+        assert d["id"] == "port-logistics" and [c["name"] for c in d["categories"]] == ["Berthing", "Demurrage"]
+        assert (await a.post(f"{ADMIN}/departments", json={"name": "port logistics"})).status_code == 409
+        # the public catalogue lists it straight away
+        assert any(x["id"] == "port-logistics" for x in (await client.get("/api/v1/departments")).json())
+
+        r = await a.patch(f"{ADMIN}/departments/port-logistics", json={"name_bn": "বন্দর", "hue": 120})
+        assert r.status_code == 200 and r.json()["hue"] == 120 and r.json()["name_bn"] == "বন্দর"
+
+        # cover photo: a real picture only; replacing it serves the new one; removing clears it
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+        assert (await a.post(f"{ADMIN}/departments/port-logistics/cover", files={"file": ("x.png", b"not a picture", "image/png")})).status_code == 415
+        r = await a.post(f"{ADMIN}/departments/port-logistics/cover", files={"file": ("x.png", png, "image/png")})
+        assert r.status_code == 200 and r.json()["cover_url"].startswith("/api/v1/media/images/"), r.text
+        first = r.json()["cover_url"]
+        assert (await client.get(first)).status_code == 200
+        r = await a.post(f"{ADMIN}/departments/port-logistics/cover", files={"file": ("y.png", png, "image/png")})
+        assert r.json()["cover_url"] != first and (await client.get(first)).status_code == 404
+        public = next(x for x in (await client.get("/api/v1/departments")).json() if x["id"] == "port-logistics")
+        assert public["cover_url"] == r.json()["cover_url"] and "head" not in public
+        r = await a.delete(f"{ADMIN}/departments/port-logistics/cover")
+        assert r.status_code == 200 and r.json()["cover_url"] == ""
+
+        # categories: add, refuse a repeat, rename, delete
+        r = await a.post(f"{ADMIN}/departments/port-logistics/categories", json={"name": "Port tariffs"})
+        assert r.status_code == 201 and r.json()["categories"][-1]["name"] == "Port tariffs"
+        assert (await a.post(f"{ADMIN}/departments/port-logistics/categories", json={"name": "port tariffs"})).status_code == 409
+
+        # a course filed under a category follows a rename, and blocks a delete
+        async with SessionLocal() as db:
+            cid = await db.scalar(select(Course.id).where(Course.slug == "hs-classification"))
+            course = await db.get(Course, cid)
+            old = (course.department_id, course.category)
+            course.department_id, course.category = "port-logistics", "Berthing"
+            await db.commit()
+        try:
+            r = await a.delete(f"{ADMIN}/departments/port-logistics/categories", params={"name": "Berthing"})
+            assert r.status_code == 409 and r.json()["detail"]["code"] == "category_in_use"
+            r = await a.patch(f"{ADMIN}/departments/port-logistics/categories", json={"old": "Berthing", "new": "Berths and quays"})
+            assert r.status_code == 200, r.text
+            assert next(c for c in r.json()["categories"] if c["name"] == "Berths and quays")["courses"] == 1
+            assert (await a.delete(f"{ADMIN}/departments/port-logistics")).status_code == 409
+            # move it to Customs: the course goes along, Port Logistics loses it
+            r = await a.patch(f"{ADMIN}/departments/port-logistics/categories", json={"old": "Berths and quays", "new": "Berths and quays", "department_id": "customs"})
+            assert r.status_code == 200 and r.json()["id"] == "customs", r.text
+            assert next(c for c in r.json()["categories"] if c["name"] == "Berths and quays")["courses"] == 1
+            async with SessionLocal() as db:
+                assert (await db.get(Course, cid)).department_id == "customs"
+            # a name the target already has is refused
+            r = await a.patch(f"{ADMIN}/departments/customs/categories", json={"old": "Berths and quays", "new": "classification", "department_id": "customs"})
+            assert r.status_code == 409, r.text
+            r = await a.patch(f"{ADMIN}/departments/customs/categories", json={"old": "Berths and quays", "new": "Berths and quays", "department_id": "port-logistics"})
+            assert r.status_code == 200 and r.json()["id"] == "port-logistics"
+        finally:
+            async with SessionLocal() as db:
+                course = await db.get(Course, cid)
+                course.department_id, course.category = old
+                await db.commit()
+
+        r = await a.delete(f"{ADMIN}/departments/port-logistics/categories", params={"name": "Berths and quays"})
+        assert r.status_code == 200
+        r = await a.delete(f"{ADMIN}/departments/port-logistics/categories", params={"name": "Demurrage"})
+        assert r.status_code == 200 and "Demurrage" not in [c["name"] for c in r.json()["categories"]]
+        assert (await a.delete(f"{ADMIN}/departments/port-logistics")).status_code == 200
+        assert (await a.get(f"{ADMIN}/departments")).json()[-1]["id"] != "port-logistics"
+    assert (await client.post(f"{ADMIN}/departments", json={"name": "Nope"})).status_code in (401, 403)
+
+
+async def test_admin_enrols_learners_and_sets_a_banner(client: AsyncClient) -> None:
+    async with admin_client() as a:
+        await signup_and_verify(client, "learner.manual@example.com")
+        async with SessionLocal() as db:
+            uid = await db.scalar(select(User.id).where(User.email == "learner.manual@example.com"))
+            before = (await db.scalar(select(Course).where(Course.slug == "hs-classification"))).learners
+
+        # find them among the people who can be enrolled, then enrol them (twice is harmless)
+        r = await a.get(f"{ADMIN}/courses/hs-classification/enrol-candidates", params={"q": "learner.manual"})
+        assert r.status_code == 200 and [x["email"] for x in r.json()] == ["learner.manual@example.com"], r.text
+        r = await a.post(f"{ADMIN}/courses/hs-classification/enrolments", json={"user_ids": [str(uid)]})
+        assert r.status_code == 201 and any(x["email"] == "learner.manual@example.com" for x in r.json()), r.text
+        assert (await a.post(f"{ADMIN}/courses/hs-classification/enrolments", json={"user_ids": [str(uid)]})).status_code == 201
+        assert (await a.get(f"{ADMIN}/courses/hs-classification/enrol-candidates", params={"q": "learner.manual"})).json() == []
+        async with SessionLocal() as db:
+            assert (await db.scalar(select(Course).where(Course.slug == "hs-classification"))).learners == before + 1
+
+        # remove them again
+        assert (await a.delete(f"{ADMIN}/courses/hs-classification/enrolments/{uid}")).status_code == 200
+        assert (await a.delete(f"{ADMIN}/courses/hs-classification/enrolments/{uid}")).status_code == 404
+
+        # banner: a real picture only; the public course carries it; removing clears it
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+        assert (await a.post(f"{ADMIN}/courses/hs-classification/banner", files={"file": ("x.png", b"nope", "image/png")})).status_code == 415
+        r = await a.post(f"{ADMIN}/courses/hs-classification/banner", files={"file": ("x.png", png, "image/png")})
+        assert r.status_code == 200 and r.json()["banner_url"].startswith("/api/v1/media/images/"), r.text
+        assert (await client.get("/api/v1/courses/hs-classification")).json()["banner_url"] == r.json()["banner_url"]
+        r = await a.delete(f"{ADMIN}/courses/hs-classification/banner")
+        assert r.json()["banner_url"] == ""
+
+    # learners can't enrol other people
+    assert (await client.post(f"{ADMIN}/courses/hs-classification/enrolments", json={"user_ids": [str(uid)]})).status_code in (401, 403)

@@ -1,199 +1,329 @@
 "use client";
 
-import { useState } from "react";
-import { BellRing, Mail, Megaphone, MessageSquareText, Send } from "lucide-react";
-import { Badge, PageHeader, Switch, cx } from "@/components/ui";
-import { Field, RequiredNote, inputCls } from "@/components/admin-user-form";
-import { EmptyRow, FilterBar, FilterSelect, ListPanel, ListTabs, MobileList, SearchField, Section, StatStrip, TableBox } from "@/components/admin-list";
-import { notificationRules } from "@/lib/data";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { BellRing, Lock, Mail, Megaphone, Save, Send, Trash2 } from "lucide-react";
+import { Badge, Modal, PageHeader, Switch } from "@/components/ui";
+import { CardAction, ConfirmButtons, EmptyRow, ListPanel, ListTabs, MobileList, Pager, RowAction, StatStrip, TableBox, headerBtn } from "@/components/admin-list";
+import { fmtDate } from "@/lib/data";
+import { api, errorText } from "@/lib/api";
+import type { Page } from "@/lib/admin-users";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
-const channels = ["Email", "In-app", "SMS"];
-const audiences = ["All AI Academy users", "Paid subscribers", "Importers", "C&F Agents", "Tax Practitioners", "Firm admins"];
-type Sent = { id: number; title: string; audience: string; channels: string[]; at: string };
+/* Admin → Notifications. Automatic messages (what the academy sends on its
+   own, in the app and by email) and announcements an admin writes. */
+
+type Rule = { event: string; label: string; audience: string; about: string; in_app: boolean; email: boolean; email_locked: boolean; sent_30d: number };
+type Announcement = { id: string; title: string; body: string; href: string | null; audience: string; audience_label: string; channels: string[]; recipients: number; emails_queued: number; read: number; sent_by: string | null; created_at: string };
 
 export default function Notifications() {
-  const { toast } = useStore();
   const { t, n } = useT();
   const [tab, setTab] = useState<"rules" | "announce">("rules");
-  const [rules, setRules] = useState(notificationRules);
-  const [q, setQ] = useState("");
-  const [state, setState] = useState("");
-  const [b, setB] = useState({ audience: audiences[0], title: "", body: "", channels: ["Email", "In-app"] });
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const [sent, setSent] = useState<Sent[]>([]);
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
 
-  const rows = rules.filter((r) => (!q.trim() || `${r.event} ${r.audience}`.toLowerCase().includes(q.trim().toLowerCase())) && (!state || (state === "on" ? r.on : !r.on)));
-  const toggleCh = (id: string, ch: string) => setRules(rules.map((r) => (r.id !== id ? r : { ...r, channels: r.channels.includes(ch) ? r.channels.filter((c) => c !== ch) : [...r.channels, ch] })));
-  const setOn = (id: string, v: boolean) => setRules(rules.map((x) => (x.id === id ? { ...x, on: v } : x)));
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read ?tab= once on mount
+    if (new URLSearchParams(window.location.search).get("tab") === "announce") setTab("announce");
+    api<Rule[]>("/admin/notifications/rules").then(setRules).catch(() => setRules([]));
+    api<Page<Announcement>>("/admin/announcements", { query: { size: 1 } })
+      .then((p) => setTotal(p.total))
+      .catch(() => {});
+  }, []);
 
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: Record<string, string> = {};
-    if (b.title.trim().length < 3) er.title = t("Add a title.");
-    if (b.body.trim().length < 10) er.body = t("Write the message.");
-    if (!b.channels.length) er.channels = t("Pick at least one channel.");
-    setErrs(er);
-    if (Object.keys(er).length) return;
-    setSent([{ id: sent.length + 1, title: b.title.trim(), audience: b.audience, channels: b.channels, at: new Date().toISOString() }, ...sent]);
-    toast(`${t("Announcement sent to")} ${t(b.audience)}`);
-    setB({ ...b, title: "", body: "" });
-  };
+  const sent30 = rules?.reduce((a, r) => a + r.sent_30d, 0) ?? 0;
+  const emailOn = rules?.filter((r) => r.email).length ?? 0;
 
   return (
     <>
-      <PageHeader title="Notifications" sub="Automatic notifications for academy events, and one-off announcements." />
-
+      <PageHeader
+        title="Notifications"
+        sub="What the academy tells people on its own, and announcements you send. In-app messages appear under the bell; email needs Email and sign-in set up."
+        actions={
+          <Link href="/admin/notifications/new" className={headerBtn}>
+            <Megaphone size={15} /> {t("New announcement")}
+          </Link>
+        }
+      />
       <StatStrip
         items={[
-          { label: "Automatic notifications on", value: `${n(rules.filter((r) => r.on).length)}/${n(rules.length)}`, icon: BellRing },
-          { label: "Sent by email", value: n(rules.filter((r) => r.on && r.channels.includes("Email")).length), icon: Mail },
-          { label: "Sent by SMS", value: n(rules.filter((r) => r.on && r.channels.includes("SMS")).length), icon: MessageSquareText },
-          { label: "Announcements this session", value: n(sent.length), icon: Megaphone },
+          { label: "Automatic messages", value: rules ? n(rules.length) : "—", icon: BellRing },
+          { label: "Sent by email", value: rules ? `${n(emailOn)}/${n(rules.length)}` : "—", icon: Mail },
+          { label: "Sent, last 30 days", value: rules ? n(sent30) : "—", icon: Send },
+          { label: "Announcements", value: total === null ? "—" : n(total), icon: Megaphone },
         ]}
       />
-
       <ListTabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: "rules", label: "Automatic notifications", count: rules.length },
-          { id: "announce", label: "Announcements" },
+          { id: "rules", label: "Automatic messages" },
+          { id: "announce", label: "Announcements", count: total ?? undefined },
         ]}
       />
+      {tab === "rules" ? <Rules rules={rules} setRules={setRules} /> : <Announcements onCount={setTotal} />}
+    </>
+  );
+}
 
-      {tab === "rules" ? (
-        <>
-          <FilterBar cols="lg:grid-cols-[1.6fr_1fr]">
-            <SearchField label="Search notifications" placeholder="Event or audience" value={q} onChange={setQ} />
-            <FilterSelect any="On and off" value={state} onChange={setState} options={[["on", "Switched on"], ["off", "Switched off"]]} />
-          </FilterBar>
-          <ListPanel>
-            <MobileList isEmpty={rows.length === 0} empty="No notifications match those filters.">
-              {rows.map((r) => (
-                <li key={r.id} className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className={cx("min-w-0", !r.on && "opacity-50")}>
-                      <p className="font-semibold">{t(r.event)}</p>
-                      <p className="text-sm text-muted">{t(r.audience)}</p>
-                    </div>
-                    <Switch on={r.on} onChange={(v) => setOn(r.id, v)} label={t(r.event)} />
-                  </div>
-                  <div className={cx("mt-3 flex flex-wrap gap-2", !r.on && "opacity-50")}>
-                    {channels.map((c) => (
-                      <label key={c} className="flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm">
-                        <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={r.channels.includes(c)} onChange={() => toggleCh(r.id, c)} />
-                        {t(c)}
-                      </label>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </MobileList>
-            <TableBox>
-              <thead>
-                <tr>
-                  <th>{t("Event")}</th>
-                  <th className="!pl-6">{t("Sent to")}</th>
-                  {channels.map((c) => (
-                    <th key={c} className="w-px whitespace-nowrap !pl-6 text-center">
-                      {t(c)}
-                    </th>
-                  ))}
-                  <th className="w-px whitespace-nowrap !pl-6">{t("On")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className={cx("font-medium", !r.on && "opacity-50")}>{t(r.event)}</td>
-                    <td className={cx("!pl-6 text-muted", !r.on && "opacity-50")}>{t(r.audience)}</td>
-                    {channels.map((c) => (
-                      <td key={c} className="!pl-6 text-center">
-                        <input type="checkbox" checked={r.channels.includes(c)} onChange={() => toggleCh(r.id, c)} className="h-4 w-4 accent-[var(--accent)]" aria-label={`${t(r.event)}: ${t(c)}`} />
-                      </td>
-                    ))}
-                    <td className="!pl-6">
-                      <Switch on={r.on} onChange={(v) => setOn(r.id, v)} label={t(r.event)} />
-                    </td>
-                  </tr>
-                ))}
-                {rows.length === 0 && <EmptyRow cols={6} text="No notifications match those filters." />}
-              </tbody>
-            </TableBox>
-          </ListPanel>
-        </>
-      ) : (
-        <div className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
-          <form onSubmit={send} noValidate className="glass relative h-fit overflow-hidden !rounded-none">
-            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-              <RequiredNote />
-              <Field label="Audience" wide required>
-                <select className={inputCls} value={b.audience} onChange={(e) => setB({ ...b, audience: e.target.value })}>
-                  {audiences.map((a) => (
-                    <option key={a} value={a}>
-                      {t(a)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Title" error={errs.title} wide required>
-                <input className={inputCls} value={b.title} onChange={(e) => setB({ ...b, title: e.target.value })} placeholder={t("e.g. New SRO on regulatory duty")} />
-              </Field>
-              <Field label="Message" error={errs.body} wide required>
-                <textarea rows={5} className="field !rounded-lg !bg-white" value={b.body} onChange={(e) => setB({ ...b, body: e.target.value })} />
-              </Field>
-              <fieldset className="sm:col-span-2">
-                <legend className="mb-1.5 text-[0.8rem] font-medium">
-                  {t("Channels")}
-                  <span className="ml-0.5 text-rose" aria-hidden>
-                    *
-                  </span>
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {channels.map((c) => (
-                    <label key={c} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-[var(--accent)]"
-                        checked={b.channels.includes(c)}
-                        onChange={() => setB({ ...b, channels: b.channels.includes(c) ? b.channels.filter((x) => x !== c) : [...b.channels, c] })}
-                      />
-                      {t(c)}
-                    </label>
-                  ))}
-                </div>
-                {errs.channels && <span className="mt-1 block text-xs text-rose">{errs.channels}</span>}
-              </fieldset>
-            </div>
-            <div className="flex justify-end gap-2 border-t border-line bg-[#faf9f7] px-4 py-3 sm:px-5">
-              <button className="btn btn-primary !rounded-lg">
-                <Send size={15} /> {t("Send announcement")}
-              </button>
-            </div>
-          </form>
-          <Section title="Sent" meta="Announcements sent from this page" className="h-fit">
-            {sent.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-muted sm:px-5">{t("Nothing sent yet.")}</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {sent.map((s) => (
-                  <li key={s.id} className="px-4 py-3 sm:px-5">
-                    <p className="font-medium">{s.title}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-faint">
-                      {t(s.audience)} ·{" "}
-                      {s.channels.map((c) => (
-                        <Badge key={c}>{t(c)}</Badge>
-                      ))}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+function Rules({ rules, setRules }: { rules: Rule[] | null; setRules: (r: Rule[]) => void }) {
+  const { toast } = useStore();
+  const { t, n } = useT();
+  const [draft, setDraft] = useState<Rule[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const rows = draft ?? rules;
+  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(rules);
+
+  const flip = (event: string, k: "in_app" | "email", v: boolean) => setDraft((rows ?? []).map((r) => (r.event === event ? { ...r, [k]: v } : r)));
+  const save = async () => {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      const out = await api<Rule[]>("/admin/notifications/rules", { method: "PUT", body: Object.fromEntries(draft.map((r) => [r.event, { in_app: r.in_app, email: r.email }])) });
+      setRules(out);
+      setDraft(null);
+      toast(t("Notification rules saved"));
+    } catch (e) {
+      toast(errorText(e), "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!rows) return <p className="py-10 text-center text-sm text-muted">{t("Loading…")}</p>;
+  return (
+    <>
+      {dirty && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber/30 bg-amber/[0.06] px-4 py-2.5 text-sm">
+          {t("You have unsaved changes.")}
+          <span className="flex gap-2">
+            <button className="btn btn-ghost btn-sm !rounded-lg" onClick={() => setDraft(null)} disabled={busy}>
+              {t("Undo")}
+            </button>
+            <button className="btn btn-primary btn-sm !rounded-lg" onClick={save} disabled={busy}>
+              <Save size={14} /> {busy ? t("Saving…") : t("Save changes")}
+            </button>
+          </span>
         </div>
       )}
+      <ListPanel>
+        <MobileList isEmpty={rows.length === 0} empty="No automatic messages.">
+          {rows.map((r) => (
+            <li key={r.event} className="p-4">
+              <p className="font-semibold">{t(r.label)}</p>
+              <p className="text-xs text-faint">
+                {t(r.audience)} · {t(r.about)}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-5 text-sm">
+                <span className="flex items-center gap-2">
+                  <Switch on={r.in_app} onChange={(v) => flip(r.event, "in_app", v)} label={t("In the app")} /> {t("In the app")}
+                </span>
+                <span className="flex items-center gap-2">
+                  {r.email_locked ? <Lock size={14} className="text-faint" /> : <Switch on={r.email} onChange={(v) => flip(r.event, "email", v)} label={t("Email")} />} {t("Email")}
+                </span>
+              </div>
+            </li>
+          ))}
+        </MobileList>
+        <TableBox>
+          <thead>
+            <tr>
+              <th>{t("Message")}</th>
+              <th className="!pl-6">{t("Goes to")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-center">{t("In the app")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-center">{t("Email")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-right">{t("Last 30 days")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.event}>
+                <td>
+                  <span className="block font-medium">{t(r.label)}</span>
+                  <span className="block text-xs text-faint">{t(r.about)}</span>
+                </td>
+                <td className="!pl-6 text-muted">{t(r.audience)}</td>
+                <td className="!pl-6 text-center">
+                  <span className="inline-flex">
+                    <Switch on={r.in_app} onChange={(v) => flip(r.event, "in_app", v)} label={`${t(r.label)}: ${t("In the app")}`} />
+                  </span>
+                </td>
+                <td className="!pl-6 text-center">
+                  {r.email_locked ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-faint" title={t("Security messages always go by email.")}>
+                      <Lock size={13} /> {t("Always")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex">
+                      <Switch on={r.email} onChange={(v) => flip(r.event, "email", v)} label={`${t(r.label)}: ${t("Email")}`} />
+                    </span>
+                  )}
+                </td>
+                <td className="tnum !pl-6 text-right">{n(r.sent_30d)}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && <EmptyRow cols={5} text="No automatic messages." />}
+          </tbody>
+        </TableBox>
+      </ListPanel>
+      <p className="mt-3 text-xs text-faint">{t("Turning both off stops that message. Password and security messages always go by email.")}</p>
+    </>
+  );
+}
+
+function Announcements({ onCount }: { onCount: (n: number) => void }) {
+  const { toast } = useStore();
+  const { t, n } = useT();
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(20);
+  const [data, setData] = useState<Page<Announcement> | null>(null);
+  const [err, setErr] = useState("");
+  const [del, setDel] = useState<Announcement | null>(null);
+  const [view, setView] = useState<Announcement | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setErr("");
+      const p = await api<Page<Announcement>>("/admin/announcements", { query: { page, size } });
+      setData(p);
+      onCount(p.total);
+    } catch (e) {
+      setErr(errorText(e, "Couldn't load announcements."));
+    }
+  }, [page, size, onCount]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when paging changes
+    load();
+  }, [load]);
+
+  const ch = (a: Announcement) => a.channels.map((c) => t(c === "email" ? "Email" : "In the app")).join(" + ");
+  const pct = (a: Announcement) => (a.recipients ? Math.round((a.read / a.recipients) * 100) : 0);
+
+  return (
+    <>
+      {err && <p className="mb-3 text-sm text-rose">{err}</p>}
+      <ListPanel>
+        <MobileList isEmpty={!!data && data.items.length === 0} empty="No announcements yet. Send one with New announcement.">
+          {data?.items.map((a) => (
+            <li key={a.id} className="p-4">
+              <button className="text-left font-semibold hover:text-accent-ink" onClick={() => setView(a)}>
+                {a.title}
+              </button>
+              <p className="text-xs text-faint">
+                {fmtDate(a.created_at)} · {t(a.audience_label)} · {ch(a)}
+              </p>
+              <p className="tnum mt-1 text-sm text-muted">
+                {n(a.recipients)} {t("people")} · {n(pct(a))}% {t("read")}
+              </p>
+              <div className="mt-3 grid">
+                <CardAction icon={Trash2} label="Delete" danger onClick={() => setDel(a)} />
+              </div>
+            </li>
+          ))}
+          {!data && !err && <li className="px-4 py-10 text-center text-sm text-muted">{t("Loading…")}</li>}
+        </MobileList>
+        <TableBox>
+          <thead>
+            <tr>
+              <th>{t("Announcement")}</th>
+              <th className="!pl-6">{t("Sent to")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-right">{t("People")}</th>
+              <th className="w-px whitespace-nowrap !pl-6 text-right">{t("Read")}</th>
+              <th className="w-px whitespace-nowrap !pl-6">{t("Sent")}</th>
+              <th className="w-px whitespace-nowrap text-right">
+                <span className="sr-only">{t("Actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((a) => (
+              <tr key={a.id}>
+                <td>
+                  <button className="block text-left font-medium hover:text-accent-ink hover:underline" onClick={() => setView(a)}>
+                    {a.title}
+                  </button>
+                  <span className="block max-w-[420px] truncate text-xs text-faint">{a.body}</span>
+                </td>
+                <td className="!pl-6">
+                  <span className="block">{t(a.audience_label)}</span>
+                  <span className="block text-xs text-faint">{ch(a)}</span>
+                </td>
+                <td className="tnum !pl-6 text-right">{n(a.recipients)}</td>
+                <td className="tnum whitespace-nowrap !pl-6 text-right">{n(pct(a))}%</td>
+                <td className="whitespace-nowrap !pl-6">
+                  <span className="block">{fmtDate(a.created_at)}</span>
+                  <span className="block text-xs text-faint">{a.sent_by ?? t("System")}</span>
+                </td>
+                <td className="whitespace-nowrap text-right">
+                  <RowAction icon={Trash2} label="Delete" danger onClick={() => setDel(a)} />
+                </td>
+              </tr>
+            ))}
+            {data && data.items.length === 0 && <EmptyRow cols={6} text="No announcements yet. Send one with New announcement." />}
+            {!data && !err && <EmptyRow cols={6} text="Loading…" />}
+          </tbody>
+        </TableBox>
+        {data && <Pager total={data.total} page={page} size={size} none="No announcements" onPage={setPage} onSize={(v) => (setSize(v), setPage(1))} />}
+      </ListPanel>
+
+      <Modal open={!!view} onClose={() => setView(null)} title={view?.title ?? ""}>
+        {view && (
+          <div>
+            <p className="text-xs text-faint">
+              {fmtDate(view.created_at)} · {t(view.audience_label)} · {ch(view)}
+            </p>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{view.body}</p>
+            {view.href && (
+              <p className="mt-3 text-sm">
+                {t("Link")}: <code className="text-accent-ink">{view.href}</code>
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Badge>
+                {n(view.recipients)} {t("people")}
+              </Badge>
+              <Badge tone="mint">
+                {n(view.read)} {t("read")}
+              </Badge>
+              {view.channels.includes("email") && (
+                <Badge tone="cyan">
+                  {n(view.emails_queued)} {t("emails sent")}
+                </Badge>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!del} onClose={() => !busy && setDel(null)} title={t("Delete this announcement?")}>
+        {del && (
+          <div>
+            <p className="font-semibold">{del.title}</p>
+            <p className="mt-2 text-sm text-muted">{t("It's removed from everyone's notifications. Emails already sent can't be taken back.")}</p>
+            <ConfirmButtons
+              confirm="Delete"
+              icon={Trash2}
+              busy={busy}
+              onCancel={() => setDel(null)}
+              onConfirm={async () => {
+                setBusy(true);
+                try {
+                  await api(`/admin/announcements/${del.id}`, { method: "DELETE" });
+                  toast(t("Announcement deleted"), "warn");
+                  setDel(null);
+                  load();
+                } catch (e) {
+                  toast(errorText(e), "err");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          </div>
+        )}
+      </Modal>
     </>
   );
 }

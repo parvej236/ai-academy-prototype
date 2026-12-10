@@ -1,5 +1,5 @@
 """AI help inside the lesson editor: draft or rework lesson text, write quiz
-questions, write a lab case. Only the course and lesson context goes to
+questions. Only the course and lesson context goes to
 Gemini (titles, level, the lesson's own text), never learner or staff data."""
 
 import uuid
@@ -93,17 +93,9 @@ def _task(body: AssistIn) -> str:
         what = {
             "video": "Write the notes learners read under this lesson's video: a short summary, the key points as a list, one worked example, and 3 takeaways. 250 to 450 words.",
             "reading": "Write the full reading for this lesson: headings, clear explanations, a worked example from Bangladeshi practice, a short checklist, and key terms. 500 to 900 words.",
-            "lab": "Write a realistic practice case for this lesson.",
             "quiz": "Write a two-sentence introduction for this quiz.",
         }[body.kind]
         return what + (f"\n\nBuild on this existing draft:\n{text}" if text else "")
-    if body.action == "lab":
-        return (
-            "Write a realistic lab case for this lesson in Markdown: ## Scenario (a consignment, assessment, "
-            "audit or notice with concrete facts and figures), ## Documents provided (a list), ## Your tasks "
-            "(4 to 6 numbered tasks the learner must do), and ## What a good answer covers (for the marker)."
-            + (f"\n\nUse or improve this draft:\n{text}" if text else "")
-        )
     rework = {
         "improve": "Improve this text: clearer, better structured, correct, same meaning and length.",
         "simplify": "Rewrite this text in simpler words for a learner new to the topic. Keep every fact.",
@@ -113,7 +105,7 @@ def _task(body: AssistIn) -> str:
     return f"{rework}\n\nText:\n{text}"
 
 
-async def assist(cfg: AiConfig, body: AssistIn, course: Course, dept: Department | None) -> tuple[str, list[QuizQuestion]]:
+async def assist(cfg: AiConfig, body: AssistIn, course: Course, dept: Department | None, temperature: float = 0.4) -> tuple[str, list[QuizQuestion]]:
     ctx = _context(body, course, dept)
     if body.action == "quiz":
         ask = []
@@ -132,9 +124,9 @@ async def assist(cfg: AiConfig, body: AssistIn, course: Course, dept: Department
             "For written questions, `options` and `correct` are empty arrays and `model_answer` lists the marking points."
             + (f"\n\nBase the questions on this lesson material:\n{body.text.strip()[:12000]}" if body.text.strip() else "")
         )
-        data = await gemini_json(cfg, SYSTEM, prompt, QUESTION_SCHEMA, temperature=0.4)
+        data = await gemini_json(cfg, SYSTEM, prompt, QUESTION_SCHEMA, temperature=temperature)
         return "", to_questions(data.get("questions") or [], limit=40)
-    if body.action not in ("write", "lab") and not body.text.strip():
+    if body.action != "write" and not body.text.strip():
         from app.core.errors import ApiError
 
         raise ApiError(422, "no_text", "Write or paste some text first.")

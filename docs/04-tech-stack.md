@@ -11,7 +11,7 @@ The technology for AI Academy, both what's built and what's planned. The front e
 | Database | PostgreSQL (16+), with `pgvector` and `pg_trgm` later | Built: 25 tables, Alembic migrations |
 | Cache, queue, real-time | Redis 7 | Planned |
 | Background jobs | Celery or ARQ workers | Planned |
-| Website assistant | Google Gemini through a Next.js route (`/api/assistant`) | Built (needs `GEMINI_API_KEY`) |
+| Course planning chat | Google Gemini through the backend (`POST /admin/courses/assistant`), key managed in Admin → AI agents | Built |
 | AI agents | Claude through the Anthropic API | Planned |
 | Speech-to-text | Whisper (`faster-whisper`, self-hosted) | Planned |
 | File storage | S3-compatible: MinIO on the server, or Cloudflare R2 | Planned |
@@ -133,14 +133,9 @@ Postgres also covers needs that would otherwise require extra systems:
 
 Content that needs both languages (course titles, summaries, lesson titles) should use paired columns such as `title_en` and `title_bn`, or a JSONB `{ "en": …, "bn": … }` field.
 
-## Website assistant (built)
+## AI in the admin panel (built)
 
-The "Ask AI Academy" panel calls `frontend/src/app/api/assistant/route.ts`, which asks Google Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`) with a compact site map: pages, plans, courses and books. Gemini must reply in JSON with a short answer and links. The route drops any link that isn't a real route, so it can't send people to pages that don't exist.
-
-- **Key:** `GEMINI_API_KEY` goes in `frontend/.env.local` (git-ignored; template in `frontend/.env.example`). It never reaches the browser.
-- **Data sent:** the question, the language, the visitor's role and plan, and the last six turns. No names or emails.
-- **Fallback:** without a key, or when Gemini fails or times out (15 s), the panel answers from its built-in keyword matcher, so it always works.
-- **Before launch:** add per-IP rate limiting to the route and set a budget cap on the Gemini key.
+The "Ask AI Academy" website assistant was removed from the whole application on 2026-12-09. Gemini is used only by staff tools, through the backend with the key saved in **Admin → AI agents → Connection**: the course planning chat and **Write with AI** on New course, and AI help in the lesson editor. See [06-backend.md](06-backend.md).
 
 ## Redis (planned)
 

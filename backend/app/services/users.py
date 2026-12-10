@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AuthSession, BookOrder, Enrolment, SocialAccount, User
-from app.schemas import AdminUserDetail, AdminUserOut, UserOut
+from app.schemas import AdminUserDetail, AdminUserOut, RoleBrief, UserOut
 from app.services.auth import active_subscription, plan_of
 from app.core.security import now
 
@@ -17,12 +17,16 @@ def _base(user: User, plan: str) -> dict:
         "phone": user.phone,
         "org": user.org,
         "work_group": user.work_group,
+        "occupation": user.occupation,
         "lang": user.lang,
-        "role": user.role.value,
         "status": user.status.value,
         "email_verified": user.email_verified_at is not None,
         "plan": plan,
         "created_at": user.created_at,
+        "roles": [RoleBrief.model_validate(r) for r in user.roles],
+        "permissions": sorted(user.permissions),
+        "is_super_admin": user.is_super_admin,
+        "panels": ["student"] + (["mentor"] if user.has_mentor_panel else []) + (["admin"] if user.has_admin_panel else []),
     }
 
 

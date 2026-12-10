@@ -31,7 +31,7 @@ function inline(text: string, key = 0): ReactNode[] {
       out.push(
         <code
           key={k}
-          className="rounded bg-[#f3f1ee] px-1 py-0.5 font-mono text-[0.85em]"
+          className="rounded bg-surface-3 px-1 py-0.5 font-mono text-[0.85em]"
         >
           {m[1].slice(1, -1)}
         </code>,
@@ -95,7 +95,7 @@ export function MarkdownView({
       blocks.push(
         <pre
           key={k}
-          className="overflow-x-auto rounded-lg bg-[#f3f1ee] p-3 font-mono text-[0.82rem]"
+          className="overflow-x-auto rounded-lg bg-surface-3 p-3 font-mono text-[0.82rem]"
         >
           {body.join("\n")}
         </pre>,
@@ -277,14 +277,14 @@ export function MarkdownEditor({
   ] as const;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-white focus-within:border-accent">
-      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-[#faf9f7] px-2 py-1.5">
+    <div className="overflow-hidden rounded-lg border border-line bg-surface focus-within:border-accent">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-surface-2 px-2 py-1.5">
         {label && (
           <span className="mr-2 pl-1 text-[0.8rem] font-medium">
             {t(label)}
           </span>
         )}
-        <span className="flex rounded-md border border-line bg-white p-0.5 text-xs">
+        <span className="flex rounded-md border border-line bg-surface p-0.5 text-xs">
           {(["write", "preview"] as const).map((x) => (
             <button
               key={x}
@@ -292,7 +292,7 @@ export function MarkdownEditor({
               onClick={() => setTab(x)}
               className={cx(
                 "h-6 rounded px-2 font-medium",
-                tab === x ? "bg-text text-white" : "text-muted hover:text-text",
+                tab === x ? "bg-ink text-white" : "text-muted hover:text-text",
               )}
             >
               {t(x === "write" ? "Write" : "Preview")}
@@ -306,7 +306,7 @@ export function MarkdownEditor({
                 key={k}
                 type="button"
                 onClick={() => apply(k)}
-                className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-white hover:text-text"
+                className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-text"
                 title={t(name)}
                 aria-label={t(name)}
               >
@@ -325,7 +325,7 @@ export function MarkdownEditor({
           placeholder={placeholder}
           disabled={disabled}
           rows={minRows}
-          className="block w-full resize-y bg-white px-3.5 py-3 font-mono text-[0.82rem] leading-relaxed outline-none"
+          className="block w-full resize-y bg-surface px-3.5 py-3 font-mono text-[0.82rem] leading-relaxed outline-none"
           aria-label={label ? t(label) : undefined}
         />
       ) : (

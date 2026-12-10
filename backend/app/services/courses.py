@@ -10,11 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, not_found
-from app.models import Course, CourseInstructor, CourseModule, Lesson, Role, User, UserStatus
+from app.core.permissions import MENTOR_PANEL
+from app.models import Course, CourseInstructor, CourseModule, Lesson, User, UserStatus
 from app.services.media import lesson_uploads, upload_urls
 from app.schemas import AdminCourseDetail, AdminCourseOut, InstructorOut, ModuleIn
 
-STAFF = (Role.admin, Role.mentor)
+# who can teach: mentors and course managers
+TEACH = ("courses", MENTOR_PANEL)
 
 
 def slugify(title: str) -> str:
@@ -52,7 +54,7 @@ def is_instructor(course: Course, user: User) -> bool:
 
 async def set_instructors(db: AsyncSession, course: Course, ids: Sequence[uuid.UUID]) -> None:
     """Replace who teaches the course. The first id is the lead. Only active
-    mentor or admin accounts can teach."""
+    accounts with the Mentor role (or course management) can teach."""
     users: dict[uuid.UUID, User] = {}
     if ids:
         rows = (await db.scalars(select(User).where(User.id.in_(ids)))).all()
@@ -61,8 +63,8 @@ async def set_instructors(db: AsyncSession, course: Course, ids: Sequence[uuid.U
         u = users.get(i)
         if not u or u.status == UserStatus.deleted:
             raise ApiError(422, "bad_instructor", "One of the instructors no longer exists.", fields={"instructor_ids": "Pick instructors from the list."})
-        if u.role not in STAFF:
-            raise ApiError(422, "bad_instructor", f"{u.name} is a student. Make them a mentor first.", fields={"instructor_ids": f"{u.name} is a student."})
+        if not u.can(*TEACH):
+            raise ApiError(422, "bad_instructor", f"{u.name} can't teach yet. Give them the Mentor role first.", fields={"instructor_ids": f"{u.name} isn't a mentor."})
         if u.status != UserStatus.active:
             raise ApiError(422, "bad_instructor", f"{u.name}'s account isn't active.", fields={"instructor_ids": f"{u.name} can't log in right now."})
 
@@ -163,6 +165,7 @@ def _base(c: Course) -> dict:
         "rating": c.rating,
         "learners": c.learners,
         "hue": c.hue,
+        "banner_url": c.banner_url,
         "status": c.status,
         "ai_generated": c.ai_generated,
         "instructor": c.instructor,

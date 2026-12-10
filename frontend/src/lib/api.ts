@@ -24,13 +24,19 @@ export type ApiUser = {
   phone: string | null;
   org: string;
   work_group: string | null;
+  occupation: string | null;
   lang: "en" | "bn";
-  role: "student" | "mentor" | "admin";
   status: "pending" | "active" | "suspended";
   email_verified: boolean;
   plan: "none" | "monthly" | "professional" | "firm";
   created_at: string;
+  roles: RoleBrief[];
+  permissions: string[]; // a super admin gets every key
+  is_super_admin: boolean;
+  panels: ("student" | "mentor" | "admin")[];
 };
+
+export type RoleBrief = { id: string; key: string; name: string };
 
 let refreshing: Promise<boolean> | null = null;
 

@@ -8,8 +8,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, not_found
-from app.deps import DB, AdminUser, CurrentUser, OptionalUser, PaidUser
-from app.models import Certificate, Course, ForumGroup, GroupMember, LiveClass, LiveRegistration, Reply, Role, Thread, ThreadVote, User
+from app.deps import DB, CurrentUser, OptionalUser, PaidUser, Perm
+from app.models import Certificate, Course, ForumGroup, GroupMember, LiveClass, LiveRegistration, Reply, Thread, ThreadVote, User
 from app.schemas import (
     CertificateIssueIn,
     CertificateOut,
@@ -23,13 +23,15 @@ from app.schemas import (
     ThreadIn,
     ThreadOut,
 )
+from app.services.notify import notify
 from app.services.auth import audit
 
+AdminUser = Perm("certificates")
 router = APIRouter(tags=["community"])
 
 
 def _role_label(user: User) -> str:
-    return {Role.admin: "Moderator", Role.mentor: "Mentor", Role.student: "Member"}[user.role]
+    return "Moderator" if user.can("community") else "Mentor" if user.has_mentor_panel else "Member"
 
 
 # ---------- live classes ----------
@@ -197,6 +199,7 @@ async def issue(body: CertificateIssueIn, request: Request, db: DB, admin: Admin
     c = Certificate(serial=serial, user_id=user.id, student_name=user.name, course_slug=body.course_slug, issued=date.today(), score=body.score, template=body.template)
     db.add(c)
     await audit(db, "admin.certificate_issued", admin, "certificate", serial, {"user": str(user.id)}, request)
+    await notify(db, user, "certificate_issued", "You've earned a certificate", f"Certificate {serial} is in your account. Anyone can check it at /verify.", "/app/certificates")
     await db.commit()
     return await _cert_out(db, c)
 

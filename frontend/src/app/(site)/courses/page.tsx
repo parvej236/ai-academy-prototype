@@ -5,18 +5,19 @@ import { useMemo, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { CourseCard } from "@/components/course-card";
 import { Empty, Tabs } from "@/components/ui";
-import { courseTypes, departments, type CourseType, type DeptId } from "@/lib/data";
+import { type DeptId } from "@/lib/data";
 import { useCourses } from "@/lib/public-courses";
 import { useT } from "@/lib/i18n";
+import { useDepartments } from "@/lib/departments";
 
 const levels = ["Any level", "Foundation", "Intermediate", "Advanced"] as const;
 
-/* Every course across the four departments, for people who know what they're looking for. */
+/* Every course in every department, for people who know what they're looking for. */
 export default function CoursesPage() {
+  const { departments } = useDepartments();
   const { t, n, lang } = useT();
   const [dept, setDept] = useState<DeptId | "all">("all");
   const [cat, setCat] = useState("All");
-  const [type, setType] = useState<CourseType | "Any">("Any");
   const [level, setLevel] = useState<(typeof levels)[number]>("Any level");
   const [q, setQ] = useState("");
   const { courses, error } = useCourses();
@@ -28,15 +29,13 @@ export default function CoursesPage() {
         .filter((c) => c.status === "published" || c.status === "review")
         .filter((c) => dept === "all" || c.department === dept)
         .filter((c) => cat === "All" || c.category === cat)
-        .filter((c) => type === "Any" || c.type === type)
         .filter((c) => level === "Any level" || c.level === level)
         .filter((c) => (c.title + c.summary + c.audience.join(" ") + c.category).toLowerCase().includes(q.toLowerCase())),
-    [courses, dept, cat, type, level, q],
+    [courses, dept, cat, level, q],
   );
   const clear = () => {
     setDept("all");
     setCat("All");
-    setType("Any");
     setLevel("Any level");
     setQ("");
   };
@@ -45,7 +44,7 @@ export default function CoursesPage() {
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
       <h1 className="font-display text-[2rem] font-semibold tracking-tight sm:text-[2.6rem]">{t("All courses")}</h1>
       <p className="mt-3 max-w-xl text-muted">
-        {t("Every course across the four departments. Preview lessons are open to everyone.")}{" "}
+        {t("Every course in every department. Preview lessons are open to everyone.")}{" "}
         <Link href="/departments" className="font-semibold text-accent-ink hover:underline">
           {t("Browse by department")}
         </Link>
@@ -61,7 +60,7 @@ export default function CoursesPage() {
         tabs={[{ id: "all" as const, label: t("All departments") }, ...departments.map((d) => ({ id: d.id, label: lang === "bn" ? d.nameBn : d.name }))]}
       />
 
-      <div className="glass mt-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <div className="glass mt-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
         <label className="relative sm:col-span-2 lg:col-span-1">
           <span className="sr-only">{t("Search courses")}</span>
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
@@ -72,14 +71,6 @@ export default function CoursesPage() {
           {cats.map((c) => (
             <option key={c} value={c}>
               {t(c)}
-            </option>
-          ))}
-        </select>
-        <select value={type} onChange={(e) => setType(e.target.value as CourseType | "Any")} className="field !rounded-full" aria-label={t("Course type")}>
-          <option value="Any">{t("Any type")}</option>
-          {courseTypes.map((x) => (
-            <option key={x} value={x}>
-              {t(x)}
             </option>
           ))}
         </select>

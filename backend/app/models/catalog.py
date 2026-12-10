@@ -18,8 +18,7 @@ class Department(Base):
     name_bn: Mapped[str] = mapped_column(String(60))
     tagline: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
-    head: Mapped[str] = mapped_column(String(120))
-    head_title: Mapped[str] = mapped_column(String(200))
+    cover_url: Mapped[str] = mapped_column(String(200), default="", server_default="")  # /api/v1/media/images/…, or "" for the drawn picture
     hue: Mapped[int] = mapped_column(Integer)
     learners: Mapped[int] = mapped_column(Integer, default=0)
     categories: Mapped[list[str]] = mapped_column(JSONB, default=list)
@@ -48,6 +47,7 @@ class Course(Timestamps, Base):
     audience: Mapped[list[str]] = mapped_column(JSONB, default=list)
     outcomes: Mapped[list[str]] = mapped_column(JSONB, default=list)
     hue: Mapped[int] = mapped_column(Integer, default=200)
+    banner_url: Mapped[str] = mapped_column(String(200), default="", server_default="")  # /api/v1/media/images/…, or "" for the drawn cover
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft|review|scheduled|published|archived
     ai_generated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 

@@ -1,19 +1,19 @@
 "use client";
 
-/* Hand-built SVG charts in the orange and black theme.
-   S1 orange #e8590c (3.6:1 on white) is the series that matters: "you",
-   the current period. S2 #57534e warm black-grey is the comparison
+/* Hand-built SVG charts that follow the theme: orange on the website,
+   blue in the workspaces. S1 (the accent) is the series that matters: "you",
+   the current period. S2 (muted grey) is the comparison
    (cohort, earlier periods). They differ in lightness as well as hue, so
    they stay distinct for colour-blind readers; dashes mark S2 in lines. */
 
 import { useState } from "react";
 
-export const S1 = "#e8590c";
-export const S2 = "#57534e";
-/* bars: earlier periods in warm black, the latest in orange */
-const BAR = "#2b2724";
-const GRID = "rgba(28, 25, 23,0.08)";
-const AXIS = "#6b665f";
+export const S1 = "var(--accent)";
+export const S2 = "var(--muted)";
+/* bars: earlier periods in the text colour, the latest in the accent */
+const BAR = "var(--text)";
+const GRID = "var(--line)";
+const AXIS = "var(--faint)";
 
 function Tip({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
   return (
@@ -56,23 +56,23 @@ export function LineChart({
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={ys(t)} y2={ys(t)} stroke={GRID} />
-            <text x={pad.l - 8} y={ys(t) + 4} fontSize="10" fill={AXIS} textAnchor="end">
+            <line x1={pad.l} x2={W - pad.r} y1={ys(t)} y2={ys(t)} style={{ stroke: GRID }} />
+            <text x={pad.l - 8} y={ys(t) + 4} fontSize="10" textAnchor="end" style={{ fill: AXIS }}>
               {Math.round(t)}
             </text>
           </g>
         ))}
         {data.map((d, i) => (
-          <text key={d.x} x={xs(i)} y={H - 8} fontSize="10" fill={AXIS} textAnchor="middle">
+          <text key={d.x} x={xs(i)} y={H - 8} fontSize="10" textAnchor="middle" style={{ fill: AXIS }}>
             {d.x}
           </text>
         ))}
-        <path d={area} fill={S1} fillOpacity="0.1" />
-        <path d={path} fill="none" stroke={S1} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={area} fillOpacity="0.1" style={{ fill: S1 }} />
+        <path d={path} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" style={{ stroke: S1 }} />
         {hover !== null && (
           <>
             <line x1={xs(hover)} x2={xs(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(28, 25, 23,.25)" strokeDasharray="3 3" />
-            <circle cx={xs(hover)} cy={ys(data[hover].y)} r="5" fill={S1} stroke="#ffffff" strokeWidth="2" />
+            <circle cx={xs(hover)} cy={ys(data[hover].y)} r="5" strokeWidth="2" style={{ fill: S1, stroke: "var(--surface)" }} />
           </>
         )}
         {data.map((d, i) => (
@@ -102,19 +102,19 @@ export function BarChart({ data, height = 180, unit = "", label, fmt }: { data: 
   const W = 560;
   const H = height;
   const pad = { l: 34, r: 8, t: 12, b: 26 };
-  const top = Math.ceil(Math.max(...data.map((d) => d.y)) * 1.15);
-  const slot = (W - pad.l - pad.r) / data.length;
+  const top = Math.max(1, Math.ceil(Math.max(0, ...data.map((d) => d.y)) * 1.15));
+  const slot = (W - pad.l - pad.r) / Math.max(1, data.length);
   const bw = Math.min(34, slot * 0.56);
   const ys = (v: number) => pad.t + (1 - v / top) * (H - pad.t - pad.b);
   const f = fmt ?? ((n: number) => `${n}${unit}`);
   return (
     <div className="relative w-full">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
-        {[0, top / 2, top].map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={ys(t)} y2={ys(t)} stroke={GRID} />
-            <text x={pad.l - 8} y={ys(t) + 4} fontSize="10" fill={AXIS} textAnchor="end">
-              {Math.round(t)}
+        {[0, top / 2, top].map((t, i) => (
+          <g key={i}>
+            <line x1={pad.l} x2={W - pad.r} y1={ys(t)} y2={ys(t)} style={{ stroke: GRID }} />
+            <text x={pad.l - 8} y={ys(t) + 4} fontSize="10" textAnchor="end" style={{ fill: AXIS }}>
+              {fmt ? fmt(Math.round(t)) : Math.round(t)}
             </text>
           </g>
         ))}
@@ -124,14 +124,14 @@ export function BarChart({ data, height = 180, unit = "", label, fmt }: { data: 
           const h = H - pad.b - y;
           const r = Math.min(4, h);
           return (
-            <g key={d.x} onMouseEnter={() => setHover(i)}>
+            <g key={`${d.x}-${i}`} onMouseEnter={() => setHover(i)}>
               <rect x={pad.l + i * slot} y={pad.t} width={slot} height={H - pad.t - pad.b} fill="transparent" />
               <path
                 d={`M${x},${H - pad.b} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${H - pad.b} Z`}
-                fill={i === data.length - 1 ? S1 : BAR}
-                opacity={hover === null || hover === i ? (i === data.length - 1 ? 1 : 0.82) : 0.4}
+               
+                opacity={hover === null || hover === i ? (i === data.length - 1 ? 1 : 0.82) : 0.4} style={{ fill: i === data.length - 1 ? S1 : BAR }}
               />
-              <text x={x + bw / 2} y={H - 8} fontSize="10" fill={AXIS} textAnchor="middle">
+              <text x={x + bw / 2} y={H - 8} fontSize="10" textAnchor="middle" style={{ fill: AXIS }}>
                 {d.x}
               </text>
             </g>
@@ -166,18 +166,18 @@ export function Radar({ data, size = 300 }: { data: { name: string; score: numbe
         ))}
         {data.map((_, i) => {
           const [x, y] = pt(i, 100);
-          return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke={GRID} />;
+          return <line key={i} x1={c} y1={c} x2={x} y2={y} style={{ stroke: GRID }} />;
         })}
-        <polygon points={poly("cohort")} fill={S2} fillOpacity="0.1" stroke={S2} strokeWidth="2" strokeDasharray="4 3" />
-        <polygon points={poly("score")} fill={S1} fillOpacity="0.22" stroke={S1} strokeWidth="2" />
+        <polygon points={poly("cohort")} fillOpacity="0.1" strokeWidth="2" strokeDasharray="4 3" style={{ fill: S2, stroke: S2 }} />
+        <polygon points={poly("score")} fillOpacity="0.22" strokeWidth="2" style={{ fill: S1, stroke: S1 }} />
         {data.map((d, i) => {
           const [x, y] = pt(i, d.score);
           const [lx, ly] = pt(i, 122);
           return (
             <g key={d.name} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} className="cursor-default">
-              <circle cx={x} cy={y} r={hover === i ? 6 : 4} fill={S1} stroke="#ffffff" strokeWidth="2" />
+              <circle cx={x} cy={y} r={hover === i ? 6 : 4} strokeWidth="2" style={{ fill: S1, stroke: "var(--surface)" }} />
               <circle cx={x} cy={y} r="14" fill="transparent" />
-              <text x={lx} y={ly + 4} fontSize="10.5" fill={hover === i ? "#141210" : "#57534e"} textAnchor="middle">
+              <text x={lx} y={ly + 4} fontSize="10.5" textAnchor="middle" style={{ fill: hover === i ? "var(--text)" : "var(--muted)" }}>
                 {d.name}
               </text>
               {hover === i && (
@@ -208,18 +208,18 @@ export function Ring({ value, size = 120, stroke = 10, label, color = S1 }: { va
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`${label ?? "Value"} ${value}%`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(28, 25, 23,.08)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "var(--line)" }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={color}
+         
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={C}
           strokeDashoffset={C * (1 - value / 100)}
-          style={{ transition: "stroke-dashoffset .8s ease" }}
+          style={{ stroke: color, transition: "stroke-dashoffset .8s ease" }}
         />
       </svg>
       <span className="tnum font-display absolute text-xl font-semibold">{value}%</span>

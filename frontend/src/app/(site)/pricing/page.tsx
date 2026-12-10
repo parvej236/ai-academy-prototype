@@ -17,7 +17,7 @@ export default function Pricing() {
       </div>
 
       <div className="mt-10">
-        <PlanPicker after={user?.role === "student" ? "/app" : undefined} />
+        <PlanPicker after={user ? "/app" : undefined} />
       </div>
 
       <section className="glass mt-12 grid gap-8 p-7 md:grid-cols-3">

@@ -307,7 +307,7 @@ export default function TakeExam() {
                     sel ? "border-accent/60 bg-accent/10" : "border-line bg-tint/[0.03] hover:bg-tint/[0.06]",
                   )}
                 >
-                  <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", sel ? "border-accent bg-accent text-ink" : "border-tint/20 text-muted")}>
+                  <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", sel ? "border-accent bg-accent text-on-accent" : "border-tint/20 text-muted")}>
                     {String.fromCharCode(65 + i)}
                   </span>
                   {o}

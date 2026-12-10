@@ -13,9 +13,10 @@ from sqlalchemy import func, select
 
 from app.core.errors import ApiError
 from app.core.security import now
-from app.deps import DB, AdminUser, CurrentUser
+from app.deps import DB, CurrentUser, Perm
 from app.models import Payment, Plan, Subscription
 from app.schemas import Message, Page, PaymentOut, PlanOut, SubscribeIn, SubscriptionOut, UserOut
+from app.services.notify import notify
 from app.services.auth import active_subscription, audit
 from app.services.users import user_out
 
@@ -52,6 +53,7 @@ async def subscribe(body: SubscribeIn, request: Request, user: CurrentUser, db: 
     amount = plan.price * seats
     db.add(Payment(user_id=user.id, subscription_id=sub.id, amount=amount, method=body.method, status="paid", reference=f"DEMO-{secrets.token_hex(5).upper()}"))
     await audit(db, "billing.subscribed", user, "subscription", sub.id, {"plan": plan.id, "seats": seats, "amount": amount, "method": body.method}, request)
+    await notify(db, user, "subscription_started", f"{plan.name} plan started", f"Your {plan.name} plan is active until {sub.current_period_end:%d %b %Y}. Everything it includes is open now.", "/app")
     await db.commit()
     return await user_out(db, user)
 
@@ -64,12 +66,6 @@ async def cancel(request: Request, user: CurrentUser, db: DB) -> Message:
     sub.status = "cancelled"
     sub.cancel_at_period_end = True
     await audit(db, "billing.cancelled", user, "subscription", sub.id, request=request)
+    await notify(db, user, "subscription_cancelled", "Plan cancelled", f"Your plan won't renew. You keep access until {sub.current_period_end:%d %b %Y}.", "/app/settings")
     await db.commit()
     return Message(message=f"Your plan stays active until {sub.current_period_end:%d %b %Y}.")
-
-
-@router.get("/admin/payments", response_model=Page[PaymentOut])
-async def payments(db: DB, _: AdminUser, page: int = Query(default=1, ge=1), size: int = Query(default=50, ge=1, le=200)) -> Page[PaymentOut]:
-    total = await db.scalar(select(func.count()).select_from(Payment)) or 0
-    rows = (await db.scalars(select(Payment).order_by(Payment.created_at.desc()).offset((page - 1) * size).limit(size))).all()
-    return Page(items=[PaymentOut.model_validate(p) for p in rows], total=total, page=page, size=size)

@@ -235,7 +235,7 @@ export function Pager({ total, page, size, onPage, onSize, none = "Nothing to sh
                 key={p}
                 onClick={() => onPage(p)}
                 aria-current={p === page ? "page" : undefined}
-                className={cx("tnum h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition-colors", p === page ? "bg-ink text-white" : "text-muted hover:bg-tint/[0.05] hover:text-text")}
+                className={cx("tnum h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition-colors", p === page ? "bg-accent text-on-accent" : "text-muted hover:bg-tint/[0.05] hover:text-text")}
               >
                 {n(p)}
               </button>

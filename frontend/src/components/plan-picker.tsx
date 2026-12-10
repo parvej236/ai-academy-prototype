@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookMarked, Check, Lock } from "lucide-react";
+import { ArrowLeft, BookMarked, Check, Lock } from "lucide-react";
 import { Modal, cx } from "@/components/ui";
 import { fmtBDT, plans, type PlanId } from "@/lib/data";
 import { useStore } from "@/lib/store";
@@ -13,8 +13,10 @@ import { errorText } from "@/lib/api";
 const methods = ["bKash", "Nagad", "Card (SSLCommerz)", "Bank transfer"];
 
 /* Plan cards and checkout, used on /pricing and as the gate inside the
-   workspace for accounts that haven't picked a plan yet. */
-export function PlanPicker({ after }: { after?: string }) {
+   workspace for accounts that haven't picked a plan yet. `inline` is the
+   popup version (course pages): a compact list, checkout in the same panel,
+   and `onDone` once the plan is active. */
+export function PlanPicker({ after, inline = false, onDone }: { after?: string; inline?: boolean; onDone?: () => void }) {
   const { user, subscribe, toast } = useStore();
   const { t, n } = useT();
   const router = useRouter();
@@ -37,6 +39,7 @@ export function PlanPicker({ after }: { after?: string }) {
       await subscribe(checkout as "monthly" | "professional" | "firm", method, plan?.id === "firm" ? seats : 1);
       setCheckout(null);
       toast(`${t(plan!.name)} ${t("plan is active. Payment received:")} ${fmtBDT(total)}`);
+      onDone?.();
       if (after) router.push(after);
     } catch (e) {
       toast(errorText(e), "err");
@@ -44,6 +47,102 @@ export function PlanPicker({ after }: { after?: string }) {
       setPaying(false);
     }
   };
+
+  const payPanel = (
+    <>
+      {plan && (
+          <div className="space-y-5">
+            {plan.id === "firm" && (
+              <div>
+                <label className="label" htmlFor="seats">
+                  {t("Seats")}
+                </label>
+                <input id="seats" type="number" min={5} value={seats} onChange={(e) => setSeats(Math.max(5, +e.target.value))} className="field tnum" />
+                <p className="mt-1 text-xs text-faint">{t("Minimum 5 seats.")}</p>
+              </div>
+            )}
+            <fieldset>
+              <legend className="label">{t("Payment method")}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {methods.map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setMethod(m)}
+                    className={cx("rounded-xl border px-3 py-3 text-left text-sm", method === m ? "border-accent/50 bg-accent/10" : "border-line bg-tint/[0.035] hover:bg-tint/5")}
+                  >
+                    {t(m)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="glass-inset space-y-2 p-4 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted">
+                  {t(plan.name)}
+                  {plan.id === "firm" && ` × ${n(seats)} ${t("seats")}`}
+                </span>
+                <span className="tnum">{tk(total)}</span>
+              </div>
+              <div className="flex justify-between border-t border-line pt-2 font-semibold">
+                <span>{t("Due today")}</span>
+                <span className="tnum">{tk(total)}</span>
+              </div>
+            </div>
+            <button onClick={pay} disabled={paying} className="btn btn-primary btn-lg w-full">
+              {paying ? t("Processing payment…") : `${t("Pay")} ${tk(total)} ${t("with")} ${t(method)}`}
+            </button>
+            <p className="text-center text-xs text-faint">{t("Demo checkout. No money is taken.")}</p>
+          </div>
+        )}
+    </>
+  );
+
+  if (inline)
+    return checkout && plan ? (
+      <div>
+        <button type="button" onClick={() => !paying && setCheckout(null)} className="mb-4 inline-flex items-center gap-1 text-sm text-faint hover:text-text">
+          <ArrowLeft size={14} /> {t("Other plans")}
+        </button>
+        <p className="mb-4 font-semibold">
+          {t("Subscribe to")} {t(plan.name)}
+        </p>
+        {payPanel}
+      </div>
+    ) : (
+      <ul className="space-y-3">
+        {plans.map((p) => {
+          const hl = p.id === "professional";
+          return (
+            <li key={p.id} className={cx("rounded-xl border p-4", hl ? "border-accent/50 bg-accent/[0.05]" : "border-line")}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold">
+                    {t(p.name)}
+                    {hl && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.7rem] font-semibold text-accent-ink">{t("Most chosen")}</span>}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">{t(p.for)}</p>
+                </div>
+                <p className="shrink-0 text-right">
+                  <span className="tnum font-display text-xl font-semibold">{tk(p.price)}</span>
+                  <span className="ml-1 text-xs text-faint">/ {t(p.period)}</span>
+                </p>
+              </div>
+              <ul className="mt-3 grid gap-1.5 text-xs text-muted sm:grid-cols-2">
+                {p.features.slice(0, 4).map((f) => (
+                  <li key={f} className="flex gap-2">
+                    <Check size={13} className="mt-0.5 shrink-0 text-accent-ink" />
+                    {t(f)}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={() => choose(p.id)} disabled={user?.plan === p.id} className={cx("btn mt-4 w-full", hl ? "btn-primary" : "btn-glass")}>
+                {user?.plan === p.id ? t("Your current plan") : `${t("Choose")} ${t(p.name)}`}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
 
   return (
     <>
@@ -90,50 +189,7 @@ export function PlanPicker({ after }: { after?: string }) {
       </Link>
 
       <Modal open={!!checkout} onClose={() => !paying && setCheckout(null)} title={`${t("Subscribe to")} ${plan ? t(plan.name) : ""}`}>
-        {plan && (
-          <div className="space-y-5">
-            {plan.id === "firm" && (
-              <div>
-                <label className="label" htmlFor="seats">
-                  {t("Seats")}
-                </label>
-                <input id="seats" type="number" min={5} value={seats} onChange={(e) => setSeats(Math.max(5, +e.target.value))} className="field tnum" />
-                <p className="mt-1 text-xs text-faint">{t("Minimum 5 seats.")}</p>
-              </div>
-            )}
-            <fieldset>
-              <legend className="label">{t("Payment method")}</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {methods.map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setMethod(m)}
-                    className={cx("rounded-xl border px-3 py-3 text-left text-sm", method === m ? "border-accent/50 bg-accent/10" : "border-line bg-tint/[0.035] hover:bg-tint/5")}
-                  >
-                    {t(m)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <div className="glass-inset space-y-2 p-4 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted">
-                  {t(plan.name)}
-                  {plan.id === "firm" && ` × ${n(seats)} ${t("seats")}`}
-                </span>
-                <span className="tnum">{tk(total)}</span>
-              </div>
-              <div className="flex justify-between border-t border-line pt-2 font-semibold">
-                <span>{t("Due today")}</span>
-                <span className="tnum">{tk(total)}</span>
-              </div>
-            </div>
-            <button onClick={pay} disabled={paying} className="btn btn-primary btn-lg w-full">
-              {paying ? t("Processing payment…") : `${t("Pay")} ${tk(total)} ${t("with")} ${t(method)}`}
-            </button>
-            <p className="text-center text-xs text-faint">{t("Demo checkout. No money is taken.")}</p>
-          </div>
-        )}
+        {payPanel}
       </Modal>
     </>
   );
@@ -150,7 +206,7 @@ export function PlanGate() {
         {["Account", "Verify", "Choose a plan"].map((x, i) => (
           <li key={x} className="flex items-center gap-2">
             {i > 0 && <span className={cx("h-px w-6", i <= 2 ? "bg-accent" : "bg-line")} />}
-            <span className={cx("flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-bold", i < 2 ? "bg-accent text-ink" : "border-2 border-accent text-accent-ink")}>{i < 2 ? <Check size={11} strokeWidth={3} /> : 3}</span>
+            <span className={cx("flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-bold", i < 2 ? "bg-accent text-on-accent" : "border-2 border-accent text-accent-ink")}>{i < 2 ? <Check size={11} strokeWidth={3} /> : 3}</span>
             <span className={i === 2 ? "font-semibold" : "text-faint"}>{t(x)}</span>
           </li>
         ))}
