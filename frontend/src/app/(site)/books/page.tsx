@@ -68,7 +68,7 @@ export default function BookStall() {
             </li>
           </ul>
         </div>
-        <div className="overflow-hidden rounded-[24px] border border-white shadow-[0_1px_2px_rgba(28, 25, 23,0.05),0_24px_60px_-34px_rgba(28, 25, 23,0.35)]">
+        <div className="overflow-hidden rounded-[24px] border border-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_24px_60px_-34px_rgba(15,23,42,0.35)]">
           <StallArt className="block h-auto w-full" />
         </div>
       </section>

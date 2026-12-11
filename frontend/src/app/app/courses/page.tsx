@@ -68,7 +68,7 @@ export default function MyCourses() {
               {list.map(({ course: c, progress, completed, total }) => {
                 const finished = progress >= 100;
                 return (
-                  <Link key={c.slug} href={`/courses/${c.slug}`} className="glass lift flex flex-col overflow-hidden">
+                  <Link key={c.slug} href={`/app/learn/${c.slug}`} className="glass lift flex flex-col overflow-hidden">
                     <Cover code={c.code} hue={c.hue} banner={c.banner} category={c.category} className={c.banner ? "aspect-[16/9]" : "h-32"} />
                     <div className="flex flex-1 flex-col p-5">
                       <div className="flex items-center justify-between gap-2">

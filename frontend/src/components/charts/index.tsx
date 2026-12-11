@@ -1,7 +1,6 @@
 "use client";
 
-/* Hand-built SVG charts that follow the theme: orange on the website,
-   blue in the workspaces. S1 (the accent) is the series that matters: "you",
+/* Hand-built SVG charts that follow the theme's sky blue accent. S1 (the accent) is the series that matters: "you",
    the current period. S2 (muted grey) is the comparison
    (cohort, earlier periods). They differ in lightness as well as hue, so
    they stay distinct for colour-blind readers; dashes mark S2 in lines. */
@@ -71,7 +70,7 @@ export function LineChart({
         <path d={path} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" style={{ stroke: S1 }} />
         {hover !== null && (
           <>
-            <line x1={xs(hover)} x2={xs(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(28, 25, 23,.25)" strokeDasharray="3 3" />
+            <line x1={xs(hover)} x2={xs(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(15,23,42,.25)" strokeDasharray="3 3" />
             <circle cx={xs(hover)} cy={ys(data[hover].y)} r="5" strokeWidth="2" style={{ fill: S1, stroke: "var(--surface)" }} />
           </>
         )}
@@ -181,7 +180,7 @@ export function Radar({ data, size = 300 }: { data: { name: string; score: numbe
                 {d.name}
               </text>
               {hover === i && (
-                <text x={lx} y={ly + 17} fontSize="10" fill="#141210" textAnchor="middle" className="tnum">
+                <text x={lx} y={ly + 17} fontSize="10" fill="#0b1220" textAnchor="middle" className="tnum">
                   {d.score} vs {d.cohort}
                 </text>
               )}

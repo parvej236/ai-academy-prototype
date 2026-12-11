@@ -58,7 +58,7 @@ export default function About() {
             </Link>
           </div>
         </div>
-        <div className="relative overflow-hidden rounded-[28px] bg-[#141210] p-6 sm:p-8">
+        <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 sm:p-8">
           <PortScene className="mx-auto w-full max-w-[520px]" />
         </div>
       </section>

@@ -88,8 +88,8 @@ const stations: Station[] = [
 const stack = [
   { k: "CD", v: 750000, c: "#0b93ab" },
   { k: "RD", v: 90000, c: "#5fb8c8" },
-  { k: "SD", v: 1728000, c: "#f26b1d" },
-  { k: "VAT", v: 835200, c: "#f7a46e" },
+  { k: "SD", v: 1728000, c: "#0077cc" },
+  { k: "VAT", v: 835200, c: "#a855f7" },
   { k: "AIT", v: 150000, c: "#0b7a52" },
   { k: "AT", v: 278400, c: "#5aae8c" },
 ];
@@ -132,7 +132,7 @@ export function ClearanceJourney() {
                   <span
                     className={cx(
                       "relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors duration-200",
-                      on ? "border-accent bg-accent text-on-accent shadow-[0_8px_20px_-8px_rgba(242, 107, 29,0.7)]" : done ? "border-accent/30 bg-surface text-accent-ink" : "border-line bg-surface text-faint group-hover:text-muted",
+                      on ? "border-accent bg-accent text-on-accent shadow-[0_8px_20px_-8px_rgba(var(--accent-rgb),0.7)]" : done ? "border-accent/30 bg-surface text-accent-ink" : "border-line bg-surface text-faint group-hover:text-muted",
                     )}
                   >
                     <st.icon size={19} strokeWidth={1.8} />

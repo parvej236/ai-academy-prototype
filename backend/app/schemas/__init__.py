@@ -1130,8 +1130,12 @@ class DriveFolderOut(BaseModel):
     parent_id: UUID | None
     name: str
     starred: bool
-    items: int = 0  # folders and files directly inside
+    items: int = 0  # folders and files directly inside (not in the trash)
+    created_by: str | None = None
+    created_at: datetime
     updated_at: datetime
+    modified_at: datetime
+    trashed_at: datetime | None = None
 
 
 class DriveFileOut(BaseModel):
@@ -1142,7 +1146,10 @@ class DriveFileOut(BaseModel):
     size: int
     starred: bool
     uploaded_by: str | None = None
+    created_at: datetime
     updated_at: datetime
+    modified_at: datetime
+    trashed_at: datetime | None = None
 
 
 class DriveCrumb(BaseModel):
@@ -1160,8 +1167,39 @@ class DriveListing(BaseModel):
 class DriveUsage(BaseModel):
     files: int
     folders: int
-    bytes: int
+    bytes: int  # everything stored, the trash included
     limit_mb: int  # per file
+    quota_bytes: int  # the whole Drive
+    trash_bytes: int
+    trash_items: int
+    by_type: dict[str, int]  # pdf / doc / sheet / slides / image / text → bytes
+
+
+class DriveFileDetail(BaseModel):
+    file: DriveFileOut
+    path: list[DriveCrumb]  # the folders it's in, top level first
+
+
+class DriveBulkIn(BaseModel):
+    """One action on several items: trash, restore, delete (forever, from
+    the trash), star, unstar, or move (to `target`, null = top level)."""
+
+    action: Literal["trash", "restore", "delete", "star", "unstar", "move"]
+    folders: list[UUID] = Field(default=[], max_length=500)
+    files: list[UUID] = Field(default=[], max_length=2000)
+    target: UUID | None = None
+
+
+class DriveBulkOut(BaseModel):
+    done: int
+    message: str
+
+
+class DrivePathIn(BaseModel):
+    """Make sure a folder path exists under `parent_id` ("a/b/c"), for folder uploads."""
+
+    parent_id: UUID | None = None
+    path: str = Field(min_length=1, max_length=1000)
 
 
 class DriveFolderIn(BaseModel):

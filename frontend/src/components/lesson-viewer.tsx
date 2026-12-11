@@ -60,6 +60,43 @@ type Checked = {
   results: Result[];
 };
 
+/* Loads one lesson's content; `id` tells which lesson the state belongs to,
+   so a stale answer never shows under a newly picked lesson. */
+export function useLessonContent(slug: string, lessonId: string) {
+  const [state, setState] = useState<{ id: string; lesson?: LessonContent; err?: string }>({ id: "" });
+  useEffect(() => {
+    if (!lessonId) return;
+    let live = true;
+    api<LessonContent>(`/courses/${slug}/lessons/${lessonId}`).then(
+      (lesson) => live && setState({ id: lessonId, lesson }),
+      (e) => live && setState({ id: lessonId, err: errorText(e, "Couldn't open this lesson.") }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [slug, lessonId]);
+  return state;
+}
+
+/* Files and links to download or open. */
+export function ResourceList({ items }: { items: Attachment[] }) {
+  const { t } = useT();
+  return (
+    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      {items.map((a, i) => (
+        <li key={a.url + i}>
+          <a href={fileHref(a)} target="_blank" rel="noopener" className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-surface-2">
+            <ResourceIcon a={a} />
+            <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+            {isLink(a) ? <span className="text-xs text-faint">{t("Link")}</span> : a.size > 0 && <span className="text-xs text-faint">{fmtSize(a.size)}</span>}
+            {isLink(a) ? <ExternalLink size={15} className="text-faint" /> : <Download size={15} className="text-faint" />}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* Shows one lesson as a learner sees it, in order: the video, the notes,
    resources to download or open, and the quiz they answer and check. Each
    part shows only when the lesson has it. */
@@ -71,27 +108,7 @@ export function LessonViewer({
   lessonId: string;
 }) {
   const { t } = useT();
-  const [state, setState] = useState<{
-    id: string;
-    lesson?: LessonContent;
-    err?: string;
-  }>({ id: "" });
-
-  useEffect(() => {
-    let live = true;
-    api<LessonContent>(`/courses/${slug}/lessons/${lessonId}`).then(
-      (lesson) => live && setState({ id: lessonId, lesson }),
-      (e) =>
-        live &&
-        setState({
-          id: lessonId,
-          err: errorText(e, "Couldn't open this lesson."),
-        }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [slug, lessonId]);
+  const state = useLessonContent(slug, lessonId);
 
   if (state.id !== lessonId)
     return (
@@ -128,31 +145,7 @@ export function LessonViewer({
             {t("Resources")}{" "}
             <span className="font-normal text-faint">· {t("download or open")}</span>
           </p>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-            {l.attachments.map((a, i) => (
-              <li key={a.url + i}>
-                <a
-                  href={fileHref(a)}
-                  target="_blank"
-                  rel="noopener"
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-surface-2"
-                >
-                  <ResourceIcon a={a} />
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {a.name}
-                  </span>
-                  {isLink(a) ? (
-                    <span className="text-xs text-faint">{t("Link")}</span>
-                  ) : a.size > 0 && (
-                    <span className="text-xs text-faint">
-                      {fmtSize(a.size)}
-                    </span>
-                  )}
-                  {isLink(a) ? <ExternalLink size={15} className="text-faint" /> : <Download size={15} className="text-faint" />}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <ResourceList items={l.attachments} />
         </div>
       )}
       {l.questions.length > 0 && (
@@ -167,7 +160,7 @@ export function LessonViewer({
   );
 }
 
-function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
+export function QuizTaker({ slug, lesson }: { slug: string; lesson: LessonContent }) {
   const { t, n } = useT();
   const [answers, setAnswers] = useState<Record<string, string[] | string>>({});
   const [checked, setChecked] = useState<Checked | null>(null);

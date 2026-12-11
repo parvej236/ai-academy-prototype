@@ -27,7 +27,7 @@ export function QR({ value, className, label }: { value: string; className?: str
   useEffect(() => {
     if (!value) return;
     let live = true;
-    QRCode.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#141210", light: "#ffffff" } }).then((s) => live && setSvg(s));
+    QRCode.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0b1220", light: "#ffffff" } }).then((s) => live && setSvg(s));
     return () => {
       live = false;
     };
@@ -38,7 +38,7 @@ export function QR({ value, className, label }: { value: string; className?: str
 }
 
 export async function downloadQR(value: string, name: string, kind: "png" | "svg") {
-  const opts = { margin: 2, errorCorrectionLevel: "M" as const, color: { dark: "#141210", light: "#ffffff" } };
+  const opts = { margin: 2, errorCorrectionLevel: "M" as const, color: { dark: "#0b1220", light: "#ffffff" } };
   const href = kind === "png" ? await QRCode.toDataURL(value, { ...opts, width: 1024 }) : URL.createObjectURL(new Blob([await QRCode.toString(value, { ...opts, type: "svg" })], { type: "image/svg+xml" }));
   const a = document.createElement("a");
   a.href = href;
@@ -52,7 +52,7 @@ export function BookCover({ b, className, size = "md" }: { b: Book; className?: 
   const title = b.language === "Bangla" ? b.titleBn : b.title;
   return (
     <div
-      className={cx("on-dark relative aspect-[3/4] overflow-hidden rounded-r-[10px] rounded-l-[4px] shadow-[0_1px_2px_rgba(28, 25, 23,0.12),0_14px_28px_-16px_rgba(28, 25, 23,0.55)]", className)}
+      className={cx("on-dark relative aspect-[3/4] overflow-hidden rounded-r-[10px] rounded-l-[4px] shadow-[0_1px_2px_rgba(15,23,42,0.12),0_14px_28px_-16px_rgba(15,23,42,0.55)]", className)}
       style={{ background: `hsl(${b.hue} 42% 24%)` }}
       aria-hidden
     >
@@ -170,7 +170,7 @@ export function CartLink({ className }: { className?: string }) {
 /* ---------- the stall: shelves of spines and a QR stand on the counter ---------- */
 export function StallArt({ className }: { className?: string }) {
   const spines: [number, number, number, string][] = [];
-  const palette = ["#0b93ab", "#f26b1d", "#9a3412", "#0b7a52", "#f2a93b", "#1c1917", "#5fb8c8", "#f7a46e", "#c4284a", "#5aae8c"];
+  const palette = ["#0b93ab", "#0077cc", "#7c3aed", "#0b7a52", "#38bdf8", "#0b1220", "#5fb8c8", "#a78bfa", "#c4284a", "#5aae8c"];
   [70, 150].forEach((y, row) => {
     let x = 46;
     let i = row * 3;
@@ -186,7 +186,7 @@ export function StallArt({ className }: { className?: string }) {
     <svg viewBox="0 0 480 320" className={className} aria-hidden>
       <rect width="480" height="320" fill="#eef1fb" />
       <rect x="380" y="30" width="30" height="30" rx="7" transform="rotate(45 395 45)" fill="#ffffff" />
-      <rect x="430" y="80" width="12" height="12" rx="3" transform="rotate(45 436 86)" fill="#9a3412" opacity=".4" />
+      <rect x="430" y="80" width="12" height="12" rx="3" transform="rotate(45 436 86)" fill="#7c3aed" opacity=".4" />
       {/* shelving */}
       <rect x="34" y="40" width="310" height="200" rx="6" fill="#ffffff" stroke="#e5dfd7" strokeWidth="2" />
       {[134, 214].map((y) => (
@@ -199,15 +199,15 @@ export function StallArt({ className }: { className?: string }) {
         </g>
       ))}
       {/* counter */}
-      <rect x="0" y="240" width="480" height="80" fill="#1c1917" />
-      <rect x="0" y="240" width="480" height="10" fill="#f26b1d" />
+      <rect x="0" y="240" width="480" height="80" fill="#0b1220" />
+      <rect x="0" y="240" width="480" height="10" fill="#0077cc" />
       {/* a book lying on the counter */}
       <rect x="70" y="222" width="96" height="18" rx="3" fill="#0b93ab" />
       <rect x="70" y="228" width="96" height="4" fill="#ffffff" opacity=".5" />
       {/* QR stand */}
       <path d="M372 240 L384 196 H440 L452 240 Z" fill="#e5dfd7" />
       <rect x="360" y="96" width="104" height="112" rx="10" fill="#ffffff" stroke="#e5dfd7" strokeWidth="2" />
-      <g fill="#141210">
+      <g fill="#0b1220">
         <rect x="376" y="110" width="22" height="22" rx="3" />
         <rect x="426" y="110" width="22" height="22" rx="3" />
         <rect x="376" y="160" width="22" height="22" rx="3" />
@@ -222,12 +222,12 @@ export function StallArt({ className }: { className?: string }) {
         <rect x="431" y="115" width="12" height="12" rx="2" />
         <rect x="381" y="165" width="12" height="12" rx="2" />
       </g>
-      <g fill="#141210">
+      <g fill="#0b1220">
         <rect x="384" y="118" width="6" height="6" rx="1" />
         <rect x="434" y="118" width="6" height="6" rx="1" />
         <rect x="384" y="168" width="6" height="6" rx="1" />
       </g>
-      <rect x="378" y="194" width="68" height="6" rx="3" fill="#f26b1d" />
+      <rect x="378" y="194" width="68" height="6" rx="3" fill="#0077cc" />
     </svg>
   );
 }

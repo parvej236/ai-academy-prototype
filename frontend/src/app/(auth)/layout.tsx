@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <div className="w-full max-w-[420px]">{children}</div>
           </div>
         </div>
-        <aside className="relative m-3 hidden overflow-hidden rounded-[28px] bg-[#141210] text-white lg:sticky lg:top-[4.75rem] lg:block lg:h-[calc(100dvh-5.5rem)]">
+        <aside className="relative m-3 hidden overflow-hidden rounded-[28px] bg-ink text-white lg:sticky lg:top-[4.75rem] lg:block lg:h-[calc(100dvh-5.5rem)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/mark.png" alt="" className="absolute left-12 top-12 w-14" />
           <PortScene className="absolute inset-x-8 top-28 mx-auto w-[min(92%,560px)]" />

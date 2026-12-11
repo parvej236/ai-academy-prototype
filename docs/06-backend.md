@@ -45,6 +45,7 @@ The frontend reaches the API through its own origin. `next.config.ts` proxies `/
 | `SEED_DEMO_PASSWORD` | Only for `python -m app.seed --demo-users` (local testing) |
 | `MEDIA_DIR`, `MAX_VIDEO_MB`, `MAX_FILE_MB` | Where uploads are kept (`media`), and the size limits for videos (2048) and lesson files (50) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS` | Optional fallback for AI course writing (Google Gemini). Admins normally set the key in **Admin → AI agents → Connection** instead; a key saved there wins. Without any key, **Write with AI** answers 503 and everything else works. |
+| `DRIVE_QUOTA_GB` | Total Drive storage, the trash included (50). Uploads and copies past it answer 413 `drive_full`. |
 
 ### Accounts and roles
 
@@ -166,6 +167,7 @@ Figures that need checking against current law are marked `[Verify: …]` for th
 **Admin → Courses → New course** has one form and a chat on the right. The chat can be resized by dragging its left edge (double-click resets), and the width is remembered. The AI asks short questions and fills in the form as the admin answers. When the basics are covered, it offers **Write with AI** or **Create blank draft**.
 
 - `POST /admin/courses/assistant` with `{messages: [{role, text}], form, lang}` returns `{reply, updates, suggestions, ready, action, reply_lang, model}`.
+- `POST /admin/courses/{slug}/assistant` is the chat docked beside the course editor (admins, and instructors of the course). It gets `{messages, form, lang}`, where `form` holds the open step (`details`, `content` or `enrolments`), the details, the outline (each lesson with a `ref`) and the open lesson. It returns `{reply, updates, suggestions, go_to, open_lesson, reply_lang, model}`. `updates` holds only checked changes for the open step: details fields on Details; `outline`, `lesson_title`, `lesson_minutes`, `lesson_preview`, `lesson_body` and `lesson_quiz` (with `lesson_ref`) on Lessons. It can add, rename and reorder lessons but never drops one. Nothing is saved; the browser applies the changes and the admin presses Save. It runs as the `course_writer` agent.
 - **Any language:** the admin can write in English, Bangla or Banglish (Bangla in Latin letters). The AI replies in the same style (`reply_lang`: `en`, `bn` or `banglish`), and its suggestion chips match. The title and summary follow the course language.
 - **Acting from the chat:** messages like "write it", "লিখে দাও" or "likhe dao" set `action: write`, and "khali draft banao" sets `action: blank`. The page then starts Write with AI or creates the blank draft. The action only counts once the form is ready.
 - **In the panel:** a progress bar shows how many of the 7 basics are filled, and tapping a missing item asks about it. Each AI message lists the fields it changed, with an Undo button. A failed turn can be resent with Try again. A mic button takes voice input in Bangla or English, in browsers that support speech recognition.
@@ -200,6 +202,8 @@ The editor shows the result first; nothing changes until the author accepts it. 
 - `GET /courses` lists published courses (and "coming soon" ones in review); `GET /courses/{slug}` shows one. Staff can open drafts too, and the site marks them with a banner.
 - `GET /courses/{slug}/lessons/{id}` returns a lesson without quiz answers. Anyone can open a **free preview** lesson of a published course; other lessons need staff or an enrolment (403 `locked`).
 - `POST /courses/{slug}/lessons/{id}/check` marks a quiz. Choice questions are scored; written answers come back with the model answer and aren't in the score.
+- `POST /courses/{slug}/lessons/{id}/ask` sends `{question, history}` to the lesson tutor and returns `{answer, model}`. `history` holds up to 20 earlier turns (`role` is `user` or `tutor`). Access is the same as opening the lesson. A blank question answers 422; a Gemini failure answers 502 `ai_failed`.
+- `GET /courses/{slug}/resources` lists each lesson's files and links, for enrolled learners and staff (403 `locked` otherwise). The learning page's Resources tab uses it.
 - Videos and files of free-preview lessons in published courses are public; the rest need sign-in.
 - Authors' `[Verify: …]` notes are hidden from learners.
 
@@ -237,8 +241,8 @@ Admins set the Gemini API key and model in **Admin → AI agents → Connection*
 
 **Admin → AI agents** has three tabs: Connection (above), Agents and Usage and limits.
 
-- **Agents:** `course_writer` (the New course planning chat and Write with AI) and `lesson_assistant`. Each can be switched off, or given its own model and temperature. A switched-off agent answers 503 `agent_off`; nothing is sent to Gemini.
-- **Daily limit:** AI requests per person per day for the lesson assistant (`0` = no limit; super admins aren't limited). Only lesson-assistant calls count toward it, over a rolling 24 hours; course-writer and scheduler chats don't use it up. Over the limit the API answers 429 `ai_limit`.
+- **Agents:** `course_writer` (the New course planning chat, the course editor chat and Write with AI), `lesson_assistant` and `lesson_tutor` (the learning page's Ask AI tab; answers from the lesson's notes, capped at 12,000 characters, in English, Bangla or Banglish). Each can be switched off, or given its own model and temperature. A switched-off agent answers 503 `agent_off`; nothing is sent to Gemini.
+- **Daily limit:** AI requests per person per day for the lesson assistant and the lesson tutor (`0` = no limit; super admins aren't limited). Only those two agents' calls count toward it, over a rolling 24 hours; course-writer and scheduler chats don't use it up. Over the limit the API answers 429 `ai_limit`.
 - **Logging:** every call is stored in `ai_runs` (agent, person, model, result, time taken, a short task label). Prompts and answers aren't stored.
 - **Removed:** the "Ask AI Academy" website assistant and its `POST /assistant/ask` endpoint were removed on 2026-12-09. Old runs show as "Website assistant (removed)". The frontend `GEMINI_API_KEY` in `.env.local` isn't used.
 
@@ -249,6 +253,17 @@ Admins set the Gemini API key and model in **Admin → AI agents → Connection*
 | `PUT /admin/ai/limits` | `daily_limit` |
 | `GET /admin/ai/runs` | Calls, filtered by `agent` and `status` (`ok` or `failed`), paged |
 | `GET /admin/ai/usage` | This month's calls, failures, median time and people, plus calls per day for 14 days |
+
+## Drive (admin)
+
+`/admin/drive` endpoints. Everything needs the `documents` permission.
+
+- **Views:** `GET /admin/drive?folder=&view=drive|recent|starred|trash&q=` lists folders and files. Opening a folder that's in the trash answers 409 `in_trash`. `GET /tree` lists live folders (for Move), and `GET /usage` returns used, quota, trash size and a breakdown by file type.
+- **Files:** `POST /files` uploads (same types and `MAX_FILE_MB` as lesson files). `GET /files/{id}` returns details and the folder path, and `GET /files/{id}/content` serves the file. `POST /files/{id}/copy` makes "Copy of …", and `PATCH` renames, stars or moves.
+- **Folders:** `POST /folders` creates one, and `POST /folders/path` creates a nested path such as `Reports/2026/Q1` (used by folder uploads). Names are unique among live items in a folder.
+- **Trash:** `DELETE` on a folder or file moves it to the trash; a folder takes its whole subtree in one batch. A second `DELETE` on an item already in the trash deletes it forever. Restoring goes back to the old folder, or to the top level if that folder is gone. Items are deleted forever 30 days after being trashed. `POST /trash/empty` deletes everything in the trash.
+- **Bulk:** `POST /bulk` with `{action: trash|restore|delete|star|unstar|move, folders, files, target}`.
+- **Download:** `GET /zip?folder=…&file=…` streams a zip of the chosen folders and files (2 GB limit).
 
 ## Platform (admin)
 

@@ -207,6 +207,9 @@ function adminGroups(u: User): NavGroup[] {
 }
 const SIDEBAR_KEY = "aia-sidebar";
 
+// pages that fold the desktop sidebar to icons when opened
+const FOLD_ON = ["/admin/drive"];
+
 export function PortalShell({ role, children }: { role: Role; children: ReactNode }) {
   const { user, ready, logout } = useStore();
   const { t } = useT();
@@ -217,6 +220,8 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   const [switcher, setSwitcher] = useState(false);
   // desktop sidebar folded down to icons only; remembered per browser
   const [mini, setMini] = useState(false);
+  // opened by hand on a page that folds it (FOLD_ON); not saved
+  const [wideOpen, setWideOpen] = useState(false);
   // animate width changes only after a click, never on page load
   const [animate, setAnimate] = useState(false);
   // collapsible nav groups the user opened or closed, by title
@@ -242,8 +247,25 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
     } catch {}
   }, []);
 
+  // Pages that need the width (the Drive) fold the sidebar to icons every
+  // time you go to them, and every time their menu link is clicked. Opening
+  // it there lasts until then; the saved choice for other pages is untouched.
+  const autoFold = FOLD_ON.some((p) => path === p || path.startsWith(`${p}/`));
+  const folded = autoFold ? !wideOpen : mini;
+  // animate the fold when moving between pages (not on first load)
+  const [lastPath, setLastPath] = useState(path);
+  if (path !== lastPath) {
+    setLastPath(path);
+    setAnimate(true);
+    setWideOpen(false);
+  }
+
   const toggleMini = () => {
     setAnimate(true);
+    if (autoFold) {
+      setWideOpen((o) => !o);
+      return;
+    }
     setMini((m) => {
       try {
         localStorage.setItem(SIDEBAR_KEY, m ? "full" : "mini");
@@ -346,6 +368,12 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
                 <li key={i.href} className="relative">
                   <Link
                     href={i.href}
+                    onClick={() => {
+                      if (FOLD_ON.includes(i.href)) {
+                        setAnimate(true);
+                        setWideOpen(false);
+                      }
+                    }}
                     aria-current={active ? "page" : undefined}
                     title={small ? t(i.label) : undefined}
                     aria-label={small ? t(i.label) : undefined}
@@ -432,12 +460,12 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
   );
 
   return (
-    <div data-portal className={cx("min-h-dvh bg-paper", animate && "transition-[padding] duration-200 ease-out", mini ? "lg:pl-[72px]" : "lg:pl-[17rem]")}>
+    <div data-portal className={cx("min-h-dvh bg-paper", animate && "transition-[padding] duration-200 ease-out", folded ? "lg:pl-[72px]" : "lg:pl-[17rem]")}>
       {/* sidebar */}
-      <aside className={cx("fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-surface lg:block", animate && "transition-[width] duration-200 ease-out", mini ? "w-[72px]" : "w-[17rem]")}>{sidebar(mini)}</aside>
+      <aside className={cx("fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-surface lg:block", animate && "transition-[width] duration-200 ease-out", folded ? "w-[72px]" : "w-[17rem]")}>{sidebar(folded)}</aside>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-[#1c1917]/25 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
           <aside className="drawer-in absolute inset-y-0 left-0 w-72 border-r border-line bg-surface shadow-xl">{sidebar(false)}</aside>
         </div>
       )}
@@ -451,11 +479,11 @@ export function PortalShell({ role, children }: { role: Role; children: ReactNod
           <button
             className="btn btn-ghost btn-sm -ml-2 hidden !h-9 !w-9 !rounded-lg !px-0 lg:inline-flex"
             onClick={toggleMini}
-            aria-label={mini ? t("Expand sidebar") : t("Collapse sidebar")}
-            aria-expanded={!mini}
-            title={mini ? t("Expand sidebar") : t("Collapse sidebar")}
+            aria-label={folded ? t("Expand sidebar") : t("Collapse sidebar")}
+            aria-expanded={!folded}
+            title={folded ? t("Expand sidebar") : t("Collapse sidebar")}
           >
-            {mini ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            {folded ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
 
           {/* where am I */}

@@ -250,9 +250,9 @@ function UsageTab({ data, setData }: { data: Agents | null; setData: (d: Agents)
         <Section title="Calls per day" meta="Last 14 days">
           <div className="p-4">{usage && <BarChart data={usage.by_day.map((d) => ({ x: day(d.day), y: d.calls }))} label={t("Calls")} fmt={(v) => String(v)} />}</div>
         </Section>
-        <Section title="Daily limit per person" meta="For the lesson assistant">
+        <Section title="Daily limit per person" meta="For the lesson assistant and tutor">
           <div className="space-y-3 p-4 sm:p-5">
-            <Field label="AI requests per person per day" hint="0 means no limit. Only lesson assistant requests count; super admins aren't limited.">
+            <Field label="AI requests per person per day" hint="0 means no limit. Lesson assistant and lesson tutor requests count; super admins aren't limited.">
               <input type="number" min={0} max={10000} className={`${inputCls} tnum`} value={value} onChange={(e) => setLimit(e.target.value)} />
             </Field>
             <button className="btn btn-primary btn-sm !rounded-lg" disabled={busy || limit === null || limit === String(data?.daily_limit)} onClick={saveLimit}>

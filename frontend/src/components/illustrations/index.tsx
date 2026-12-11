@@ -5,18 +5,19 @@
    carry aria-hidden and sit beside text that says the same thing. */
 
 const C = {
-  navy: "#141210",
-  ink: "#26211d",
-  accent: "#f26b1d",
-  accentSoft: "#fde3d0",
+  navy: "#0b1220",
+  ink: "#1e293b",
+  accent: "#0077cc",
+  accentSoft: "#d9ecfb",
   cyan: "#0b93ab",
   cyanSoft: "#cdeff4",
-  orchid: "#9a3412",
-  orchidSoft: "#fbe3d3",
+  orchid: "#7c3aed",
+  orchidSoft: "#ede5fd",
   amber: "#f2a93b",
+  sky: "#38bdf8",
   mint: "#0f9a68",
-  paper: "#f7f5f2",
-  line: "#e7e1d9",
+  paper: "#f5f7fb",
+  line: "#e2e8f0",
   white: "#ffffff",
 };
 
@@ -193,10 +194,10 @@ export function PortScene({ className }: P) {
       <Diamond x={400} y={62} s={30} fill="#ffffff" />
       <Diamond x={430} y={104} s={14} fill={C.cyan} />
       {/* crane */}
-      <rect x="92" y="60" width="10" height="196" fill={C.amber} />
-      <rect x="150" y="60" width="10" height="196" fill={C.amber} />
-      <rect x="70" y="60" width="250" height="12" fill={C.amber} />
-      <path d="M92 110 L160 72 M160 110 L92 72" stroke={C.amber} strokeWidth="4" />
+      <rect x="92" y="60" width="10" height="196" fill={C.sky} />
+      <rect x="150" y="60" width="10" height="196" fill={C.sky} />
+      <rect x="70" y="60" width="250" height="12" fill={C.sky} />
+      <path d="M92 110 L160 72 M160 110 L92 72" stroke={C.sky} strokeWidth="4" />
       <rect x="236" y="72" width="3" height="58" fill="#e2dbd2" />
       <rect x="212" y="130" width="52" height="24" rx="2" fill={C.orchid} />
       {/* ship */}

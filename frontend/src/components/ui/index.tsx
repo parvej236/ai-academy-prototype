@@ -204,7 +204,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[58] flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fade-in absolute inset-0 bg-[#1c1917]/20 backdrop-blur-sm" onClick={onClose} />
+      <div className="fade-in absolute inset-0 bg-ink/20 backdrop-blur-sm" onClick={onClose} />
       <div className={cx("glass-strong pop relative max-h-[88vh] w-full overflow-y-auto thin-scroll", wide ? "max-w-3xl" : "max-w-lg")}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface/90 px-6 py-4 backdrop-blur-xl">
           <h2 className="font-semibold">{title}</h2>
@@ -235,7 +235,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
 
 /* ---------- Toasts ---------- */
 export function Toaster() {
-  const { toasts } = useStore();
+  const { toasts, dismiss } = useStore();
   return (
     <div className="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2" aria-live="polite">
       {toasts.map((t) => (
@@ -248,7 +248,18 @@ export function Toaster() {
           )}
         >
           <span className={cx("h-2 w-2 shrink-0 rounded-full", t.tone === "ok" ? "bg-mint" : t.tone === "warn" ? "bg-amber" : "bg-rose")} />
-          {t.text}
+          <span className="flex-1">{t.text}</span>
+          {t.action && (
+            <button
+              className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-accent-ink hover:bg-accent/10"
+              onClick={() => {
+                dismiss(t.id);
+                t.action!.run();
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -296,6 +307,10 @@ export function Avatar({ name, size = 32, hue }: { name: string; size?: number; 
 }
 
 /* ---------- Course cover: the uploaded banner, else a generated one ---------- */
+/* Course covers stay inside the logo's sky-to-violet range: any stored hue is
+   folded into 200-275, so neighbouring cards differ but never clash. */
+const brandHue = (hue: number) => 200 + Math.round((((hue % 360) + 360) % 360) / 360 * 75);
+
 export function Cover({ code, hue, category, banner, className }: { code: string; hue: number; category?: string; banner?: string; className?: string }) {
   if (banner)
     return (
@@ -305,7 +320,7 @@ export function Cover({ code, hue, category, banner, className }: { code: string
       </div>
     );
   return (
-    <div className={cx("on-dark relative overflow-hidden", className)} style={{ background: `hsl(${hue} 45% 24%)` }} aria-hidden>
+    <div className={cx("on-dark relative overflow-hidden", className)} style={{ background: `hsl(${brandHue(hue)} 48% 26%)` }} aria-hidden>
       {category && <CategoryGlyph category={category} className="absolute left-1/2 top-1/2 h-[44%] max-h-24 min-h-6 w-auto -translate-x-1/2 -translate-y-1/2 opacity-90" />}
       <span className="font-display absolute bottom-2 right-3 text-[2.6rem] font-bold leading-none text-white/[0.14]">{code}</span>
       <span className="absolute left-4 top-4 h-5 w-5 rotate-45 rounded-[5px] border border-white/35 bg-white/10" />

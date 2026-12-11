@@ -23,7 +23,7 @@ frontend/src/
     ui/                shared primitives
     charts/            SVG charts
     shell/             site header/footer, portal shell + Paywall
-    landing/           simulator console, clearance journey, tour video, page backdrop
+    landing/           clearance journey, page backdrop
     books.tsx          book cover, book card, QR renderer and download, stall illustration
     plan-picker.tsx    plan cards + checkout, and the PlanGate shown to accounts without a plan
     social-auth.tsx    Google and Apple sign-in buttons
@@ -57,6 +57,22 @@ Admin screens keep their edits in local component state, seeded from `lib/data.t
 ## Assistant
 `components/assistant.tsx` opens as a right-hand panel from the launcher on every public and portal page. Drag its left edge to resize; the width is remembered, and double-clicking the edge resets it. When at least 1180px stay free, the page makes room for it (`html.assistant-docked`); otherwise it floats over the page. Other code can open it with `window.dispatchEvent(new Event("open-assistant"))`.
 
+## Course editor AI chat
+`/admin/courses/new` and `/admin/courses/[slug]` both have an AI chat docked on the right (`components/ai-chat-panel.tsx`). It opens on wide screens and starts under the top bar, so the bar keeps its full width. The page content narrows beside it (`html.coursechat-docked #main`), and the editor's columns follow the space left (CSS container queries on `.editor-room`). In the editor (`components/course-editor-chat.tsx`) the chat stays open across Details, Lessons and Enrolments. Each step registers how to read and change its form, and the chat changes only the step that's open. Every change is listed under the AI's message with Undo, and nothing is saved until Save is pressed.
+
+## Drive
+`app/admin/drive/page.tsx`, with its parts in `components/drive/` (`lib.ts` types and helpers, `menu.tsx`, `preview.tsx`, `dialogs.tsx`, `uploads.tsx`, `details.tsx`), works like a cloud drive:
+- **Places:** My Drive, Recent, Starred and Trash. There's search, a list or grid view, a sort menu, and a storage meter.
+- **Selection:** click selects; Ctrl and Shift select more; double-click opens. A selection bar handles bulk star, move, download (zip) and trash.
+- **Menus and moves:** right-click opens a menu (a bottom sheet on phones). Drag items onto folders or breadcrumbs to move them.
+- **Uploads:** upload files or whole folders, or drop them in. Uploads run three at a time, with a progress panel.
+- **Preview and details:** preview shows images, PDFs, text and CSV files, with ← and → to move between files. A details panel sits beside the list on wide screens and opens as a drawer otherwise. `?file=<id>` links open a file.
+- **Shortcuts:** `/` search, Ctrl+A, Esc, Delete, F2 rename, Enter open. Trashing shows an Undo toast.
+- **Phones:** places become tabs, a floating New button appears, and list columns fold with container queries (`.drive-list`).
+
+## Learning page
+`app/app/learn/[slug]` is where an enrolled learner studies, one lesson at a time, laid out like a video site: the player (or a card for reading and quiz lessons) with Previous / Mark complete / Next, tabs for Notes, Resources, Quiz and Ask AI below it, and the course playlist with progress on the right (under the player on narrow screens). The open lesson is in `?lesson=<id>`. Marking a lesson complete moves on to the next one. Ask AI calls `POST /courses/{slug}/lessons/{id}/ask` (the lesson tutor agent). The course page's Start / Continue button and the dashboard's course links open this page. People who aren't enrolled (and aren't staff) see a link back to the course page.
+
 ## Book stall
 Books are sold at their own price, separate from the subscription. Anyone can buy, with or without an account. Each book has a QR code that encodes `https://<site>/books/<id>?src=qr`, so a phone camera opens the book page directly. The same codes are printed from `/admin/books` → QR labels. Each order has its own QR (`/books/order/<id>`); stall staff signed in as admin can scan it at `/books/scan` and mark the order handed over. QR codes are generated with `qrcode`, and in-app scanning uses `jsqr` (works in every browser; camera needs HTTPS or localhost).
 
@@ -85,7 +101,7 @@ Course content, questions and forum posts stay in their authored language. The C
 
 ## Product tour video
 
-The home-page video is recorded from the running app, so it shows real screens, and has a voice-over in English and Bangla. To rebuild it after the UI or the script changes:
+The home page no longer shows the video (removed 2026-12-11, with its files in `frontend/public/media`). The tools are kept: the video is recorded from the running app, so it shows real screens, and has a voice-over in English and Bangla. To rebuild it after the UI or the script changes:
 
 ```bash
 # one-time setup, outside the repo

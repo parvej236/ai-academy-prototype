@@ -22,33 +22,34 @@
 
 /* ------------------------------------------------------------------
    AI Academy — design tokens (light, with a dark theme below)
-   Orange and black. Orange (--accent) fills buttons, active states and
-   highlights, always with near-black text on it (white on orange fails
-   contrast). --accent-ink is the deeper orange for text and links on
-   light surfaces. Black (--ink) carries type, dark panels and lines.
-   Neutrals are warm. Teal stays as a second data colour.
+   Sky blue and purple, taken from the Tradevics mark. Sky blue (--accent)
+   fills buttons, active states and highlights; purple (--orchid) is the
+   second brand colour for tags, AI touches and secondary highlights.
+   --accent-ink is the deeper blue for text and links on light surfaces.
+   Neutrals are cool slate. The public site and the workspaces (admin,
+   student, mentor) share these tokens.
 ------------------------------------------------------------------- */
 :root {
-  --paper: #f7f5f2;
+  --paper: #f5f7fb;
   --surface: #ffffff; /* cards, inputs, menus */
-  --surface-2: #faf9f7; /* toolbars, inset rows */
-  --surface-3: #f3f1ee; /* code, chips */
-  --tint: #1c1917; /* ink used for overlays, lines and shadows */
-  --text: #141210;
-  --muted: #57534e;
-  --faint: #6b665f;
-  --line: rgba(28, 25, 23, 0.1);
-  --line-strong: rgba(28, 25, 23, 0.16);
+  --surface-2: #f8fafc; /* toolbars, inset rows */
+  --surface-3: #eef2f7; /* code, chips */
+  --tint: #0f172a; /* ink used for overlays, lines and shadows */
+  --text: #0b1220;
+  --muted: #475569;
+  --faint: #64748b;
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.16);
   --cyan: #0a7c90;
   --cyan-glow: #35e0f0;
-  --orchid: #9a3412;
-  --orchid-glow: #fb923c;
-  --accent: #f26b1d;
-  --accent-hi: #ff7a2e;
-  --accent-ink: #c2410c;
-  --accent-rgb: 242, 107, 29; /* --accent as r, g, b for glows and rings */
-  --on-accent: #141210; /* text on --accent fills */
-  --ink: #141210;
+  --orchid: #7c3aed;
+  --orchid-glow: #a855f7;
+  --accent: #0077cc;
+  --accent-hi: #0067b3;
+  --accent-ink: #0369a1;
+  --accent-rgb: 0, 119, 204; /* --accent as r, g, b for glows and rings */
+  --on-accent: #ffffff; /* text on --accent fills */
+  --ink: #0b1220;
   --mint: #0b7a52;
   --amber: #955800;
   --rose: #c4284a;
@@ -56,55 +57,11 @@
   --radius-ctl: 12px;
 }
 
-/* Dark theme: warm near-black, same orange. --ink stays near-black because
-   it is the text colour on orange; --tint flips so tint overlays lighten. */
+/* Dark theme: deep navy, a brighter sky blue with near-black text on it,
+   and a lighter purple. --ink stays near-black (dark panels, text on the
+   bright accent); --tint flips so tint overlays lighten. */
 html.dark {
   color-scheme: dark;
-  --paper: #121110;
-  --surface: #1c1a18;
-  --surface-2: #211f1c;
-  --surface-3: #2a2724;
-  --tint: #f5efe8;
-  --text: #f3efe9;
-  --muted: #b3aca3;
-  --faint: #8f887f;
-  --line: rgba(255, 245, 235, 0.1);
-  --line-strong: rgba(255, 245, 235, 0.17);
-  --cyan: #3cc4d8;
-  --orchid: #fdba74;
-  --accent-ink: #fb923c;
-  --mint: #3fbf8a;
-  --amber: #e0a33a;
-  --rose: #f06483;
-}
-
-/* ------------------------------------------------------------------
-   Workspaces: the admin panel, the student dashboard and the mentor panel
-   are blue, with cool slate neutrals. The public site stays orange.
-   PortalShell marks its root with [data-portal]; :has() swaps the tokens on
-   the whole page, so toasts and menus outside the shell turn blue too.
-------------------------------------------------------------------- */
-:root:has([data-portal]) {
-  --paper: #f4f6fa;
-  --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-3: #eef2f7;
-  --tint: #0f172a;
-  --text: #0f172a;
-  --muted: #475569;
-  --faint: #64748b;
-  --line: rgba(15, 23, 42, 0.1);
-  --line-strong: rgba(15, 23, 42, 0.16);
-  --accent: #2563eb;
-  --accent-hi: #1d4ed8;
-  --accent-ink: #1d4ed8;
-  --accent-rgb: 37, 99, 235;
-  --on-accent: #ffffff;
-  --orchid: #6d28d9;
-  --orchid-glow: #a78bfa;
-  --ink: #0f172a;
-}
-html.dark:has([data-portal]) {
   --paper: #0b1120;
   --surface: #111827;
   --surface-2: #151e2e;
@@ -115,13 +72,17 @@ html.dark:has([data-portal]) {
   --faint: #7c8aa0;
   --line: rgba(226, 232, 240, 0.1);
   --line-strong: rgba(226, 232, 240, 0.17);
-  --accent: #3b82f6;
-  --accent-hi: #60a5fa;
-  --accent-ink: #93c5fd;
-  --accent-rgb: 59, 130, 246;
-  --on-accent: #ffffff;
+  --cyan: #3cc4d8;
   --orchid: #c4b5fd;
-  --ink: #0b1120;
+  --orchid-glow: #a78bfa;
+  --accent: #38bdf8;
+  --accent-hi: #7dd3fc;
+  --accent-ink: #7dd3fc;
+  --accent-rgb: 56, 189, 248;
+  --on-accent: #0b1220;
+  --mint: #3fbf8a;
+  --amber: #e0a33a;
+  --rose: #f06483;
 }
 
 /* Motion curves (Emil Kowalski): strong custom curves replace Tailwind's weak
@@ -134,9 +95,9 @@ html.dark:has([data-portal]) {
 
 /* For dark artwork (video stage, course covers, certificates) */
 .on-dark {
-  --text: #f7f2ec;
-  --muted: #b5ada3;
-  --faint: #8a827a;
+  --text: #f1f5f9;
+  --muted: #b4c0d0;
+  --faint: #8b98ab;
   --line: rgba(220, 228, 255, 0.14);
   --cyan: #35e0f0;
   color: var(--text);
@@ -165,8 +126,8 @@ html.dark:has([data-portal]) {
   --font-display: var(--font-body);
 }
 
-/* Text on an accent fill: near-black on the site's orange, white on the
-   workspaces' blue. Written out here rather than relying on the generated
+/* Text on an accent fill: white on the light theme's blue, near-black on
+   the dark theme's brighter blue. Written out here rather than relying on the generated
    utility, which a long-running dev server can miss after a theme change. */
 .text-on-accent {
   color: var(--on-accent);
@@ -213,7 +174,7 @@ html[lang="bn"] h2 {
 /* browser surfaces carry the design too */
 html {
   caret-color: var(--accent);
-  scrollbar-color: rgba(28, 25, 23, 0.22) transparent;
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
 }
 a {
   text-underline-offset: 3px;
@@ -282,26 +243,26 @@ a {
   ------------------------------------------------------------------- */
   .glass {
     background: rgba(255, 255, 255, 0.82);
-    border: 1px solid rgba(28, 25, 23, 0.08);
+    border: 1px solid rgba(15, 23, 42, 0.08);
     box-shadow:
-      0 1px 2px rgba(28, 25, 23, 0.04),
-      0 12px 32px -20px rgba(28, 25, 23, 0.18);
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 12px 32px -20px rgba(15, 23, 42, 0.18);
     backdrop-filter: blur(22px) saturate(170%);
     -webkit-backdrop-filter: blur(22px) saturate(170%);
     border-radius: var(--radius-panel);
   }
   .glass-strong {
     background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(28, 25, 23, 0.1);
+    border: 1px solid rgba(15, 23, 42, 0.1);
     box-shadow:
-      0 1px 2px rgba(28, 25, 23, 0.05),
-      0 30px 70px -30px rgba(28, 25, 23, 0.3);
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 30px 70px -30px rgba(15, 23, 42, 0.3);
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);
     border-radius: var(--radius-panel);
   }
   .glass-inset {
-    background: rgba(28, 25, 23, 0.035);
+    background: rgba(15, 23, 42, 0.035);
     border: 1px solid var(--line);
     border-radius: 14px;
   }
@@ -310,8 +271,8 @@ a {
     border-color: rgba(var(--accent-rgb), 0.28);
     box-shadow:
       0 0 0 3px rgba(var(--accent-rgb), 0.06),
-      0 1px 2px rgba(28, 25, 23, 0.05),
-      0 24px 50px -28px rgba(28, 25, 23, 0.28);
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 24px 50px -28px rgba(15, 23, 42, 0.28);
   }
 
   /* ------------------------------------------------------------------
@@ -349,20 +310,20 @@ a {
     background: var(--accent);
     color: var(--on-accent);
     box-shadow:
-      0 1px 2px rgba(28, 25, 23, 0.12),
+      0 1px 2px rgba(15, 23, 42, 0.12),
       0 6px 16px -8px rgba(var(--accent-rgb), 0.6);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--accent-hi);
   }
-  /* black: secondary emphasis, so orange stays on the one main action */
+  /* black: secondary emphasis, so blue stays on the one main action */
   .btn-dark {
     background: var(--ink);
     color: #fff;
-    box-shadow: 0 1px 2px rgba(28, 25, 23, 0.2);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
   }
   .btn-dark:hover:not(:disabled) {
-    background: #2a2622;
+    background: #1e293b;
   }
   .btn-glass {
     background: rgba(255, 255, 255, 0.75);
@@ -372,14 +333,14 @@ a {
   }
   .btn-glass:hover:not(:disabled) {
     background: #fff;
-    border-color: rgba(28, 25, 23, 0.25);
+    border-color: rgba(15, 23, 42, 0.25);
   }
   .btn-ghost {
     color: var(--muted);
   }
   .btn-ghost:hover:not(:disabled) {
     color: var(--text);
-    background: rgba(28, 25, 23, 0.05);
+    background: rgba(15, 23, 42, 0.05);
   }
   .btn-danger {
     background: rgba(214, 48, 79, 0.08);
@@ -421,10 +382,10 @@ a {
   @media (hover: hover) and (pointer: fine) {
     .lift:hover {
       transform: translateY(-2px);
-      border-color: rgba(28, 25, 23, 0.14);
+      border-color: rgba(15, 23, 42, 0.14);
       box-shadow:
-        0 2px 4px rgba(28, 25, 23, 0.05),
-        0 18px 40px -22px rgba(28, 25, 23, 0.28);
+        0 2px 4px rgba(15, 23, 42, 0.05),
+        0 18px 40px -22px rgba(15, 23, 42, 0.28);
     }
   }
   .lift:active {
@@ -466,7 +427,7 @@ a {
     box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.12);
   }
   .field:disabled {
-    background: rgba(28, 25, 23, 0.04);
+    background: rgba(15, 23, 42, 0.04);
     color: var(--muted);
   }
 
@@ -507,28 +468,28 @@ a {
     border-bottom: 0;
   }
   .tbl tbody tr:hover td {
-    background: rgba(28, 25, 23, 0.025);
+    background: rgba(15, 23, 42, 0.025);
   }
 
   /* ------------------------------------------------------------------
      Dark theme versions of the shared surfaces and controls
   ------------------------------------------------------------------- */
   html.dark .glass {
-    background: rgba(28, 26, 24, 0.84);
-    border-color: rgba(255, 245, 235, 0.08);
+    background: rgba(17, 24, 39, 0.84);
+    border-color: rgba(226, 232, 240, 0.08);
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.3),
       0 12px 32px -20px rgba(0, 0, 0, 0.7);
   }
   html.dark .glass-strong {
-    background: rgba(30, 28, 26, 0.95);
-    border-color: rgba(255, 245, 235, 0.1);
+    background: rgba(17, 24, 39, 0.95);
+    border-color: rgba(226, 232, 240, 0.1);
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.35),
       0 30px 70px -30px rgba(0, 0, 0, 0.8);
   }
   html.dark .glass-inset {
-    background: rgba(255, 245, 235, 0.04);
+    background: rgba(226, 232, 240, 0.04);
   }
   html.dark .edge-lit {
     border-color: rgba(var(--accent-rgb), 0.4);
@@ -541,39 +502,39 @@ a {
     background: #fff;
   }
   html.dark .btn-glass {
-    background: rgba(255, 245, 235, 0.06);
+    background: rgba(226, 232, 240, 0.06);
   }
   html.dark .btn-glass:hover:not(:disabled) {
-    background: rgba(255, 245, 235, 0.11);
-    border-color: rgba(255, 245, 235, 0.28);
+    background: rgba(226, 232, 240, 0.11);
+    border-color: rgba(226, 232, 240, 0.28);
   }
   html.dark .btn-ghost:hover:not(:disabled) {
-    background: rgba(255, 245, 235, 0.07);
+    background: rgba(226, 232, 240, 0.07);
   }
   html.dark .btn-danger {
     background: rgba(240, 100, 131, 0.1);
     border-color: rgba(240, 100, 131, 0.3);
   }
   html.dark .field {
-    background: rgba(255, 245, 235, 0.04);
+    background: rgba(226, 232, 240, 0.04);
   }
   /* one shorthand: the dark .field background above resets repeat and position */
   html.dark select.field {
-    background: rgba(255, 245, 235, 0.04) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b3aca3' stroke-width='2.5'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 0.8rem center;
+    background: rgba(226, 232, 240, 0.04) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b3aca3' stroke-width='2.5'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 0.8rem center;
   }
   html.dark select.field option {
     background: var(--surface);
     color: var(--text);
   }
   html.dark .field:disabled {
-    background: rgba(255, 245, 235, 0.03);
+    background: rgba(226, 232, 240, 0.03);
   }
   html.dark .tbl tbody tr:hover td {
-    background: rgba(255, 245, 235, 0.03);
+    background: rgba(226, 232, 240, 0.03);
   }
   @media (hover: hover) and (pointer: fine) {
     html.dark .lift:hover {
-      border-color: rgba(255, 245, 235, 0.16);
+      border-color: rgba(226, 232, 240, 0.16);
       box-shadow:
         0 2px 4px rgba(0, 0, 0, 0.3),
         0 18px 40px -22px rgba(0, 0, 0, 0.8);
@@ -589,11 +550,20 @@ a {
 /* scrollbars */
 .thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(28, 25, 23, 0.2) transparent;
+  scrollbar-color: rgba(15, 23, 42, 0.2) transparent;
 }
 html.dark,
 html.dark .thin-scroll {
-  scrollbar-color: rgba(255, 245, 235, 0.2) transparent;
+  scrollbar-color: rgba(226, 232, 240, 0.2) transparent;
+}
+
+/* the course page's dark hero band; on the dark theme it lifts off the page */
+.course-hero {
+  background: var(--ink);
+}
+html.dark .course-hero {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
 /* home painting: hidden veil in light, night-time dimming in dark */
@@ -601,13 +571,13 @@ html.dark .thin-scroll {
   background: transparent;
 }
 html.dark .home-veil {
-  background: rgba(14, 13, 12, 0.8);
+  background: rgba(11, 17, 32, 0.82);
 }
 /* the black "Plan with AI" pill would vanish on a dark page */
 html.dark .coursechat-launch {
-  background: #2a2724;
+  background: #1e293b;
   box-shadow:
-    0 0 0 1px rgba(255, 245, 235, 0.14),
+    0 0 0 1px rgba(226, 232, 240, 0.14),
     0 10px 30px -10px rgba(0, 0, 0, 0.8);
 }
 
@@ -684,6 +654,41 @@ input[type="range"] {
 }
 
 /* the composer pill shows focus with its border, so the input itself doesn't */
+/* the course editor sizes its columns by the room it has, since the AI chat
+   docked beside it takes part of the screen */
+.editor-room {
+  container-type: inline-size;
+}
+.editor-details,
+.editor-lessons {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@container (min-width: 980px) {
+  .editor-details {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .editor-details > aside {
+    position: sticky;
+    top: 5rem;
+  }
+}
+@container (min-width: 1000px) {
+  .editor-lessons {
+    grid-template-columns: 340px minmax(0, 1fr) !important;
+  }
+}
+@container (min-width: 600px) {
+  .editor-lessons {
+    grid-template-columns: minmax(210px, 2fr) minmax(0, 3fr);
+  }
+  .editor-lessons > .editor-outline {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
 .coursechat-panel textarea:focus-visible {
   outline: none;
 }
@@ -693,17 +698,11 @@ input[type="range"] {
   height: 2.25rem;
 }
 
-/* a docked side panel narrows the page: keep the top bar from crowding */
-html.coursechat-docked .topbar-search {
-  width: 10rem;
-}
-html.coursechat-docked .topbar-search kbd {
-  display: none;
-}
-@media (max-width: 1500px) {
-  html.coursechat-docked .topbar-who,
-  html.coursechat-docked .topbar-search {
-    display: none;
+/* on wide screens the AI chat panel starts under the top bar, so the bar
+   keeps its full width and every control in it */
+@media (min-width: 1024px) {
+  html:has([data-portal]) .coursechat-panel {
+    top: 65px;
   }
 }
 
@@ -724,6 +723,143 @@ html.coursechat-docked .topbar-search kbd {
   animation: blink-eyes 4.2s ease-in-out infinite;
 }
 
+/* ---------- the Drive ---------- */
+.drive-layout {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+.drive-rail {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .drive-layout {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+  }
+  .drive-rail {
+    display: block;
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+.drive-grid-folders {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+.drive-grid-files {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 12.5rem), 1fr));
+}
+/* the list: name, owner, modified, size; columns fold away as it narrows */
+.drive-list {
+  container-type: inline-size;
+}
+.drive-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3.25rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+}
+/* a long press selects, so keep the phone's own long-press popup away */
+.drive-item {
+  -webkit-touch-callout: none;
+}
+.drive-row-head {
+  display: none;
+  min-height: 2.75rem;
+}
+.drive-col-owner,
+.drive-col-date,
+.drive-col-size {
+  display: none;
+}
+@container (min-width: 620px) {
+  .drive-row {
+    grid-template-columns: minmax(0, 1fr) 9.5rem 6rem 2rem;
+  }
+  .drive-row-head {
+    display: grid;
+  }
+  .drive-col-date,
+  .drive-col-size {
+    display: block;
+  }
+  .drive-row-head .drive-col-date,
+  .drive-row-head .drive-col-size {
+    display: flex;
+  }
+  .drive-row-sub {
+    display: none;
+  }
+}
+@container (min-width: 860px) {
+  .drive-row {
+    grid-template-columns: minmax(0, 1fr) 10rem 9.5rem 6rem 2rem;
+  }
+  .drive-col-owner {
+    display: block;
+  }
+}
+/* the details pane sits beside the files on wide screens */
+.drive-details-inline {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .drive-with-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    gap: 1rem;
+    align-items: start;
+  }
+  .drive-details-inline {
+    display: block;
+    position: sticky;
+    top: 5.5rem;
+    height: calc(100vh - 7rem);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+}
+@keyframes drive-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.drive-drawer {
+  animation: drive-drawer-in 260ms var(--ease-drawer);
+}
+@keyframes drive-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.drive-sheet {
+  animation: drive-sheet-in 240ms var(--ease-drawer);
+}
+/* what follows the pointer while dragging items onto a folder */
+.drive-ghost {
+  position: fixed;
+  top: -200px;
+  left: 0;
+  max-width: 16rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.4);
+}
+
 /* horizontal chip rows scroll without a visible bar */
 .no-scrollbar {
   scrollbar-width: none;
@@ -740,8 +876,8 @@ html.coursechat-docked .topbar-search kbd {
 }
 /* docked: when there's room, the page narrows to sit beside the chat
    (the class is set from script only when enough width is left) */
-html.coursechat-docked body {
-  padding-right: var(--coursechat-w, 420px);
+html.coursechat-docked #main {
+  padding-right: calc(var(--coursechat-w, 420px) + 2rem);
 }
 .coursechat-panel {
   animation: panel-in 320ms var(--ease-drawer);

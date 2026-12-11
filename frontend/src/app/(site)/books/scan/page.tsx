@@ -132,11 +132,11 @@ export default function Scan() {
       <p className="mt-2 text-muted">{t("Point your camera at the QR code on a book, or on an order receipt. Your phone's camera app works too: it opens the page directly.")}</p>
 
       <div className="glass mt-6 overflow-hidden">
-        <div className="relative aspect-square bg-[#141210] sm:aspect-[4/3]">
+        <div className="relative aspect-square bg-ink sm:aspect-[4/3]">
           <video ref={video} playsInline muted className={state === "on" ? "h-full w-full object-cover" : "hidden"} />
           {state === "on" ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
-              <div className="relative aspect-square w-[62%] max-w-[280px] rounded-[22px] border-2 border-white/80 shadow-[0_0_0_9999px_rgba(28, 25, 23,0.45)]">
+              <div className="relative aspect-square w-[62%] max-w-[280px] rounded-[22px] border-2 border-white/80 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]">
                 <span className="scan-line absolute inset-x-4 h-0.5 rounded-full bg-cyan" />
               </div>
             </div>

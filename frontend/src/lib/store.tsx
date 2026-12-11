@@ -49,10 +49,12 @@ export const isStaff = (u: User | null | undefined) => hasPanel(u, "mentor") || 
 
 export type SignupData = { name: string; email: string; phone: string; password: string; occupation?: string; lang: "en" | "bn" };
 
+export type ToastAction = { label: string; run: () => void };
 interface Toast {
   id: number;
   text: string;
   tone: "ok" | "warn" | "err";
+  action?: ToastAction; // e.g. Undo
 }
 
 export type Lang = "en" | "bn";
@@ -121,7 +123,8 @@ interface Ctx extends State {
   setCartQty: (bookId: string, qty: number) => void;
   placeOrder: (o: Pick<BookOrder, "customer" | "phone" | "delivery" | "address" | "payment">) => string;
   setOrderStatus: (id: string, status: OrderStatus) => void;
-  toast: (text: string, tone?: Toast["tone"]) => void;
+  toast: (text: string, tone?: Toast["tone"], action?: ToastAction) => void;
+  dismiss: (id: number) => void;
   toasts: Toast[];
   hasAccess: boolean;
 }
@@ -175,10 +178,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, ready]);
 
-  const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const toast = useCallback((text: string, tone: Toast["tone"] = "ok", action?: ToastAction) => {
     const id = ++tid.current;
-    setToasts((t) => [...t, { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
+    setToasts((t) => [...t, { id, text, tone, action }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 6000 : 3200);
   }, []);
 
   const set = (fn: (s: State) => Partial<State>) => setState((s) => ({ ...s, ...fn(s) }));
@@ -189,6 +193,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ready,
       toasts,
       toast,
+      dismiss,
       hasAccess: !!state.user && (state.user.plan !== "none" || isStaff(state.user)),
       setLang: (lang) => set(() => ({ lang })),
       setUser: (u) => {
@@ -322,7 +327,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       setOrderStatus: (id, status) => set((s) => ({ bookOrders: s.bookOrders.map((o) => (o.id === id ? { ...o, status } : o)) })),
     }),
-    [state, ready, toasts, toast],
+    [state, ready, toasts, toast, dismiss],
   );
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

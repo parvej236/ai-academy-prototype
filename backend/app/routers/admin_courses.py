@@ -43,6 +43,7 @@ from app.services.media import delete_image, delete_unused, save_image, upload_u
 from app.services.agents import agent_config, run_logged
 from app.services.ai_settings import AiError
 from app.services.course_chat import CourseChatIn, CourseChatOut, chat as course_chat
+from app.services.course_editor_chat import EditorChatIn, EditorChatOut, chat as editor_chat
 from app.services.course_ai import is_stale, run_generation
 from app.services.courses import TEACH, admin_detail, admin_out, course_code, is_instructor, load_course, save_curriculum, set_instructors, slugify, unique_slug
 
@@ -453,6 +454,27 @@ async def update_course(slug: str, body: AdminCourseIn, request: Request, db: DB
     await audit(db, "admin.course_updated", admin, "course", slug, {"instructors": after} if before != after else {}, request)
     await db.commit()
     return admin_detail(await load_course(db, slug))
+
+
+@router.post("/courses/{slug}/assistant", response_model=EditorChatOut)
+async def editor_assistant(slug: str, body: EditorChatIn, db: DB, user: CourseStaff) -> EditorChatOut:
+    """The AI chat docked beside the course editor. It proposes changes to
+    the step that's open; the browser applies them and nothing is saved here."""
+    c = await _open(db, slug, user)
+    if body.messages[-1].role != "user":
+        raise ApiError(422, "validation_error", "The last message has to be yours.")
+    if body.form.step == "details" and not user.can("courses"):
+        body.form.step = "enrolments"  # instructors can't change the details: answer only
+    if body.form.step == "content" and not user.can("courses") and c.status == "published":
+        body.form.step = "enrolments"  # the lessons are locked while live
+    ag = await agent_config(db, "course_writer", user)
+    try:
+        async with run_logged(db, "course_writer", ag.ai.model, user.id, f"Editor chat: {c.title}"[:200]):
+            out = await editor_chat(db, ag.ai, c, body, min(ag.temperature, 0.6))
+    except AiError as e:
+        raise ApiError(502, "ai_failed", str(e)) from e
+    await db.commit()
+    return out
 
 
 @router.put("/courses/{slug}/curriculum", response_model=AdminCourseDetail)

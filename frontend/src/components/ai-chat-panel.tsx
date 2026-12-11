@@ -37,9 +37,10 @@ export type ChatTools<F> = { send: (text: string) => void; apply: (u: Partial<F>
 
 export type AiChatProps<F extends object, R extends ChatReply<F>> = {
   endpoint: string;
-  form: F;
+  form?: F;
+  getForm?: () => F; // read the form when a message is sent (when it lives in other components)
   body?: Record<string, unknown>; // sent with every turn, e.g. the id being edited
-  labels: Partial<Record<keyof F, string>>;
+  labels: Partial<Record<keyof F, string>>; // "" hides a key from the list of changes
   onApply: (u: Partial<F>) => void;
   onReply?: (r: R) => void; // e.g. act on r.action
   checklist: ChecklistItem[];
@@ -195,12 +196,14 @@ export function AiChatPanel<F extends object, R extends ChatReply<F>>(p: AiChatP
     if (input.current) input.current.style.height = "";
     setTyping(true);
     try {
-      const r = await api<R>(p.endpoint, { method: "POST", body: { ...p.body, messages: history.slice(-20), form: p.form, lang } });
+      const form = (p.getForm ? p.getForm() : p.form) as F;
+      const r = await api<R>(p.endpoint, { method: "POST", body: { ...p.body, messages: history.slice(-20), form, lang } });
       const keys = Object.keys(r.updates) as (keyof F)[];
-      const before = Object.fromEntries(keys.map((k) => [k, p.form[k]]));
+      const before = Object.fromEntries(keys.map((k) => [k, form[k]]));
       if (keys.length) p.onApply(r.updates);
       setStyle(r.reply_lang);
-      setMsgs((m) => [...m, { id: ++id.current, from: "ai", text: r.reply, changed: keys.map((k) => p.labels[k] ?? String(k)), before, data: r }]);
+      const changed = keys.map((k) => p.labels[k] ?? String(k)).filter(Boolean);
+      setMsgs((m) => [...m, { id: ++id.current, from: "ai", text: r.reply, changed, before: keys.length ? before : undefined, data: r }]);
       p.onReply?.(r);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "";
@@ -257,7 +260,7 @@ export function AiChatPanel<F extends object, R extends ChatReply<F>>(p: AiChatP
     return (
       <button
         onClick={() => setOpen(true)}
-        className="coursechat-launch fixed bottom-5 right-5 z-[55] flex h-12 items-center gap-2 rounded-full bg-[#141210] pl-2 pr-4 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(20,16,12,0.6)] transition-transform hover:-translate-y-0.5"
+        className="coursechat-launch fixed bottom-5 right-5 z-[55] flex h-12 items-center gap-2 rounded-full bg-ink pl-2 pr-4 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(20,16,12,0.6)] transition-transform hover:-translate-y-0.5"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
           <AiMark size={26} />
@@ -297,7 +300,7 @@ export function AiChatPanel<F extends object, R extends ChatReply<F>>(p: AiChatP
         <span className={`h-12 w-1 rounded-full transition-colors ${dragging ? "bg-accent" : "bg-black/15 group-hover:bg-accent group-focus-visible:bg-accent"}`} />
       </div>
 
-      <header className="flex items-center gap-3 bg-[#141210] px-4 py-3 text-white">
+      <header className="flex items-center gap-3 bg-ink px-4 py-3 text-white">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.08]">
           <AiMark size={28} />
         </span>
@@ -363,10 +366,11 @@ export function AiChatPanel<F extends object, R extends ChatReply<F>>(p: AiChatP
           </div>
         )}
 
+        {/* eslint-disable-next-line react-hooks/refs -- `tools.send` (which reads refs) is only called from click handlers inside `extra` */}
         {msgs.map((m) =>
           m.from === "me" ? (
             <div key={m.id} className="msg-in flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-[#141210] px-4 py-2.5 text-sm text-white">{m.text}</p>
+              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-ink px-4 py-2.5 text-sm text-white">{m.text}</p>
             </div>
           ) : (
             <div key={m.id} className="msg-in flex gap-2.5">

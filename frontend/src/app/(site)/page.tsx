@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Radio } from "lucide-react";
-import { SimConsole } from "@/components/landing/sim-console";
-import { TourVideo } from "@/components/landing/tour-video";
-import { ClearanceJourney } from "@/components/landing/clearance-journey";
 import Image from "next/image";
+import { ArrowRight, BadgeCheck, BookOpen, Check, Languages, Plus, Radio, Users } from "lucide-react";
+import { SimConsole } from "@/components/landing/sim-console";
+import { ClearanceJourney } from "@/components/landing/clearance-journey";
 import { DeptCard } from "@/components/dept-card";
 import { CertifyArt, DeptArtFor, ExamArt, LabArt, LearnArt, LiveArt, PortScene } from "@/components/illustrations";
 import { Avatar, Badge } from "@/components/ui";
-import { fmtBDT, fmtDateTime, liveClasses, mentorReports, plans } from "@/lib/data";
+import { fmtBDT, fmtDateTime, labCases, liveClasses, mentorReports, plans } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 import { useDepartments } from "@/lib/departments";
 
@@ -22,25 +21,59 @@ const faqs: [string, string][] = [
   ["Are the certificates recognised?", "Every certificate carries a serial number that anyone can check on the public verification page."],
 ];
 
+/* One home page section. Sections stay transparent so the painted
+   sky-to-sea backdrop shows through; the cards on top carry the surface. */
+function Band({ id, children }: { id?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="px-4 py-24 sm:px-6 lg:py-28">
+      <div className="mx-auto max-w-7xl">{children}</div>
+    </section>
+  );
+}
+
+/* Section heading: a small label, the title and one line of context. */
+function Head({ label, title, sub, action, center }: { label: string; title: string; sub?: string; action?: React.ReactNode; center?: boolean }) {
+  const { t } = useT();
+  return (
+    <div className={`flex flex-wrap items-end justify-between gap-6 ${center ? "flex-col !items-center text-center" : ""}`}>
+      <div className={`max-w-2xl ${center ? "mx-auto" : ""}`}>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">{t(label)}</p>
+        <h2 className="font-display mt-3 text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.15rem]">{t(title)}</h2>
+        {sub && <p className="mt-4 text-[1.02rem] leading-relaxed text-muted">{t(sub)}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export default function Home() {
   const { departments } = useDepartments();
   const { t, n, lang } = useT();
   const upcoming = liveClasses.filter((l) => l.status !== "recorded").slice(0, 3);
   const report = mentorReports[0];
 
-  const h2 = "font-display text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.15rem]";
+  const stats = [
+    { icon: Users, value: `${n("14,800")}+`, label: "practitioners trained" },
+    { icon: BadgeCheck, value: `${n("78")}%`, label: "pass the C&F licensing exam" },
+    { icon: BookOpen, value: n(departments.length || 4), label: "departments in one plan" },
+    { icon: Languages, value: "বাংলা + EN", label: "learn in Bangla or English" },
+  ];
 
   return (
     <>
-      {/* ---------- Hero: short copy, the scene carries the page ---------- */}
-      <section className="px-4 pb-20 pt-10 sm:px-6 lg:pt-16">
+      {/* ---------- Hero: one plain sentence, the scene carries the page ---------- */}
+      <section className="px-4 pb-16 pt-10 sm:px-6 lg:pt-16">
         <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
           <div>
-            <h1 className="rise font-display text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-[3.1rem] lg:text-[3rem] xl:text-[3.35rem]" style={{ animationDelay: "60ms" }}>
-              {t("Rehearse the assessment before the officer asks.")}
+            <p className="rise inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-xs font-semibold text-muted" style={{ animationDelay: "20ms" }}>
+              <span className="h-1.5 w-1.5 rounded-full bg-orchid" />
+              {t("Customs · VAT · Tax · Judgement")}
+            </p>
+            <h1 className="rise font-display mt-5 text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-[3.1rem] lg:text-[3rem] xl:text-[3.35rem]" style={{ animationDelay: "60ms" }}>
+              {t("Learn customs, VAT and tax the practical way.")}
             </h1>
             <p className="rise mt-5 max-w-[30rem] text-[1.08rem] leading-relaxed text-muted" style={{ animationDelay: "140ms" }}>
-              {t("Customs, VAT, tax and appeals training for Bangladesh's trade professionals, with an AI officer to practise on.")}
+              {t("Short lessons from experts, real cases to practise on, and an AI tutor that answers your questions.")}
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "220ms" }}>
               <Link href="/signup" className="btn btn-primary btn-lg">
@@ -53,22 +86,15 @@ export default function Home() {
 
             {/* the four ways in */}
             <ul className="rise mt-10 grid max-w-md grid-cols-4 gap-2" style={{ animationDelay: "300ms" }}>
-              {departments.map((d) => {
-                return (
-                  <li key={d.id}>
-                    <Link href={`/departments/${d.id}`} className="lift group block rounded-2xl border border-line bg-surface p-1.5 text-center">
-                      <DeptArtFor id={d.id} hue={d.hue} cover={d.cover} className="w-full rounded-xl" />
-                      <span className="block py-1.5 text-xs font-semibold">{lang === "bn" ? d.nameBn : d.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
+              {departments.map((d) => (
+                <li key={d.id}>
+                  <Link href={`/departments/${d.id}`} className="lift group block rounded-2xl border border-line bg-surface p-1.5 text-center">
+                    <DeptArtFor id={d.id} hue={d.hue} cover={d.cover} className="w-full rounded-xl" />
+                    <span className="block py-1.5 text-xs font-semibold">{lang === "bn" ? d.nameBn : d.name}</span>
+                  </Link>
+                </li>
+              ))}
             </ul>
-            <p className="rise tnum mt-6 text-sm text-faint" style={{ animationDelay: "360ms" }}>
-              {lang === "bn"
-                ? `${n("14,800")} জন পেশাজীবী প্রশিক্ষণ নিয়েছেন। লাইসেন্সিং পরীক্ষায় পাসের হার ${n("78")}%।`
-                : "14,800 practitioners trained. 78% pass the C&F licensing exam."}
-            </p>
           </div>
           <div className="rise lg:-mr-6 xl:-mr-12" style={{ animationDelay: "160ms" }}>
             {/* served as-is: recompressing blurs the small text in the artwork */}
@@ -85,98 +111,111 @@ export default function Home() {
             />
           </div>
         </div>
+
+        {/* proof, in one quiet strip */}
+        <ul className="rise mx-auto mt-14 grid max-w-7xl grid-cols-2 overflow-hidden rounded-[22px] border border-line bg-surface lg:grid-cols-4" style={{ animationDelay: "380ms" }}>
+          {stats.map((s, i) => (
+            <li key={s.label} className={`flex items-center gap-4 px-5 py-5 sm:px-7 ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+              <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent-ink sm:flex">
+                <s.icon size={19} />
+              </span>
+              <div className="min-w-0">
+                <p className="tnum font-display whitespace-nowrap text-xl font-semibold tracking-tight sm:text-2xl">{s.value}</p>
+                <p className="text-xs leading-snug text-muted sm:text-sm">{t(s.label)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* ---------- Try one question from a real lab case ---------- */}
-      <section className="px-4 pt-8 sm:px-6" id="try">
-        <div className="mx-auto grid max-w-7xl items-start gap-8 lg:grid-cols-[0.75fr_1.25fr]">
-          <div className="lg:pt-10">
-            <h2 className={h2}>{t("Try one question from a real case")}</h2>
-            <p className="mt-4 max-w-sm leading-relaxed text-muted">{t("The officer has opened two cartons. Pick your answer and see how the Evaluation Engine scores it.")}</p>
+      <section className="px-4 pb-16 pt-8 sm:px-6" id="try">
+        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-14">
+          <div className="lg:pt-6">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">{t("Try it now")}</p>
+            <h2 className="font-display mt-3 text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.15rem]">{t("Try one question from a real case")}</h2>
+            <p className="mt-4 max-w-md text-[1.02rem] leading-relaxed text-muted">{t("A real consignment from the practical lab. Read the case file, answer the officer, and see your mark straight away.")}</p>
+            <ol className="mt-8 space-y-4">
+              {[
+                ["Read the case file", "Invoice, packing list and the examiner's report."],
+                ["Answer the officer", "Pick the reply you would give at the desk."],
+                ["Get your mark", "Scored against the examiner's rubric, with the reason."],
+              ].map(([h, d], i) => (
+                <li key={h} className="flex gap-4">
+                  <span className="tnum flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-surface text-sm font-semibold text-accent-ink">{n(i + 1)}</span>
+                  <div>
+                    <p className="font-semibold">{t(h)}</p>
+                    <p className="mt-0.5 text-sm text-muted">{t(d)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <dl className="tnum mt-8 flex gap-8 border-t border-line pt-6 text-sm">
+              <div>
+                <dt className="text-faint">{t("Attempts")}</dt>
+                <dd className="font-display mt-0.5 text-xl font-semibold">{n(labCases[0].attempts.toLocaleString("en-IN"))}</dd>
+              </div>
+              <div>
+                <dt className="text-faint">{t("Average score")}</dt>
+                <dd className="font-display mt-0.5 text-xl font-semibold">{n(labCases[0].avgScore)}%</dd>
+              </div>
+              <div>
+                <dt className="text-faint">{t("Full case")}</dt>
+                <dd className="font-display mt-0.5 text-xl font-semibold">
+                  {n(labCases[0].minutes)} {t("min")}
+                </dd>
+              </div>
+            </dl>
           </div>
           <SimConsole />
         </div>
       </section>
 
       {/* ---------- Ship to release (signature section) ---------- */}
-      <section className="px-4 pt-32 sm:px-6" id="journey">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <h2 className={h2}>{t("Follow one consignment from ship to release")}</h2>
-            <p className="mt-4 text-muted">{t("Every stage of clearance has a document, a mistake that costs money, and a course and lab case in the academy that trains for it.")}</p>
-          </div>
-          <div className="mt-10">
-            <ClearanceJourney />
-          </div>
+      <Band id="journey">
+        <Head label="Real work, real stages" title="Follow one consignment from ship to release" sub="Every stage of clearance has a document, a mistake that costs money, and a course and lab case in the academy that trains for it." />
+        <div className="mt-12">
+          <ClearanceJourney />
         </div>
-      </section>
-
-      {/* ---------- Product tour video ---------- */}
-      <section className="px-4 pt-32 sm:px-6" id="tour">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <h2 className={h2}>{t("See how practitioners use AI Academy")}</h2>
-            <p className="mt-4 max-w-md leading-relaxed text-muted">
-              {t("A short narrated tour: a lesson, a lab case against the AI officer, an exam, your dashboard, a live class and the admin portal.")}
-            </p>
-            <ul className="mt-7 space-y-3 text-sm">
-              {["Study with AI lecture notes", "Argue a real case with the Simulator Agent", "Get scored against the examiner's rubric", "Join expert live classes with automatic notes"].map((x) => (
-                <li key={x} className="flex items-center gap-3">
-                  <span className="h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-accent" />
-                  {t(x)}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <TourVideo />
-        </div>
-      </section>
+      </Band>
 
       {/* ---------- How it works (a real sequence) ---------- */}
-      <section className="px-4 pt-32 sm:px-6" id="lab">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <h2 className={h2}>{t("From first lesson to a certificate an employer can check")}</h2>
-            <p className="mt-4 text-muted">{t("Every course follows the same path. You can't skip to the certificate.")}</p>
-          </div>
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line md:grid-cols-2 lg:grid-cols-4">
-            {[
-              { Art: LearnArt, h: "Learn", d: "Short video lessons, readings and the legal texts you will cite, written by former officials and senior practitioners." },
-              { Art: LabArt, h: "Practise in the lab", d: "The Simulator Agent plays the assessing officer on a real consignment. You answer; it pushes back." },
-              { Art: ExamArt, h: "Get examined", d: "Timed MCQs, mock papers, case studies and a viva board. The Examiner Agent sets fresh questions each attempt." },
-              { Art: CertifyArt, h: "Get certified", d: "Pass and receive a certificate with a public serial number anyone can verify." },
-            ].map((s, i) => (
-              <li key={s.h} className="bg-surface/90 p-5">
-                <s.Art className="w-full rounded-[14px]" />
-                <div className="mt-5 flex items-center justify-between px-2">
-                  <h3 className="font-semibold">{t(s.h)}</h3>
-                  <span className="tnum text-sm font-semibold text-faint">{n(String(i + 1).padStart(2, "0"))}</span>
-                </div>
-                <p className="mt-2 px-2 pb-2 text-sm leading-relaxed text-muted">{t(s.d)}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <Band id="lab">
+        <Head label="How you learn" title="From first lesson to a certificate an employer can check" sub="Every course follows the same path. You can't skip to the certificate." />
+        <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            { Art: LearnArt, h: "Learn", d: "Short video lessons, readings and the legal texts you will cite, written by former officials and senior practitioners." },
+            { Art: LabArt, h: "Practise in the lab", d: "The Simulator Agent plays the assessing officer on a real consignment. You answer; it pushes back." },
+            { Art: ExamArt, h: "Get examined", d: "Timed MCQs, mock papers, case studies and a viva board. The Examiner Agent sets fresh questions each attempt." },
+            { Art: CertifyArt, h: "Get certified", d: "Pass and receive a certificate with a public serial number anyone can verify." },
+          ].map((s, i) => (
+            <li key={s.h} className="flex flex-col rounded-[22px] border border-line bg-surface p-4">
+              <s.Art className="w-full rounded-[14px]" />
+              <div className="mt-5 flex items-center gap-3 px-1">
+                <span className="tnum flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-on-accent">{n(i + 1)}</span>
+                <h3 className="font-semibold">{t(s.h)}</h3>
+              </div>
+              <p className="mt-2.5 px-1 pb-1 text-sm leading-relaxed text-muted">{t(s.d)}</p>
+            </li>
+          ))}
+        </ol>
+      </Band>
 
       {/* ---------- AI architecture ---------- */}
-      <section className="px-4 pt-32 sm:px-6">
-        <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
+      <Band>
+        <div className="grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <h2 className={h2}>{t("Three agents, one standard of marking")}</h2>
-            <p className="mt-4 max-w-lg leading-relaxed text-muted">
-              {t(
-                "Questions, simulations and grading are handled by separate agents so no single model marks its own homework. Every score keeps an audit trail an examiner can review and override.",
-              )}
-            </p>
-            <ul className="mt-8 space-y-6">
+            <Head label="AI you can trust" title="Three agents, one standard of marking" sub="Questions, simulations and grading are handled by separate agents so no single model marks its own homework. Every score keeps an audit trail an examiner can review and override." />
+            <ul className="mt-9 space-y-5">
               {[
                 ["Examiner Agent", "Builds question sets from the bank, runs viva follow-ups and adapts difficulty to your weak areas."],
                 ["Simulator Agent", "Plays officers, clients and bankers inside lab cases, using the case documents as its only source of facts."],
                 ["Evaluation Engine", "Scores each answer against the examiner's rubric and flags low-confidence marks for a human."],
               ].map(([h, d]) => (
                 <li key={h} className="flex gap-4">
-                  <span className="mt-2 h-2 w-2 shrink-0 rotate-45 rounded-[2px] bg-accent" />
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orchid/10 text-orchid">
+                    <Check size={14} strokeWidth={2.5} />
+                  </span>
                   <div>
                     <p className="font-semibold">{t(h)}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted">{t(d)}</p>
@@ -187,47 +226,45 @@ export default function Home() {
           </div>
           <AgentDiagram />
         </div>
-      </section>
+      </Band>
 
       {/* ---------- Departments ---------- */}
-      <section className="px-4 pt-32 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h2 className={h2}>{t("Every department, one subscription")}</h2>
-              <p className="mt-4 text-muted">{t("Customs, VAT, Tax and Judgement. Each has its own head, its own categories and courses in several formats.")}</p>
-            </div>
+      <Band>
+        <Head
+          label="Departments"
+          title="Every department, one subscription"
+          sub="Customs, VAT, Tax and Judgement. Each has its own head, its own categories and courses in several formats."
+          action={
             <Link href="/departments" className="btn btn-glass">
-              {t("All departments")}
+              {t("All departments")} <ArrowRight size={16} />
             </Link>
-          </div>
-          <div className="mt-10 grid gap-4 lg:grid-cols-2">
-            {departments.map((d) => (
-              <DeptCard key={d.id} d={d} />
-            ))}
-          </div>
+          }
+        />
+        <div className="mt-12 grid gap-4 lg:grid-cols-2">
+          {departments.map((d) => (
+            <DeptCard key={d.id} d={d} />
+          ))}
         </div>
-      </section>
+      </Band>
 
       {/* ---------- Live + mentor ---------- */}
-      <section className="px-4 pt-32 sm:px-6" id="experts">
-        <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[1.2fr_1fr]">
-          <div className="glass p-7 sm:p-9">
+      <Band id="experts">
+        <Head label="Learn from experts" title="Real people behind every course" sub="Live classes when the rules change, and a mentor who follows your progress every month." />
+        <div className="mt-12 grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+          <div className="rounded-[22px] border border-line bg-surface-2 p-7 sm:p-9">
             <div className="flex items-start justify-between gap-6">
-              <div className="flex items-center gap-2 text-sm text-muted">
+              <div className="flex items-center gap-2 text-sm font-semibold text-muted">
                 <Radio size={16} className="text-orchid" /> {t("Expert-led live classes")}
               </div>
-              <LiveArt className="hidden w-40 shrink-0 rounded-xl sm:block" />
+              <LiveArt className="hidden w-36 shrink-0 rounded-xl sm:block" />
             </div>
-            <h2 className="font-display mt-4 text-2xl font-semibold tracking-tight">{t("When the rules change, an expert explains them that week")}</h2>
+            <h3 className="font-display mt-4 text-2xl font-semibold tracking-tight">{t("When the rules change, an expert explains them that week")}</h3>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-              {t(
-                "Every subscriber is notified when a session is scheduled. Recordings come with an AI transcript, lecture notes and slides, produced on the same pipeline the rest of the academy uses.",
-              )}
+              {t("Every subscriber is notified when a session is scheduled. Recordings come with an AI transcript, lecture notes and slides, produced on the same pipeline the rest of the academy uses.")}
             </p>
             <ul className="mt-7 space-y-2">
               {upcoming.map((l) => (
-                <li key={l.id} className="glass-inset flex items-center gap-4 px-4 py-3">
+                <li key={l.id} className="flex items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3">
                   {l.status === "live" ? (
                     <Badge tone="rose" dot>
                       {t("Live")}
@@ -243,11 +280,14 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <figure className="glass flex flex-col p-7 sm:p-9">
-            <figcaption className="text-sm text-muted">{t("From a mentor's monthly report")}</figcaption>
-            <blockquote className="mt-5 flex-1 text-[1.02rem] leading-relaxed">&ldquo;{report.summary}&rdquo;</blockquote>
-            <div className="mt-7 flex items-center gap-3">
-              <Avatar name={report.author} size={38} />
+          <figure className="flex flex-col rounded-[22px] border border-line bg-surface-2 p-7 sm:p-9">
+            <figcaption className="text-sm font-semibold text-muted">{t("From a mentor's monthly report")}</figcaption>
+            <span className="font-display mt-4 text-5xl leading-none text-orchid" aria-hidden>
+              &ldquo;
+            </span>
+            <blockquote className="mt-1 flex-1 text-[1.05rem] leading-relaxed">{report.summary}</blockquote>
+            <div className="mt-7 flex items-center gap-3 border-t border-line pt-5">
+              <Avatar name={report.author} size={40} />
               <div className="text-sm">
                 <p className="font-semibold">{report.author}</p>
                 <p className="text-xs text-faint">{t("Mentor, licensed C&F agent")}</p>
@@ -255,16 +295,13 @@ export default function Home() {
             </div>
           </figure>
         </div>
-      </section>
+      </Band>
 
       {/* ---------- FAQ ---------- */}
-      <section className="px-4 pt-32 sm:px-6">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <h2 className={h2}>{t("Questions practitioners ask first")}</h2>
-            <p className="mt-4 text-muted">{t("Anything else, ask in the community or write to us after you sign up.")}</p>
-          </div>
-          <div className="glass divide-y divide-line">
+      <Band>
+        <div className="grid items-start gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <Head label="FAQ" title="Questions practitioners ask first" sub="Anything else, ask in the community or write to us after you sign up." />
+          <div className="divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-surface">
             {faqs.map(([q, a]) => (
               <details key={q} className="group px-6 py-1 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold">
@@ -276,17 +313,16 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </section>
 
-      {/* ---------- Closing panel ---------- */}
-      <section className="px-4 pt-32 sm:px-6">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-[#141210] text-white">
+        {/* ---------- Closing panel ---------- */}
+        <div className="relative mt-24 overflow-hidden rounded-[28px] bg-ink text-white lg:mt-28">
           <div className="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
             <div className="relative z-10 p-8 sm:p-12">
-              <h2 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight sm:text-[2.3rem]">{t("Start with one department. Your subscription opens all four.")}</h2>
+              <p className="text-xs font-semibold uppercase tracking-widest text-sky-300">{t("Get started")}</p>
+              <h2 className="font-display mt-3 text-[1.9rem] font-semibold leading-tight tracking-tight sm:text-[2.3rem]">{t("Start with one department. Your subscription opens all four.")}</h2>
               <p className="mt-4 max-w-md text-white/65">{t("Pay with bKash, Nagad, card or bank transfer. Firms get one invoice for every seat.")}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="btn btn-lg bg-white text-[#141210] hover:bg-white/90">
+                <Link href="/signup" className="btn btn-lg bg-white text-ink hover:bg-white/90">
                   {t("Create your account")}
                 </Link>
                 <Link href="/pricing" className="btn btn-lg border border-white/25 text-white hover:bg-white/10">
@@ -304,7 +340,7 @@ export default function Home() {
             <PortScene className="w-full px-6 pb-6 lg:px-0 lg:pb-0 lg:pr-10" />
           </div>
         </div>
-      </section>
+      </Band>
     </>
   );
 }
@@ -314,39 +350,39 @@ function AgentDiagram() {
   const node = "rounded-2xl border border-line bg-surface px-4 py-3.5 text-center";
   return (
     <div
-      className="glass relative p-6 sm:p-9"
+      className="relative rounded-[22px] border border-line bg-surface-2 p-6 sm:p-9"
       role="img"
       aria-label="Diagram: learner answers flow from the Simulator and Examiner agents to the Evaluation Engine, then to a human examiner when confidence is low"
     >
       <div className="grid grid-cols-2 gap-4">
         <div className={node}>
           <p className="text-sm font-semibold">{t("Examiner Agent")}</p>
-          <p className="mt-0.5 text-xs text-faint">sets questions</p>
+          <p className="mt-0.5 text-xs text-faint">{t("sets questions")}</p>
         </div>
         <div className={node}>
           <p className="text-sm font-semibold">{t("Simulator Agent")}</p>
-          <p className="mt-0.5 text-xs text-faint">runs the case</p>
+          <p className="mt-0.5 text-xs text-faint">{t("runs the case")}</p>
         </div>
       </div>
       <svg viewBox="0 0 400 60" className="my-1 w-full" aria-hidden>
-        <path d="M100 0 C100 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
-        <path d="M300 0 C300 35, 200 25, 200 60" stroke="#f26b1d" strokeOpacity=".35" strokeWidth="1.5" fill="none" />
+        <path d="M100 0 C100 35, 200 25, 200 60" stroke="var(--accent)" strokeOpacity=".45" strokeWidth="1.5" fill="none" />
+        <path d="M300 0 C300 35, 200 25, 200 60" stroke="var(--accent)" strokeOpacity=".45" strokeWidth="1.5" fill="none" />
       </svg>
       <div className="mx-auto max-w-[260px] rounded-2xl bg-accent px-4 py-4 text-center text-on-accent">
         <p className="text-sm font-semibold">{t("Evaluation Engine")}</p>
-        <p className="mt-0.5 text-xs text-white/70">scores against the rubric</p>
+        <p className="mt-0.5 text-xs opacity-75">{t("scores against the rubric")}</p>
       </div>
       <svg viewBox="0 0 400 40" className="my-1 w-full" aria-hidden>
-        <path d="M200 0 V40" stroke="#f26b1d" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="4 4" />
+        <path d="M200 0 V40" stroke="var(--accent)" strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="4 4" />
       </svg>
       <div className="grid grid-cols-2 gap-4">
         <div className={node}>
-          <p className="text-sm font-semibold">Your result</p>
-          <p className="mt-0.5 text-xs text-faint">score and feedback</p>
+          <p className="text-sm font-semibold">{t("Your result")}</p>
+          <p className="mt-0.5 text-xs text-faint">{t("score and feedback")}</p>
         </div>
-        <div className={`${node} !border-amber/40`}>
-          <p className="text-sm font-semibold">Human examiner</p>
-          <p className="mt-0.5 text-xs text-faint">when confidence is low</p>
+        <div className={`${node} !border-orchid/40`}>
+          <p className="text-sm font-semibold">{t("Human examiner")}</p>
+          <p className="mt-0.5 text-xs text-faint">{t("when confidence is low")}</p>
         </div>
       </div>
     </div>

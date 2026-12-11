@@ -45,6 +45,7 @@ import { MarkdownEditor } from "@/components/markdown";
 import { AiTextMenu } from "@/components/ai-assist";
 import { AttachmentsField } from "@/components/attachments-field";
 import { QuizBuilder, emptyQuiz, quizProblem } from "@/components/quiz-builder";
+import { CourseEditorChat, DETAIL_KEYS, type EditorForm, type EditorUpdates, type OutlineModule } from "@/components/course-editor-chat";
 import { api, ApiError, errorText } from "@/lib/api";
 import {
   levels,
@@ -95,8 +96,30 @@ const toDraft = (c: AdminCourseDetail): CourseDraft => ({
   instructor_ids: c.instructors.map((i) => i.user_id),
 });
 
+/* How the AI chat reads and changes the step that's open: each step
+   registers itself here while it's on screen. */
+type Bridge = {
+  details?: { get: () => CourseDraft; apply: (u: EditorUpdates) => void };
+  content?: { get: () => { outline: OutlineModule[]; lesson: AdminLesson | null }; apply: (u: EditorUpdates) => void; open: (ref: string) => boolean };
+};
+type Register = <K extends keyof Bridge>(part: K, api: Bridge[K]) => void;
+const LESSON_KEYS = ["lesson_title", "lesson_minutes", "lesson_preview", "lesson_body", "lesson_quiz"] as const;
+
+const blankLesson = (title = "", minutes = 10): AdminLesson => ({
+  key: key(),
+  title,
+  kind: "reading",
+  minutes,
+  preview: false,
+  body: "",
+  video_source: "",
+  video_url: "",
+  video_name: "",
+  attachments: [],
+});
+
 /* The course editor: lessons (instructors and admins), details and
-   instructors (admins), and publishing. */
+   instructors (admins), and publishing. The AI chat sits beside every step. */
 export default function CourseEditorPage() {
   return (
     <Suspense>
@@ -112,6 +135,11 @@ function CourseEditor() {
   const params = useSearchParams();
   const [c, setC] = useState<AdminCourseDetail | null>(null);
   const [err, setErr] = useState("");
+  const bridge = useRef<Bridge>({});
+  const register = useCallback<Register>((part, api) => {
+    bridge.current[part] = api;
+  }, []);
+  const [openId, setOpenId] = useState<string | null>(null); // a lesson the chat asked to open from another step
   const asked = params.get("tab") as CourseStep | null;
   const [tab, setTabState] = useState<CourseStep>(asked && STEPS.some((s) => s.id === asked) ? asked : "details");
   // the step lives in the address too, so a reload or a shared link opens it
@@ -142,6 +170,51 @@ function CourseEditor() {
       <ArrowLeft size={15} /> {t("All courses")}
     </Link>
   );
+
+  // what the chat sees: the open step's live form, or what's saved for the others
+  const getForm = (): EditorForm => {
+    const course = c!;
+    const det = bridge.current.details?.get() ?? toDraft(course);
+    const con = bridge.current.content?.get();
+    const l = con?.lesson ?? null;
+    return {
+      step: tab,
+      title: det.title,
+      summary: det.summary,
+      department_id: det.department_id,
+      category: det.category,
+      level: det.level,
+      language: det.language,
+      instructor_title: det.instructor_title,
+      audience: det.audience,
+      outcomes: det.outcomes,
+      instructors: course.instructors.map((i) => i.name),
+      learners: course.learners,
+      status: course.status,
+      outline:
+        con?.outline ??
+        course.modules.map((m) => ({
+          title: m.title,
+          lessons: m.lessons.map((x) => ({ ref: x.id, title: x.title, minutes: x.minutes, kind: x.kind, has_video: !!x.video_url, has_notes: !!x.body.trim(), questions: x.quiz?.questions?.length ?? 0 })),
+        })),
+      lesson_ref: l?.key ?? "",
+      lesson_title: l?.title ?? "",
+      lesson_minutes: l?.minutes ?? 0,
+      lesson_preview: l?.preview ?? false,
+      lesson_body: l?.body ?? "",
+      lesson_quiz: l?.quiz?.questions ?? [],
+    };
+  };
+  const applyAi = (u: EditorUpdates) => {
+    if (DETAIL_KEYS.some((k) => k in u)) bridge.current.details?.apply(u);
+    if ("outline" in u || LESSON_KEYS.some((k) => k in u)) bridge.current.content?.apply(u);
+  };
+  // a ref is an editor key on the Lessons step, or a saved lesson id elsewhere
+  const openLesson = (ref: string) => {
+    if (bridge.current.content?.open(ref)) return;
+    setOpenId(ref);
+    if (tab !== "content") setTab("content");
+  };
 
   if (!c)
     return (
@@ -193,6 +266,7 @@ function CourseEditor() {
         )}
       </div>
 
+      <div className="editor-room">
       <CourseSteps
         current={tab}
         onPick={setTab}
@@ -208,14 +282,17 @@ function CourseEditor() {
         }}
       />
 
-      {tab === "content" && <ContentTab c={c} onSaved={setC} onGo={setTab} />}
-      {tab === "details" && <DetailsTab c={c} onSaved={setC} onGo={setTab} />}
+      {tab === "content" && <ContentTab c={c} onSaved={setC} onGo={setTab} register={register} openId={openId} />}
+      {tab === "details" && <DetailsTab c={c} onSaved={setC} onGo={setTab} register={register} />}
       {tab === "enrolments" && (
         <>
           <CourseEnrolments slug={c.slug} canManage={c.can_manage} onChange={load} />
           <StepNav step="enrolments" onGo={setTab} />
         </>
       )}
+      </div>
+
+      <CourseEditorChat c={c} step={tab} getForm={getForm} onApply={applyAi} onGo={setTab} onOpenLesson={openLesson} />
     </>
   );
 }
@@ -334,23 +411,28 @@ function ContentTab({
   c,
   onSaved,
   onGo,
+  register,
+  openId,
 }: {
   c: AdminCourseDetail;
   onSaved: (c: AdminCourseDetail) => void;
   onGo: (s: CourseStep) => void;
+  register: Register;
+  openId: string | null;
 }) {
   const { t, n } = useT();
   const { toast } = useStore();
   const [initial] = useState(() => toModules(c));
   const [mods, setMods] = useState(initial);
   const [sel, setSel] = useState<string | null>(
-    initial[0]?.lessons[0]?.key ?? null,
+    () => initial.flatMap((m) => m.lessons).find((l) => l.id === openId)?.key ?? initial[0]?.lessons[0]?.key ?? null,
   );
   const editor = useRef<HTMLElement>(null);
-  // on phones the editor sits below the outline: bring it into view
   const pick = (k: string) => {
     setSel(k);
-    if (window.matchMedia("(max-width: 1023px)").matches)
+    // when the editor sits below the outline (narrow room), scroll to it
+    const box = editor.current?.getBoundingClientRect();
+    if (box && box.top > window.innerHeight * 0.6)
       setTimeout(
         () =>
           editor.current?.scrollIntoView({
@@ -408,21 +490,63 @@ function ContentTab({
     edit(next);
   };
   const addLesson = (mi: number) => {
-    const l: AdminLesson = {
-      key: key(),
-      title: "",
-      kind: "reading",
-      minutes: 10,
-      preview: false,
-      body: "",
-      video_source: "",
-      video_url: "",
-      video_name: "",
-      attachments: [],
-    };
+    const l = blankLesson();
     updMod(mi, { lessons: [...mods[mi].lessons, l] });
     pick(l.key);
   };
+
+  // the AI chat reads the outline and the open lesson, and changes them
+  useEffect(() => {
+    register("content", {
+      get: () => ({
+        outline: mods.map((m) => ({
+          title: m.title,
+          lessons: m.lessons.map((l) => ({ ref: l.key, title: l.title, minutes: l.minutes, kind: lessonKind(l), has_video: !!l.video_url, has_notes: !!l.body.trim(), questions: l.quiz?.questions.length ?? 0 })),
+        })),
+        lesson,
+      }),
+      apply: (u) => {
+        if (locked) return;
+        let next = mods;
+        if (u.outline) {
+          const byKey = new Map(mods.flatMap((m) => m.lessons).map((l) => [l.key, l]));
+          next = u.outline.map((m, i) => ({
+            key: mods[i]?.key ?? key(),
+            title: m.title,
+            lessons: m.lessons.map((o) => {
+              const old = byKey.get(o.ref);
+              return old ? { ...old, title: o.title, minutes: o.minutes } : blankLesson(o.title, o.minutes);
+            }),
+          }));
+        }
+        const target = u.lesson_ref;
+        if (target) {
+          const patch: Partial<AdminLesson> = {};
+          if (u.lesson_title !== undefined) patch.title = u.lesson_title;
+          if (u.lesson_minutes !== undefined) patch.minutes = u.lesson_minutes;
+          if (u.lesson_preview !== undefined) patch.preview = u.lesson_preview;
+          if (u.lesson_body !== undefined) patch.body = u.lesson_body;
+          next = next.map((m) => ({
+            ...m,
+            lessons: m.lessons.map((l) => {
+              if (l.key !== target) return l;
+              const out = { ...l, ...patch };
+              if (u.lesson_quiz !== undefined) out.quiz = u.lesson_quiz.length ? { ...(l.quiz ?? emptyQuiz()), questions: u.lesson_quiz } : undefined;
+              return out;
+            }),
+          }));
+          if (next.some((m) => m.lessons.some((l) => l.key === target))) setSel(target);
+        }
+        edit(next);
+      },
+      open: (ref) => {
+        const l = mods.flatMap((m) => m.lessons).find((x) => x.key === ref || x.id === ref);
+        if (l) pick(l.key);
+        return !!l;
+      },
+    });
+    return () => register("content", undefined);
+  });
   const removeLesson = () => {
     if (!pos) return;
     const [mi, li] = pos;
@@ -515,9 +639,9 @@ function ContentTab({
           )}
         </p>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+      <div className="editor-lessons">
         {/* outline */}
-        <section className="rounded-lg border border-line bg-surface lg:sticky lg:top-20">
+        <section className="editor-outline rounded-lg border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-semibold">{t("Outline")}</p>
             <p className="tnum text-xs text-faint">
@@ -803,10 +927,12 @@ function DetailsTab({
   c,
   onSaved,
   onGo,
+  register,
 }: {
   c: AdminCourseDetail;
   onSaved: (c: AdminCourseDetail) => void;
   onGo: (s: CourseStep) => void;
+  register: Register;
 }) {
   const { departments } = useDepartments();
   const { t } = useT();
@@ -818,6 +944,26 @@ function DetailsTab({
   const after = useRef(false); // continue to Lessons once saved
   const set = <K extends keyof CourseDraft>(k: K, v: CourseDraft[K]) =>
     setD((x) => ({ ...x, [k]: v }));
+  // fields the AI chat just filled, highlighted for a moment
+  const [flash, setFlash] = useState<Set<string>>(new Set());
+  const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+  useEffect(() => {
+    register("details", {
+      get: () => d,
+      apply: (u) => {
+        if (!c.can_manage) return;
+        const patch = Object.fromEntries(DETAIL_KEYS.filter((k) => u[k] !== undefined).map((k) => [k, u[k]])) as Partial<CourseDraft>;
+        setD((x) => ({ ...x, ...patch }));
+        setErrs({});
+        setFlash(new Set(Object.keys(patch)));
+        clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlash(new Set()), 2200);
+      },
+    });
+    return () => register("details", undefined);
+  });
+  const hi = (k: keyof CourseDraft, cls = inputCls) => cx(cls, "transition-shadow duration-500", flash.has(k) && "!border-accent ring-2 ring-accent/40");
 
   if (!c.can_manage)
     return (
@@ -861,7 +1007,7 @@ function DetailsTab({
   };
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="editor-details">
       <FormSheet
         className="w-full"
         onSubmit={submit}
@@ -884,7 +1030,7 @@ function DetailsTab({
         <BannerField course={c} onSaved={onSaved} />
         <Field label="Title" error={errs.title} wide required>
           <input
-            className={inputCls}
+            className={hi("title")}
             value={d.title}
             onChange={(e) => set("title", e.target.value)}
             autoComplete="off"
@@ -892,7 +1038,7 @@ function DetailsTab({
         </Field>
         <Field label="Department" required>
           <select
-            className={inputCls}
+            className={hi("department_id")}
             value={d.department_id}
             onChange={(e) =>
               setD({
@@ -911,7 +1057,7 @@ function DetailsTab({
         </Field>
         <Field label="Category" required>
           <select
-            className={inputCls}
+            className={hi("category")}
             value={d.category}
             onChange={(e) => set("category", e.target.value)}
           >
@@ -928,7 +1074,7 @@ function DetailsTab({
         <div className="grid grid-cols-2 gap-3 sm:col-span-2">
           <Field label="Level">
             <select
-              className={inputCls}
+              className={hi("level")}
               value={d.level}
               onChange={(e) => set("level", e.target.value)}
             >
@@ -941,7 +1087,7 @@ function DetailsTab({
           </Field>
           <Field label="Language">
             <select
-              className={inputCls}
+              className={hi("language")}
               value={d.language}
               onChange={(e) => set("language", e.target.value)}
             >
@@ -975,7 +1121,7 @@ function DetailsTab({
           wide
         >
           <input
-            className={inputCls}
+            className={hi("instructor_title")}
             value={d.instructor_title}
             onChange={(e) => set("instructor_title", e.target.value)}
             autoComplete="off"
@@ -983,14 +1129,14 @@ function DetailsTab({
         </Field>
         <Field label="Summary" wide>
           <textarea
-            className={areaCls}
+            className={hi("summary", areaCls)}
             value={d.summary}
             onChange={(e) => set("summary", e.target.value)}
           />
         </Field>
         <Field label="Who it's for" hint="One per line." wide>
           <textarea
-            className={areaCls}
+            className={hi("audience", areaCls)}
             value={d.audience}
             onChange={(e) => set("audience", e.target.value)}
           />
@@ -1001,13 +1147,13 @@ function DetailsTab({
           wide
         >
           <textarea
-            className={areaCls}
+            className={hi("outcomes", areaCls)}
             value={d.outcomes}
             onChange={(e) => set("outcomes", e.target.value)}
           />
         </Field>
       </FormSheet>
-      <aside className="xl:sticky xl:top-20">
+      <aside>
         <CoursePreview
           title={d.title}
           department={d.department_id}

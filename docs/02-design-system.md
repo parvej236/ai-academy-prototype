@@ -1,29 +1,31 @@
 # Design system
 
-Light theme only. The goal is a calm, premium product for professionals in an **orange and black** theme: warm paper ground, frosted white panels, hairline borders, orange for the one action that matters, black for type and secondary emphasis. No decorative gradients.
+Light theme by default, with a dark toggle. The goal is a calm, premium product for professionals in a **sky blue and purple** theme taken from the Tradevics mark: cool slate paper, white panels, hairline borders, sky blue for the one action that matters, purple as the second brand colour, near-black for type and secondary emphasis. No decorative gradients. The public site and the workspaces (admin, student, mentor) share the same tokens.
 
 ## Colour
 
-Tokens live in `frontend/src/app/globals.css` (`:root`) and are exposed to Tailwind through `@theme` (`bg-accent`, `text-accent-ink`, `bg-ink`, …).
+Tokens live in `frontend/src/app/globals.css` (`:root`, and `html.dark` for the dark theme) and are exposed to Tailwind through `@theme` (`bg-accent`, `text-accent-ink`, `bg-ink`, …). Components use the tokens (`var(--accent)`, `--accent-rgb`, `text-on-accent`), never hard-coded colours.
 
-| Token | Value | Use |
-|---|---|---|
-| `--paper` | `#f7f5f2` | Page background (warm) |
-| `--text` / `--ink` | `#141210` | Body text, headings, dark panels, footer, black buttons |
-| `--muted` | `#57534e` | Secondary text |
-| `--faint` | `#6b665f` | Captions, meta (5.3:1 on white) |
-| `--line` | `rgba(28,25,23,.10)` | Borders and dividers |
-| `--accent` | `#f26b1d` | Orange fills: primary button, active states, progress, highlights |
-| `--accent-ink` | `#c2410c` | Orange text and links on light surfaces (5.2:1) |
-| `--cyan` | `#0a7c90` | Second data colour |
-| `--orchid` | `#9a3412` | Burnt orange, secondary badge tone |
-| `--mint` / `--amber` / `--rose` | `#0b7a52` / `#955800` / `#c4284a` | Status only: good / warning / bad |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--paper` | `#f5f7fb` | `#0b1120` | Page background |
+| `--text` | `#0b1220` | `#e5e9f0` | Body text and headings |
+| `--ink` | `#0b1220` | `#0b1220` | Dark panels, footer, black buttons |
+| `--muted` | `#475569` | `#a3b0c2` | Secondary text |
+| `--faint` | `#64748b` | `#7c8aa0` | Captions, meta |
+| `--line` | `rgba(15,23,42,.10)` | `rgba(226,232,240,.10)` | Borders and dividers |
+| `--accent` | `#0077cc` | `#38bdf8` | Sky blue fills: primary button, active states, progress, highlights |
+| `--on-accent` | `#ffffff` | `#0b1220` | Text on an accent fill (4.7:1 light, 8.7:1 dark) |
+| `--accent-ink` | `#0369a1` | `#7dd3fc` | Blue text and links |
+| `--orchid` | `#7c3aed` | `#c4b5fd` | Purple: secondary badges, AI touches, second highlight |
+| `--cyan` | `#0a7c90` | `#3cc4d8` | Second data colour |
+| `--mint` / `--amber` / `--rose` | `#0b7a52` / `#955800` / `#c4284a` | lighter | Status only: good / warning / bad |
 
-**How orange is used.** Text on an orange fill is always near-black (6.2:1); white on orange fails contrast. Each screen has one orange call to action (`.btn-primary`). Secondary emphasis is black (`.btn-dark`: the header button, the language toggle). Links, icons in chips and the active nav item use `--accent-ink`, and the active sidebar item gets an orange bar.
+**How the accent is used.** Each screen has one sky blue call to action (`.btn-primary`). Secondary emphasis is near-black (`.btn-dark`). Links, icons in chips and the active nav item use `--accent-ink`. Purple marks secondary highlights, never the main action.
 
 `.on-dark` re-scopes the text tokens for dark surfaces: the footer, the video stage, course covers, certificates.
 
-**Charts.** S1 orange `#e8590c` is the series that matters (you, the current period). S2 `#57534e` is the comparison (cohort, earlier periods) and is dashed in line charts. Bar charts draw earlier periods in warm black and the latest in orange. Stat cards carry an icon chip, a change pill and an optional sparkline.
+**Charts.** S1 (`--accent`) is the series that matters (you, the current period). S2 (`--muted`) is the comparison (cohort, earlier periods) and is dashed in line charts. Stat cards carry an icon chip, a change pill and an optional sparkline.
 
 ## Type
 
@@ -77,24 +79,13 @@ String props on `PageHeader`, `PanelHead`, `Tabs`, `Stat` and `Empty` are transl
 
 All illustrations are decorative (`aria-hidden`), and the text next to them says the same thing.
 
-**Product tour video** lives in `frontend/public/media`, with a voice-over in each language:
-
-| File | Purpose |
-|---|---|
-| `ai-academy-tour-en.mp4` | Tour narrated in English (voice: Andrew), 1080p H.264 with AAC audio |
-| `ai-academy-tour-bn.mp4` | Tour narrated in Bangla (voice: Pradeep) |
-| `captions-en.vtt`, `captions-bn.vtt` | Captions matching each narration, off by default |
-| `ai-academy-tour-poster.jpg` | Poster shown before play |
-
-The player loads the version that matches the site language and switches when the language changes.
-
 **Painted home backdrop.** The sky, hills, tea garden, trees, meadow, soil, beach and sea behind the home page are painted stroke by stroke by `tools/backdrop-painter/` and served from `frontend/public/paint/` as edge images plus seamless tiles. To change the painting, edit `paint.js` and run `render.mjs` (instructions at the top of the file).
 
-The video is only downloaded when someone presses play. To re-record it after screens change, see `tools/tour-video/` and [03-frontend-architecture.md](03-frontend-architecture.md#product-tour-video).
+The home page no longer shows a product tour video. The recording tools are still in `tools/tour-video/` if one is wanted again (see [03-frontend-architecture.md](03-frontend-architecture.md#product-tour-video)).
 
 ## Rules we hold to
 
-- Orange marks the one main action per screen; black carries the rest. Status colours never carry decoration.
+- Sky blue marks the one main action per screen; purple is the secondary brand colour; near-black carries the rest. Status colours never carry decoration.
 - No gradients, glows or floating badges.
 - Motion only on the hero entrance and in response to user actions. `prefers-reduced-motion` turns all of it off.
 - Sentence case everywhere, plain verbs on buttons ("Save score", not "Submit"), and errors that say how to fix the problem.

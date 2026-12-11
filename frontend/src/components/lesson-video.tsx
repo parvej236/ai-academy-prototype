@@ -190,7 +190,7 @@ export function LessonVideoField({
             className={cx(
               "flex h-8 items-center gap-1.5 rounded-md px-3 font-medium",
               mode === m
-                ? "bg-accent text-white"
+                ? "bg-accent text-on-accent"
                 : "text-muted hover:text-text",
             )}
           >

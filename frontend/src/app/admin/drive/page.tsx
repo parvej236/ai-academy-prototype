@@ -1,71 +1,81 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as RMouseEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
   ChevronRight,
+  Clock,
   CloudUpload,
+  Copy,
   Download,
-  ExternalLink,
-  File as FileIcon,
-  FileImage,
-  FileSpreadsheet,
-  FileText,
+  Eye,
   Folder,
   FolderInput,
+  FolderOpen,
   FolderPlus,
+  FolderUp,
   HardDrive,
+  Info,
   LayoutGrid,
+  Link2,
   List,
   MoreVertical,
   Pencil,
-  Presentation,
+  Plus,
+  RotateCcw,
   Search,
   Star,
+  StarOff,
   Trash2,
   Upload,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { Modal, PageHeader, cx } from "@/components/ui";
-import { ConfirmButtons, headerBtn } from "@/components/admin-list";
-import { inputCls } from "@/components/admin-user-form";
+import { PageHeader, cx } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { uploadWithProgress } from "@/lib/upload";
 import { fmtDate } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { Menu, type MenuEntry } from "@/components/drive/menu";
+import { Preview } from "@/components/drive/preview";
+import { Confirm, MoveDialog, NameDialog } from "@/components/drive/dialogs";
+import { DetailsPanel, Storage } from "@/components/drive/details";
+import { UploadPanel, allowed, fromDrop, fromFolderInput, type Picked, type Upload as UploadRow } from "@/components/drive/uploads";
+import {
+  ACCEPT,
+  TRASH_DAYS,
+  daysLeft,
+  downloadUrl,
+  fileUrl,
+  fmtSize,
+  isImage,
+  keyOf,
+  sortItems,
+  typeOf,
+  when,
+  type DFile,
+  type DFolder,
+  type Item,
+  type Listing,
+  type SortKey,
+  type Usage,
+  type View,
+} from "@/components/drive/lib";
 
-/* ---------- API shapes (/admin/drive) ---------- */
-type DFolder = { id: string; parent_id: string | null; name: string; starred: boolean; items: number; updated_at: string };
-type DFile = { id: string; folder_id: string | null; name: string; ext: string; size: number; starred: boolean; uploaded_by: string | null; updated_at: string };
-type Listing = { folder: DFolder | null; path: { id: string; name: string }[]; folders: DFolder[]; files: DFile[] };
-type Usage = { files: number; folders: number; bytes: number; limit_mb: number };
-type Item = { kind: "folder"; it: DFolder } | { kind: "file"; it: DFile };
-type Upload = { key: string; name: string; pct: number; error?: string; done?: boolean };
+/* The Drive: shared files for the team, like Google Drive. Folders, uploads
+   (files and whole folders, by button or drag and drop), an in-app viewer,
+   recent and starred files, a 30-day trash, several items at once, moving by
+   drag and drop, zip downloads and a details pane. */
 
-const ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg";
-const VIEW_KEY = "aia-drive-view";
-
-const fileUrl = (f: DFile, download = false) => `/api/v1/admin/drive/files/${f.id}/content${download ? "?download=true" : ""}`;
-
-function fmtSize(b: number) {
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(b < 10 * 1024 ? 1 : 0)} KB`;
-  if (b < 1024 ** 3) return `${(b / 1024 / 1024).toFixed(1)} MB`;
-  return `${(b / 1024 ** 3).toFixed(2)} GB`;
-}
-
-/* icon and colour per file type */
-function typeOf(ext: string): { icon: LucideIcon; color: string; label: string } {
-  if (ext === "pdf") return { icon: FileText, color: "text-rose", label: "PDF" };
-  if (ext === "doc" || ext === "docx") return { icon: FileText, color: "text-cyan", label: "Word" };
-  if (ext === "xls" || ext === "xlsx" || ext === "csv") return { icon: FileSpreadsheet, color: "text-mint", label: ext === "csv" ? "CSV" : "Excel" };
-  if (ext === "ppt" || ext === "pptx") return { icon: Presentation, color: "text-amber", label: "PowerPoint" };
-  if (ext === "png" || ext === "jpg" || ext === "jpeg") return { icon: FileImage, color: "text-orchid", label: "Image" };
-  if (ext === "txt") return { icon: FileText, color: "text-muted", label: "Text" };
-  return { icon: FileIcon, color: "text-muted", label: ext.toUpperCase() };
-}
+const PREFS = "aia-drive-prefs";
+const MOVE_TYPE = "application/x-drive-items";
+type Prefs = { layout: "grid" | "list"; sort: SortKey; dir: 1 | -1; details: boolean };
+const defaultPrefs: Prefs = { layout: "grid", sort: "name", dir: 1, details: false };
 
 export default function DrivePage() {
   return (
@@ -82,29 +92,44 @@ function Drive() {
   const pathname = usePathname();
   const params = useSearchParams();
   const folder = params.get("folder") ?? "";
-  const view: "all" | "starred" = params.get("view") === "starred" ? "starred" : "all";
+  const asked = params.get("view") as View | null;
+  const view: View = asked && ["recent", "starred", "trash"].includes(asked) ? asked : "drive";
+  const fileParam = params.get("file");
 
   const [q, setQ] = useState("");
   const [query, setQuery] = useState(""); // debounced
   const [data, setData] = useState<Listing | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [tree, setTree] = useState<DFolder[]>([]);
   const [err, setErr] = useState("");
-  const [layout, setLayout] = useState<"grid" | "list">("grid");
-  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [prefs, setPrefs] = useState<Prefs>(defaultPrefs);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  const press = useRef<{ timer?: number; held: boolean }>({ held: false });
+  const [uploads, setUploads] = useState<UploadRow[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [dropOn, setDropOn] = useState<string | null>(null); // folder id (or "root") under an item drag
   const [naming, setNaming] = useState<{ mode: "new" } | { mode: "rename"; item: Item } | null>(null);
-  const [moving, setMoving] = useState<Item | null>(null);
-  const [toDelete, setToDelete] = useState<Item | null>(null);
+  const [moving, setMoving] = useState<Item[] | null>(null);
+  const [confirm, setConfirm] = useState<{ title: string; body: string; confirm: string; run: () => void } | null>(null);
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; title?: ReactNode; entries: MenuEntry[] } | null>(null);
+  const [preview, setPreview] = useState<{ files: DFile[]; index: number } | null>(null);
+  const [drawer, setDrawer] = useState(false); // details on narrow screens
   const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
+  const searching = !!query;
 
+  /* ---------- navigation ---------- */
   const go = useCallback(
-    (next: { folder?: string; view?: string }) => {
+    (next: { folder?: string | null; view?: View }) => {
       const sp = new URLSearchParams();
       if (next.folder) sp.set("folder", next.folder);
-      if (next.view) sp.set("view", next.view);
+      if (next.view && next.view !== "drive") sp.set("view", next.view);
       setQ("");
       setQuery("");
+      setSel(new Set());
       router.push(sp.size ? `${pathname}?${sp}` : pathname);
     },
     [router, pathname],
@@ -117,26 +142,31 @@ function Drive() {
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved preference after hydration
-      if (localStorage.getItem(VIEW_KEY) === "list") setLayout("list");
+      const saved = JSON.parse(localStorage.getItem(PREFS) || "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preferences after hydration
+      if (saved) setPrefs({ ...defaultPrefs, ...saved });
     } catch {}
   }, []);
-  const pickLayout = (l: "grid" | "list") => {
-    setLayout(l);
-    try {
-      localStorage.setItem(VIEW_KEY, l);
-    } catch {}
-  };
+  const setPref = (p: Partial<Prefs>) =>
+    setPrefs((cur) => {
+      const next = { ...cur, ...p };
+      try {
+        localStorage.setItem(PREFS, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
   const load = useCallback(async () => {
     try {
       setErr("");
-      const [d, u] = await Promise.all([
-        api<Listing>("/admin/drive", { query: query ? { q: query } : view === "starred" ? { starred: true } : { folder } }),
-        api<Usage>("/admin/drive/usage"),
-      ]);
+      const qs = query ? { q: query } : view === "drive" ? (folder ? { folder } : {}) : { view };
+      const [d, u, tr] = await Promise.all([api<Listing>("/admin/drive", { query: qs }), api<Usage>("/admin/drive/usage"), api<DFolder[]>("/admin/drive/tree")]);
       setData(d);
       setUsage(u);
+      setTree(tr);
+      // drop selected items that are no longer here
+      const here = new Set([...d.folders.map((f) => `folder:${f.id}`), ...d.files.map((f) => `file:${f.id}`)]);
+      setSel((s) => new Set([...s].filter((k) => here.has(k))));
     } catch (e) {
       setErr(errorText(e, "Couldn't open the Drive."));
     }
@@ -146,287 +176,836 @@ function Drive() {
     return () => clearTimeout(id);
   }, [load]);
 
-  /* ---------- uploads ---------- */
-  const uploadFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files);
-    if (!list.length) return;
-    const target = view === "all" && !query ? folder : "";
-    const jobs = list.map((f, i) => ({ key: `${Date.now()}-${i}-${f.name}`, file: f }));
-    setUploads((u) => [...u, ...jobs.map((j) => ({ key: j.key, name: j.file.name, pct: 0 }))]);
-    const set = (key: string, patch: Partial<Upload>) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, ...patch } : x)));
-    let ok = 0;
-    for (const j of jobs) {
-      try {
-        await uploadWithProgress<DFile>("/admin/drive/files", j.file, (pct) => set(j.key, { pct }), true, target ? { folder_id: target } : {});
-        set(j.key, { pct: 100, done: true });
-        ok++;
-      } catch (e) {
-        set(j.key, { error: e instanceof Error ? e.message : t("The upload failed. Try again.") });
-      }
+  // a shared link to a file: open its folder and show it
+  useEffect(() => {
+    if (!fileParam) return;
+    let live = true;
+    api<{ file: DFile; path: { id: string }[] }>(`/admin/drive/files/${fileParam}`)
+      .then((d) => {
+        if (!live) return;
+        setPreview({ files: [d.file], index: 0 });
+        const sp = new URLSearchParams();
+        if (d.file.folder_id && !d.file.trashed_at) sp.set("folder", d.file.folder_id);
+        router.replace(sp.size ? `${pathname}?${sp}` : pathname);
+      })
+      .catch(() => live && toast(t("That file isn't in the Drive any more."), "warn"));
+    return () => {
+      live = false;
+    };
+  }, [fileParam, pathname, router, toast, t]);
+
+  /* ---------- what's on screen ---------- */
+  const sortable = view !== "recent" && view !== "trash";
+  const folders = useMemo(() => (data ? (sortable ? sortItems(data.folders, prefs.sort === "size" ? "name" : prefs.sort, prefs.sort === "size" ? 1 : prefs.dir) : data.folders) : []), [data, sortable, prefs.sort, prefs.dir]);
+  const files = useMemo(() => (data ? (sortable ? sortItems(data.files, prefs.sort, prefs.dir) : data.files) : []), [data, sortable, prefs.sort, prefs.dir]);
+  const all: Item[] = useMemo(() => [...folders.map((it) => ({ kind: "folder" as const, it })), ...files.map((it) => ({ kind: "file" as const, it }))], [folders, files]);
+  const picked = all.filter((i) => sel.has(keyOf(i)));
+  const inTrash = view === "trash";
+  const empty = !!data && !all.length;
+  const target = view === "drive" && !searching ? folder : ""; // where new things go
+  const canAdd = view === "drive" && !searching;
+  const title = searching ? `${t("Results for")} “${query}”` : view === "recent" ? t("Recent") : view === "starred" ? t("Starred") : view === "trash" ? t("Trash") : (data?.folder?.name ?? t("My Drive"));
+
+  /* ---------- selection ---------- */
+  const coarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const select = (item: Item, e?: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+    const k = keyOf(item);
+    if (e?.shiftKey && anchor.current) {
+      const keys = all.map(keyOf);
+      const [a, b] = [keys.indexOf(anchor.current), keys.indexOf(k)].sort((x, y) => x - y);
+      if (a >= 0) return setSel(new Set([...sel, ...keys.slice(a, b + 1)]));
     }
-    if (ok) {
-      toast(`${n(ok)} ${t(ok === 1 ? "file uploaded" : "files uploaded")}`);
-      load();
+    anchor.current = k;
+    if (e?.metaKey || e?.ctrlKey) {
+      const next = new Set(sel);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return setSel(next);
     }
+    setSel(new Set([k]));
+  };
+  const toggle = (item: Item) => {
+    const k = keyOf(item);
+    anchor.current = k;
+    const next = new Set(sel);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    setSel(next);
   };
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    dragDepth.current = 0;
-    setDragging(false);
-    if (e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
+  const open = (item: Item) => {
+    if (item.kind === "folder") {
+      if (item.it.trashed_at) return toast(t("Restore this folder to open it."), "warn");
+      return go({ folder: item.it.id });
+    }
+    const list = files;
+    setPreview({ files: list, index: Math.max(0, list.findIndex((f) => f.id === item.it.id)) });
   };
-  const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
-  /* ---------- item actions ---------- */
-  const patch = async (item: Item, body: Record<string, unknown>, done?: string) => {
+  /* ---------- actions ---------- */
+  const bulk = async (action: string, items: Item[], extra: Record<string, unknown> = {}) => {
     try {
-      await api(`/admin/drive/${item.kind === "folder" ? "folders" : "files"}/${item.it.id}`, { method: "PATCH", body });
-      if (done) toast(done);
+      const r = await api<{ done: number; message: string }>("/admin/drive/bulk", {
+        method: "POST",
+        body: { action, folders: items.filter((i) => i.kind === "folder").map((i) => i.it.id), files: items.filter((i) => i.kind === "file").map((i) => i.it.id), ...extra },
+      });
+      setSel(new Set());
       load();
-      return true;
+      return r;
     } catch (e) {
-      toast(errorText(e, "Couldn't save that change."), "warn");
-      return false;
+      toast(errorText(e, "Couldn't do that."), "warn");
+      return null;
     }
   };
-  const star = (item: Item) => patch(item, { starred: !item.it.starred }, item.it.starred ? t("Removed from starred") : t("Added to starred"));
+  const label = (items: Item[]) => (items.length === 1 ? `“${items[0].it.name}”` : `${n(items.length)} ${t("items")}`);
+  const trash = async (items: Item[]) => {
+    const r = await bulk("trash", items);
+    if (r) toast(`${label(items)} ${t("moved to the trash")}`, "warn", { label: t("Undo"), run: () => bulk("restore", items).then((x) => x && toast(t("Restored"))) });
+  };
+  const restore = async (items: Item[]) => (await bulk("restore", items)) && toast(`${label(items)} ${t("restored")}`);
+  const deleteForever = (items: Item[]) =>
+    setConfirm({
+      title: t(items.length === 1 ? "Delete forever?" : "Delete these forever?"),
+      body: `${label(items)} ${t("will be deleted forever and you won't be able to restore it.")}`,
+      confirm: t("Delete forever"),
+      run: async () => (await bulk("delete", items)) && toast(`${label(items)} ${t("deleted forever")}`, "warn"),
+    });
+  const emptyTrash = () =>
+    setConfirm({
+      title: t("Empty the trash?"),
+      body: t("Everything in the trash will be deleted forever and you won't be able to restore it."),
+      confirm: t("Empty trash"),
+      run: async () => {
+        try {
+          await api("/admin/drive/trash/empty", { method: "POST" });
+          toast(t("The trash is empty"), "warn");
+          load();
+        } catch (e) {
+          toast(errorText(e, "Couldn't empty the trash."), "warn");
+        }
+      },
+    });
+  const star = async (items: Item[]) => {
+    const on = items.some((i) => !i.it.starred);
+    if (await bulk(on ? "star" : "unstar", items)) toast(t(on ? "Added to starred" : "Removed from starred"));
+  };
+  const move = async (items: Item[], to: string | null) => {
+    const movable = items.filter((i) => (i.kind === "folder" ? i.it.parent_id : i.it.folder_id) !== to && !(i.kind === "folder" && i.it.id === to));
+    if (!movable.length) return true;
+    const r = await bulk("move", movable, { target: to });
+    if (r) toast(`${label(movable)} ${t("moved to")} ${to ? (tree.find((f) => f.id === to)?.name ?? t("the folder")) : t("My Drive")}`);
+    return !!r;
+  };
+  const copy = async (item: Item) => {
+    try {
+      await api(`/admin/drive/files/${item.it.id}/copy`, { method: "POST" });
+      toast(t("Copy made"));
+      load();
+    } catch (e) {
+      toast(errorText(e, "Couldn't make a copy."), "warn");
+    }
+  };
+  const copyLink = async (item: Item) => {
+    const url = `${location.origin}/admin/drive?${item.kind === "folder" ? "folder" : "file"}=${item.it.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(t("Link copied. Anyone on the team with Drive access can open it."));
+    } catch {
+      toast(url);
+    }
+  };
+  const rename = async (item: Item, name: string) => {
+    try {
+      await api(`/admin/drive/${item.kind === "folder" ? "folders" : "files"}/${item.it.id}`, { method: "PATCH", body: { name } });
+      toast(t("Renamed"));
+      load();
+      return null;
+    } catch (e) {
+      return errorText(e, "Couldn't rename it.");
+    }
+  };
 
-  const folders = data?.folders ?? [];
-  const files = data?.files ?? [];
-  const empty = !!data && !folders.length && !files.length;
-  const searching = !!query;
-  const title = searching ? `${t("Results for")} “${query}”` : view === "starred" ? t("Starred") : (data?.folder?.name ?? t("My Drive"));
+  /* the actions for a set of items, for menus and the selection bar */
+  const entriesFor = (items: Item[]): MenuEntry[] => {
+    const one = items.length === 1 ? items[0] : null;
+    if (inTrash)
+      return [
+        ...(one?.kind === "file" ? [{ label: t("Preview"), icon: Eye, onClick: () => open(one) }, { divider: true } as const] : []),
+        { label: t("Restore"), icon: RotateCcw, onClick: () => restore(items) },
+        { label: t("Delete forever"), icon: Trash2, danger: true, onClick: () => deleteForever(items) },
+      ];
+    const out: MenuEntry[] = [];
+    if (one) out.push(one.kind === "folder" ? { label: t("Open"), icon: FolderOpen, onClick: () => open(one) } : { label: t("Preview"), icon: Eye, onClick: () => open(one) });
+    out.push({ label: t("Download"), icon: Download, href: downloadUrl(items) });
+    if (one) out.push({ label: t("Rename"), icon: Pencil, hint: "F2", onClick: () => setNaming({ mode: "rename", item: one }) });
+    if (one?.kind === "file") out.push({ label: t("Make a copy"), icon: Copy, onClick: () => copy(one) });
+    if (one) out.push({ label: t("Copy link"), icon: Link2, onClick: () => copyLink(one) });
+    out.push({ divider: true });
+    out.push({ label: t("Move to"), icon: FolderInput, onClick: () => setMoving(items) });
+    if (searching || view !== "drive") {
+      const parent = one ? (one.kind === "folder" ? one.it.parent_id : one.it.folder_id) : undefined;
+      if (one) out.push({ label: t("Show file location"), icon: Folder, onClick: () => go({ folder: parent }) });
+    }
+    const on = items.some((i) => !i.it.starred);
+    out.push({ label: t(on ? "Add to starred" : "Remove from starred"), icon: on ? Star : StarOff, onClick: () => star(items) });
+    out.push({ label: t("Details"), icon: Info, onClick: () => showDetails() });
+    out.push({ divider: true });
+    out.push({ label: t("Move to trash"), icon: Trash2, danger: true, hint: "Del", onClick: () => trash(items) });
+    return out;
+  };
 
+  const showDetails = () => {
+    if (window.matchMedia("(min-width: 1280px)").matches) setPref({ details: true });
+    else setDrawer(true);
+  };
+
+  const openMenu = (item: Item, at: { x: number; y: number }) => {
+    const k = keyOf(item);
+    const items = sel.has(k) ? picked : [item];
+    if (!sel.has(k)) {
+      setSel(new Set([k]));
+      anchor.current = k;
+    }
+    setMenu({ at, title: items.length === 1 ? item.it.name : `${n(items.length)} ${t("items")}`, entries: entriesFor(items) });
+  };
+  const menuAt = (e: RMouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return { x: r.right - 240, y: r.bottom + 4 };
+  };
+
+  const newEntries: MenuEntry[] = [
+    { label: t("New folder"), icon: FolderPlus, onClick: () => setNaming({ mode: "new" }) },
+    { divider: true },
+    { label: t("Upload files"), icon: Upload, onClick: () => fileInput.current?.click() },
+    { label: t("Upload a folder"), icon: FolderUp, onClick: () => folderInput.current?.click() },
+  ];
+
+  /* ---------- uploads ---------- */
+  const runUploads = async (list: Picked[]) => {
+    if (!list.length) return;
+    const ok = list.filter((p) => allowed(p.file.name));
+    const skipped = list.length - ok.length;
+    if (skipped) toast(`${n(skipped)} ${t(skipped === 1 ? "file was skipped: that type can't be uploaded" : "files were skipped: those types can't be uploaded")}`, "warn");
+    if (!ok.length) return;
+    const base = canAdd ? folder : "";
+    const jobs = ok.map((p, i) => ({ key: `${Date.now()}-${i}-${p.file.name}`, ...p }));
+    setUploads((u) => [...u.filter((x) => !x.done), ...jobs.map((j) => ({ key: j.key, name: j.file.name, path: j.dir, pct: 0 }))]);
+    const set = (key: string, patch: Partial<UploadRow>) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+    // folders for a folder upload, made once each
+    const dirs = new Map<string, Promise<string>>();
+    const dirId = (dir: string) => {
+      if (!dir) return Promise.resolve(base);
+      if (!dirs.has(dir)) dirs.set(dir, api<DFolder>("/admin/drive/folders/path", { method: "POST", body: { parent_id: base || null, path: dir } }).then((f) => f.id));
+      return dirs.get(dir)!;
+    };
+    let done = 0;
+    const queue = [...jobs];
+    const worker = async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        try {
+          const into = await dirId(j.dir);
+          await uploadWithProgress<DFile>("/admin/drive/files", j.file, (pct) => set(j.key, { pct }), true, into ? { folder_id: into } : {});
+          set(j.key, { pct: 100, done: true });
+          done++;
+        } catch (e) {
+          set(j.key, { error: e instanceof Error ? e.message : t("The upload failed. Try again.") });
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    if (done) {
+      toast(`${n(done)} ${t(done === 1 ? "file uploaded" : "files uploaded")}`);
+      load();
+    }
+  };
+
+  const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  const isItemDrag = (e: DragEvent) => Array.from(e.dataTransfer.types).includes(MOVE_TYPE);
+
+  /* ---------- moving items by drag and drop ---------- */
+  const dragStart = (item: Item, e: DragEvent) => {
+    if (inTrash) return e.preventDefault();
+    const k = keyOf(item);
+    const items = sel.has(k) ? picked : [item];
+    if (!sel.has(k)) setSel(new Set([k]));
+    e.dataTransfer.setData(MOVE_TYPE, JSON.stringify(items.map(keyOf)));
+    e.dataTransfer.effectAllowed = "move";
+    // a small "N items" badge instead of the whole card
+    const ghost = document.createElement("div");
+    ghost.textContent = items.length === 1 ? item.it.name : `${items.length} ${t("items")}`;
+    ghost.className = "drive-ghost";
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 12, 12);
+    setTimeout(() => ghost.remove(), 0);
+  };
+  const dropTarget = (id: string | null) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!isItemDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      setDropOn(id ?? "root");
+    },
+    onDragLeave: () => setDropOn((d) => (d === (id ?? "root") ? null : d)),
+    onDrop: (e: DragEvent) => {
+      if (!isItemDrag(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropOn(null);
+      const keys: string[] = JSON.parse(e.dataTransfer.getData(MOVE_TYPE) || "[]");
+      const items = all.filter((i) => keys.includes(keyOf(i)));
+      if (items.length) move(items, id);
+    },
+  });
+
+  /* ---------- keyboard ---------- */
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (menu || preview || naming || moving || confirm || el.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        searchBox.current?.focus();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSel(new Set(all.map(keyOf)));
+      } else if (e.key === "Escape") setSel(new Set());
+      else if ((e.key === "Delete" || e.key === "Backspace") && picked.length) {
+        e.preventDefault();
+        if (inTrash) deleteForever(picked);
+        else trash(picked);
+      } else if (e.key === "F2" && picked.length === 1 && !inTrash) {
+        e.preventDefault();
+        setNaming({ mode: "rename", item: picked[0] });
+      } else if (e.key === "Enter" && picked.length === 1) open(picked[0]);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  /* ---------- pieces ---------- */
+  const itemProps = (item: Item) => {
+    const k = keyOf(item);
+    const isFolder = item.kind === "folder";
+    return {
+      tabIndex: 0,
+      "aria-selected": sel.has(k),
+      draggable: !inTrash,
+      onDragStart: (e: DragEvent) => dragStart(item, e),
+      onDragEnd: () => setDropOn(null),
+      // touch: press and hold selects; after that, taps add or remove
+      onTouchStart: () => {
+        clearTimeout(press.current.timer);
+        press.current.held = false;
+        press.current.timer = window.setTimeout(() => {
+          press.current.held = true;
+          toggle(item);
+          navigator.vibrate?.(10);
+        }, 450);
+      },
+      onTouchMove: () => clearTimeout(press.current.timer),
+      onTouchEnd: () => clearTimeout(press.current.timer),
+      onTouchCancel: () => clearTimeout(press.current.timer),
+      onClick: (e: RMouseEvent) => {
+        e.stopPropagation();
+        if (press.current.held) {
+          press.current.held = false;
+          return;
+        }
+        if (coarse() && !sel.size && !e.shiftKey) return open(item);
+        if (coarse() && sel.size) return toggle(item);
+        select(item, e);
+      },
+      onDoubleClick: () => open(item),
+      onContextMenu: (e: RMouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (coarse()) return; // a long press selects; the ⋮ button has the menu
+        openMenu(item, { x: e.clientX, y: e.clientY });
+      },
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key === " ") {
+          e.preventDefault();
+          toggle(item);
+        }
+      },
+      ...(isFolder && !inTrash ? dropTarget(item.it.id) : {}),
+    };
+  };
+  const dots = (item: Item, light = false) => (
+    <button
+      type="button"
+      className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors", light ? "text-faint hover:bg-tint/[0.08] hover:text-text" : "text-faint hover:bg-tint/[0.08] hover:text-text")}
+      onClick={(e) => (e.stopPropagation(), openMenu(item, menuAt(e)))}
+      onDoubleClick={(e) => e.stopPropagation()}
+      aria-haspopup="menu"
+      aria-label={`${t("More actions for")} ${item.it.name}`}
+    >
+      <MoreVertical size={17} />
+    </button>
+  );
+  const meta = (it: DFolder | DFile) => (inTrash && it.trashed_at ? `${t("Deleted")} ${when(it.trashed_at, t, fmtDate)} · ${n(daysLeft(it.trashed_at))} ${t("days left")}` : when(it.modified_at, t, fmtDate));
+
+  const sortLabel: Record<SortKey, string> = { name: t("Name"), modified: t("Last modified"), size: t("File size") };
+  const sortMenu = (e: RMouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setMenu({
+      at: { x: r.left, y: r.bottom + 4 },
+      title: t("Sort by"),
+      entries: [
+        ...(["name", "modified", "size"] as SortKey[]).map((k) => ({ label: sortLabel[k], icon: prefs.sort === k ? Check : Blank, onClick: () => setPref({ sort: k, dir: k === "name" ? 1 : -1 }) })),
+        { divider: true },
+        { label: t(prefs.sort === "name" ? "A to Z" : prefs.sort === "size" ? "Smallest first" : "Oldest first"), icon: prefs.dir === 1 ? Check : Blank, onClick: () => setPref({ dir: 1 }) },
+        { label: t(prefs.sort === "name" ? "Z to A" : prefs.sort === "size" ? "Largest first" : "Newest first"), icon: prefs.dir === -1 ? Check : Blank, onClick: () => setPref({ dir: -1 }) },
+      ],
+    });
+  };
+
+  const places: { id: View; label: string; icon: LucideIcon }[] = [
+    { id: "drive", label: t("My Drive"), icon: HardDrive },
+    { id: "recent", label: t("Recent"), icon: Clock },
+    { id: "starred", label: t("Starred"), icon: Star },
+    { id: "trash", label: t("Trash"), icon: Trash2 },
+  ];
+  const placeActive = (id: View) => !searching && view === id;
+
+  /* ---------- render ---------- */
   return (
     <div
       className="relative"
       onDragEnter={(e) => {
-        if (!isFileDrag(e)) return;
+        if (!isFileDrag(e) || inTrash) return;
         dragDepth.current++;
         setDragging(true);
       }}
-      onDragLeave={() => {
+      onDragLeave={(e) => {
+        if (!isFileDrag(e)) return;
         dragDepth.current = Math.max(0, dragDepth.current - 1);
         if (!dragDepth.current) setDragging(false);
       }}
-      onDragOver={(e) => isFileDrag(e) && e.preventDefault()}
-      onDrop={onDrop}
+      onDragOver={(e) => isFileDrag(e) && !inTrash && e.preventDefault()}
+      onDrop={async (e) => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDragging(false);
+        if (!inTrash) runUploads(await fromDrop(e.dataTransfer));
+      }}
     >
-      <PageHeader
-        title="Drive"
-        sub="Shared files for the whole team: course papers, case documents, forms and templates. Drop files anywhere on this page to upload."
-        actions={
-          <>
-            <button className="btn btn-glass !h-9 !gap-1.5 !rounded-lg !px-3 !text-[0.84rem]" onClick={() => setNaming({ mode: "new" })} disabled={view === "starred" || searching}>
-              <FolderPlus size={15} /> {t("New folder")}
-            </button>
-            <button className={headerBtn} onClick={() => fileInput.current?.click()}>
-              <Upload size={15} strokeWidth={2.2} /> {t("Upload files")}
-            </button>
-            <input ref={fileInput} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => (e.target.files && uploadFiles(e.target.files), (e.target.value = ""))} />
-          </>
-        }
+      <input ref={fileInput} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => (e.target.files && runUploads(Array.from(e.target.files).map((file) => ({ file, dir: "" }))), (e.target.value = ""))} />
+      <input
+        ref={(el) => {
+          folderInput.current = el;
+          el?.setAttribute("webkitdirectory", "");
+        }}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => (e.target.files && runUploads(fromFolderInput(e.target.files)), (e.target.value = ""))}
       />
 
-      {/* toolbar: places, search, layout */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-lg border border-line bg-surface p-0.5">
-          <PlaceTab active={view === "all" && !searching} onClick={() => go({})} icon={HardDrive}>
-            {t("My Drive")}
-          </PlaceTab>
-          <PlaceTab active={view === "starred" && !searching} onClick={() => go({ view: "starred" })} icon={Star}>
-            {t("Starred")}
-          </PlaceTab>
-        </div>
-        <label className="relative min-w-[14rem] flex-1 sm:max-w-sm">
-          <span className="sr-only">{t("Search the Drive")}</span>
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input className="field !h-9 !rounded-lg !bg-surface pl-9 pr-8 text-sm" placeholder={t("Search files and folders")} value={q} onChange={(e) => setQ(e.target.value)} />
-          {q && (
-            <button className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-faint hover:text-text" onClick={() => setQ("")} aria-label={t("Clear search")}>
-              <X size={13} />
-            </button>
-          )}
-        </label>
-        <span className="ml-auto hidden text-xs text-faint md:inline">{usage && `${n(usage.files)} ${t(usage.files === 1 ? "file" : "files")} · ${n(usage.folders)} ${t(usage.folders === 1 ? "folder" : "folders")} · ${fmtSize(usage.bytes)} ${t("used")}`}</span>
-        <div className="flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={t("Layout")}>
-          <IconToggle active={layout === "grid"} onClick={() => pickLayout("grid")} label={t("Grid")} icon={LayoutGrid} />
-          <IconToggle active={layout === "list"} onClick={() => pickLayout("list")} label={t("List")} icon={List} />
-        </div>
-      </div>
-
-      {/* where am I */}
-      <nav aria-label={t("Folder path")} className="mb-4 flex min-h-8 flex-wrap items-center gap-1 text-[0.95rem]">
-        {!searching && view === "all" && data?.folder ? (
-          <>
-            <Crumb onClick={() => go({})}>{t("My Drive")}</Crumb>
-            {data.path.map((c) => (
-              <span key={c.id} className="flex items-center gap-1">
-                <ChevronRight size={15} className="text-faint" />
-                <Crumb onClick={() => go({ folder: c.id })}>{c.name}</Crumb>
-              </span>
+      <div className="drive-layout">
+        {/* left rail (wide screens) */}
+        <aside className="drive-rail">
+          <button className="btn btn-primary !h-12 !w-fit !gap-2 !rounded-2xl !px-5 !text-[0.92rem] shadow-md" onClick={(e) => setMenu({ at: { x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 6 }, entries: newEntries })}>
+            <Plus size={19} strokeWidth={2.4} /> {t("New")}
+          </button>
+          <nav className="mt-5 space-y-0.5" aria-label={t("Drive")}>
+            {places.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => go({ view: p.id })}
+                aria-current={placeActive(p.id) ? "page" : undefined}
+                {...(p.id === "drive" ? dropTarget(null) : {})}
+                className={cx(
+                  "flex h-10 w-full items-center gap-3 rounded-full px-4 text-left text-sm transition-colors",
+                  placeActive(p.id) ? "bg-accent/15 font-semibold text-text" : "text-muted hover:bg-tint/5 hover:text-text",
+                  p.id === "drive" && dropOn === "root" && "ring-2 ring-accent",
+                )}
+              >
+                <p.icon size={17} className={placeActive(p.id) ? "text-accent-ink" : "text-faint"} />
+                <span className="flex-1">{p.label}</span>
+                {p.id === "trash" && !!usage?.trash_items && <span className="tnum text-xs text-faint">{n(usage.trash_items)}</span>}
+              </button>
             ))}
-            <ChevronRight size={15} className="text-faint" />
-            <span className="px-1.5 font-semibold">{data.folder.name}</span>
-          </>
-        ) : (
-          <span className="px-1.5 font-semibold">{title}</span>
-        )}
-      </nav>
-
-      {err && <p className="mb-3 text-sm text-rose">{err}</p>}
-      {!data && !err && <p className="py-16 text-center text-sm text-muted">{t("Loading…")}</p>}
-
-      {empty && (
-        <div className="glass flex flex-col items-center justify-center !rounded-2xl border-dashed px-6 py-16 text-center">
-          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-ink">
-            {searching ? <Search size={24} /> : view === "starred" ? <Star size={24} /> : <CloudUpload size={26} />}
-          </span>
-          <p className="font-semibold">{searching ? t("Nothing matches that search") : view === "starred" ? t("Nothing starred yet") : t("This folder is empty")}</p>
-          <p className="mt-1 max-w-sm text-sm text-muted">
-            {searching ? t("Try another word, or check the spelling.") : view === "starred" ? t("Star files and folders you use often to find them here.") : t("Drop files here, or use Upload files. PDF, Word, PowerPoint, Excel, text and images.")}
-          </p>
-          {!searching && view === "all" && (
-            <button className={cx(headerBtn, "mt-5")} onClick={() => fileInput.current?.click()}>
-              <Upload size={15} /> {t("Upload files")}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* folders */}
-      {folders.length > 0 && (
-        <section className="mb-6">
-          <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-faint">{t("Folders")}</h2>
-          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {folders.map((f) => {
-              const item: Item = { kind: "folder", it: f };
-              return (
-                <li key={f.id}>
-                  <div className="group flex h-14 items-center gap-3 rounded-xl border border-line bg-surface pl-3.5 pr-1.5 transition-colors hover:border-accent/40 hover:bg-accent/[0.04]">
-                    <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => go({ folder: f.id })} title={f.name}>
-                      <Folder size={20} className="shrink-0 fill-accent/20 text-accent-ink" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{f.name}</span>
-                        <span className="block text-xs text-faint">
-                          {n(f.items)} {t(f.items === 1 ? "item" : "items")}
-                        </span>
-                      </span>
-                      {f.starred && <Star size={13} className="shrink-0 fill-amber text-amber" aria-label={t("Starred")} />}
-                    </button>
-                    <ItemMenu item={item} onOpen={() => go({ folder: f.id })} onStar={() => star(item)} onRename={() => setNaming({ mode: "rename", item })} onMove={() => setMoving(item)} onDelete={() => setToDelete(item)} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* files */}
-      {files.length > 0 && (
-        <section>
-          <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-faint">{t("Files")}</h2>
-          {layout === "grid" ? (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-              {files.map((f) => {
-                const item: Item = { kind: "file", it: f };
-                const ty = typeOf(f.ext);
-                return (
-                  <li key={f.id} className="group overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-accent/40">
-                    <a href={fileUrl(f)} target="_blank" rel="noopener" className="relative flex aspect-[4/3] items-center justify-center border-b border-line bg-tint/[0.03]" title={f.name}>
-                      {["png", "jpg", "jpeg"].includes(f.ext) ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated file
-                        <img src={fileUrl(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                      ) : (
-                        <ty.icon size={40} strokeWidth={1.4} className={ty.color} />
-                      )}
-                      <span className="absolute left-2 top-2 rounded bg-surface/90 px-1.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-muted">{f.ext}</span>
-                      {f.starred && <Star size={14} className="absolute right-2 top-2 fill-amber text-amber" aria-label={t("Starred")} />}
-                    </a>
-                    <div className="flex items-center gap-1 py-1.5 pl-3 pr-1">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.84rem] font-medium" title={f.name}>
-                          {f.name}
-                        </span>
-                        <span className="block text-[0.72rem] text-faint">
-                          {fmtSize(f.size)} · {fmtDate(f.updated_at.slice(0, 10))}
-                        </span>
-                      </span>
-                      <ItemMenu item={item} onStar={() => star(item)} onRename={() => setNaming({ mode: "rename", item })} onMove={() => setMoving(item)} onDelete={() => setToDelete(item)} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="glass overflow-x-auto !rounded-xl">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>{t("Name")}</th>
-                    <th className="hidden w-px whitespace-nowrap !pl-4 md:table-cell">{t("Uploaded by")}</th>
-                    <th className="w-px whitespace-nowrap !pl-4">{t("Modified")}</th>
-                    <th className="w-px whitespace-nowrap !pl-4">{t("Size")}</th>
-                    <th className="w-px">
-                      <span className="sr-only">{t("Actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {files.map((f) => {
-                    const item: Item = { kind: "file", it: f };
-                    const ty = typeOf(f.ext);
-                    return (
-                      <tr key={f.id}>
-                        <td className="min-w-[16rem]">
-                          <a href={fileUrl(f)} target="_blank" rel="noopener" className="flex items-center gap-3 hover:text-accent-ink">
-                            <ty.icon size={18} className={cx("shrink-0", ty.color)} />
-                            <span className="truncate font-medium">{f.name}</span>
-                            {f.starred && <Star size={13} className="shrink-0 fill-amber text-amber" aria-label={t("Starred")} />}
-                          </a>
-                        </td>
-                        <td className="hidden whitespace-nowrap !pl-4 text-muted md:table-cell">{f.uploaded_by ?? "—"}</td>
-                        <td className="whitespace-nowrap !pl-4 text-muted">{fmtDate(f.updated_at.slice(0, 10))}</td>
-                        <td className="tnum whitespace-nowrap !pl-4 text-muted">{fmtSize(f.size)}</td>
-                        <td className="text-right">
-                          <ItemMenu item={item} onStar={() => star(item)} onRename={() => setNaming({ mode: "rename", item })} onMove={() => setMoving(item)} onDelete={() => setToDelete(item)} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          </nav>
+          {usage && (
+            <div className="mt-6 border-t border-line px-1 pt-4">
+              <Storage usage={usage} compact />
+              <p className="mt-1 text-xs text-faint">
+                {n(usage.files)} {t(usage.files === 1 ? "file" : "files")} · {n(usage.folders)} {t(usage.folders === 1 ? "folder" : "folders")}
+              </p>
             </div>
           )}
-        </section>
-      )}
+        </aside>
 
-      {/* drop overlay */}
-      {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-accent/10 backdrop-blur-[2px]">
-          <div className="rounded-2xl border-2 border-dashed border-accent bg-surface px-10 py-8 text-center shadow-xl">
-            <CloudUpload size={34} className="mx-auto text-accent-ink" />
-            <p className="mt-3 font-semibold">{t("Drop to upload")}</p>
-            <p className="mt-1 text-sm text-muted">{data?.folder && view === "all" && !searching ? `${t("Into")} ${data.folder.name}` : t("Into My Drive")}</p>
+        {/* main column */}
+        <section className="min-w-0" onClick={() => sel.size && setSel(new Set())}>
+          {/* phones and tablets: places as tabs */}
+          <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
+            {places.map((p) => (
+              <button
+                key={p.id}
+                onClick={(e) => (e.stopPropagation(), go({ view: p.id }))}
+                className={cx("flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors", placeActive(p.id) ? "border-accent/40 bg-accent/12 font-semibold" : "border-line bg-surface text-muted")}
+              >
+                <p.icon size={15} className={placeActive(p.id) ? "text-accent-ink" : "text-faint"} /> {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* search and view controls */}
+          <div className="mb-3 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <label className="relative min-w-0 flex-1 lg:max-w-2xl">
+              <span className="sr-only">{t("Search the Drive")}</span>
+              <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" />
+              <input ref={searchBox} className="field !h-11 w-full !rounded-full !border-transparent !bg-tint/[0.06] pl-11 pr-10 text-sm focus:!border-accent focus:!bg-surface" placeholder={t("Search in Drive")} value={q} onChange={(e) => setQ(e.target.value)} />
+              {q && (
+                <button className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-faint hover:bg-tint/5 hover:text-text" onClick={() => setQ("")} aria-label={t("Clear search")}>
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+            <div className="flex shrink-0 rounded-full border border-line bg-surface p-0.5" role="group" aria-label={t("Layout")}>
+              <Toggle active={prefs.layout === "list"} onClick={() => setPref({ layout: "list" })} label={t("List")} icon={List} />
+              <Toggle active={prefs.layout === "grid"} onClick={() => setPref({ layout: "grid" })} label={t("Grid")} icon={LayoutGrid} />
+            </div>
+            <button
+              className={cx("hidden h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:flex", prefs.details ? "bg-accent/12 text-accent-ink" : "text-muted hover:bg-tint/5 hover:text-text")}
+              onClick={() => (window.matchMedia("(min-width: 1280px)").matches ? setPref({ details: !prefs.details }) : setDrawer(true))}
+              aria-pressed={prefs.details}
+              aria-label={t("Details")}
+              title={t("Details")}
+            >
+              <Info size={19} />
+            </button>
+          </div>
+
+          {/* where am I, or what's selected */}
+          {picked.length ? (
+            <div className="sticky top-16 z-10 mb-3 flex min-h-12 items-center gap-1 rounded-full border border-accent/30 bg-surface px-2 shadow-sm" onClick={(e) => e.stopPropagation()}>
+              <IconBtn icon={X} label={t("Clear selection")} onClick={() => setSel(new Set())} />
+              <span className="mr-auto whitespace-nowrap pl-1 text-sm font-semibold">
+                {n(picked.length)} {t("selected")}
+              </span>
+              {inTrash ? (
+                <>
+                  <IconBtn icon={RotateCcw} label={t("Restore")} onClick={() => restore(picked)} />
+                  <IconBtn icon={Trash2} label={t("Delete forever")} onClick={() => deleteForever(picked)} />
+                </>
+              ) : (
+                <>
+                  <IconBtn icon={Download} label={t("Download")} href={downloadUrl(picked)} />
+                  <IconBtn icon={FolderInput} label={t("Move to")} onClick={() => setMoving(picked)} className="hidden sm:flex" />
+                  <IconBtn icon={picked.some((i) => !i.it.starred) ? Star : StarOff} label={t(picked.some((i) => !i.it.starred) ? "Add to starred" : "Remove from starred")} onClick={() => star(picked)} className="hidden sm:flex" />
+                  {picked.length === 1 && <IconBtn icon={Link2} label={t("Copy link")} onClick={() => copyLink(picked[0])} className="hidden md:flex" />}
+                  <IconBtn icon={Trash2} label={t("Move to trash")} onClick={() => trash(picked)} />
+                </>
+              )}
+              <IconBtn icon={MoreVertical} label={t("More actions")} onClick={(e) => setMenu({ at: menuAt(e), title: `${n(picked.length)} ${t("selected")}`, entries: entriesFor(picked) })} />
+            </div>
+          ) : (
+            <div className="mb-3 flex min-h-12 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+              <nav aria-label={t("Folder path")} className="flex min-w-0 flex-1 items-center gap-0.5 text-lg sm:text-xl">
+                {!searching && view === "drive" && data?.folder ? (
+                  <>
+                    <Crumb {...dropTarget(null)} active={dropOn === "root"} onClick={() => go({})} className={data.path.length ? "hidden sm:inline-flex" : ""}>
+                      {t("My Drive")}
+                    </Crumb>
+                    {data.path.length > 0 && (
+                      <>
+                        <ChevronRight size={18} className="hidden shrink-0 text-faint sm:block" />
+                        {/* long paths fold into "…" on phones */}
+                        <Crumb onClick={() => go({ folder: data.path.at(-1)!.id })} className="sm:hidden" {...dropTarget(data.path.at(-1)!.id)} active={dropOn === data.path.at(-1)!.id}>
+                          …
+                        </Crumb>
+                        {data.path.map((c, i) => (
+                          <span key={c.id} className="hidden min-w-0 items-center gap-0.5 sm:flex">
+                            {i > 0 && <ChevronRight size={18} className="shrink-0 text-faint" />}
+                            <Crumb onClick={() => go({ folder: c.id })} {...dropTarget(c.id)} active={dropOn === c.id}>
+                              {c.name}
+                            </Crumb>
+                          </span>
+                        ))}
+                      </>
+                    )}
+                    <ChevronRight size={18} className="shrink-0 text-faint" />
+                    <FolderTitle name={data.folder.name} onClick={(e) => setMenu({ at: { x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 4 }, title: data.folder!.name, entries: [...newEntries, { divider: true }, ...entriesFor([{ kind: "folder", it: data.folder! }]).filter((x) => !("label" in x) || ![t("Open")].includes(x.label))] })} />
+                  </>
+                ) : view === "drive" && !searching ? (
+                  <FolderTitle name={t("My Drive")} onClick={(e) => setMenu({ at: { x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 4 }, entries: newEntries })} />
+                ) : (
+                  <h2 className="truncate px-2 font-semibold">{title}</h2>
+                )}
+              </nav>
+              {sortable && !empty && (
+                <button className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-muted transition-colors hover:bg-tint/5 hover:text-text" onClick={sortMenu} aria-label={`${t("Sort by")} ${sortLabel[prefs.sort]}`}>
+                  <span className="hidden sm:inline">{sortLabel[prefs.sort]}</span>
+                  {prefs.dir === 1 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+                </button>
+              )}
+              {inTrash && !empty && (
+                <button className="btn btn-ghost btn-sm !rounded-full text-rose hover:!bg-rose/10" onClick={emptyTrash}>
+                  {t("Empty trash")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {inTrash && (
+            <p className="mb-4 flex items-start gap-2 rounded-xl bg-tint/[0.05] px-4 py-3 text-sm text-muted">
+              <Trash2 size={16} className="mt-0.5 shrink-0 text-faint" />
+              {t("Items in the trash are deleted forever after")} {n(TRASH_DAYS)} {t("days")}.
+            </p>
+          )}
+
+          <div className={cx(prefs.details && "drive-with-details")}>
+            <div className="min-w-0">
+              {err && <p className="mb-3 rounded-lg bg-rose/10 px-4 py-3 text-sm text-rose">{err}</p>}
+              {!data && !err && <Skeleton grid={prefs.layout === "grid"} />}
+
+              {empty && (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line px-6 py-16 text-center">
+                  <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent/10 text-accent-ink">
+                    {searching ? <Search size={26} /> : view === "starred" ? <Star size={26} /> : view === "trash" ? <Trash2 size={26} /> : view === "recent" ? <Clock size={26} /> : <CloudUpload size={28} />}
+                  </span>
+                  <p className="font-semibold">
+                    {searching ? t("Nothing matches that search") : view === "starred" ? t("Nothing starred yet") : view === "trash" ? t("The trash is empty") : view === "recent" ? t("No files yet") : t("Drop files here")}
+                  </p>
+                  <p className="mt-1 max-w-sm text-sm text-muted">
+                    {searching
+                      ? t("Try another word, or check the spelling.")
+                      : view === "starred"
+                        ? t("Star files and folders you use often to find them here.")
+                        : view === "trash"
+                          ? t("Deleted items stay here for 30 days, so you can restore them.")
+                          : view === "recent"
+                            ? t("Files you upload or rename show up here.")
+                            : t("Or use the New button. PDF, Word, PowerPoint, Excel, text and images, whole folders too.")}
+                  </p>
+                  {canAdd && (
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      <button className="btn btn-primary btn-sm !rounded-full" onClick={() => fileInput.current?.click()}>
+                        <Upload size={15} /> {t("Upload files")}
+                      </button>
+                      <button className="btn btn-glass btn-sm !rounded-full" onClick={() => setNaming({ mode: "new" })}>
+                        <FolderPlus size={15} /> {t("New folder")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* grid */}
+              {!empty && data && prefs.layout === "grid" && (
+                <>
+                  {folders.length > 0 && (
+                    <section className="mb-6">
+                      <h3 className="mb-2.5 px-1 text-sm font-medium text-muted">{t("Folders")}</h3>
+                      <ul className="drive-grid-folders">
+                        {folders.map((f) => {
+                          const item: Item = { kind: "folder", it: f };
+                          const on = sel.has(keyOf(item));
+                          return (
+                            <li key={f.id}>
+                              <div
+                                {...itemProps(item)}
+                                className={cx(
+                                  "drive-item group flex h-14 cursor-default select-none items-center gap-3 rounded-xl border pl-3 pr-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
+                                  on ? "border-accent/50 bg-accent/12" : "border-line bg-surface hover:bg-tint/[0.04]",
+                                  dropOn === f.id && "!border-accent !bg-accent/15 ring-2 ring-accent/40",
+                                )}
+                              >
+                                <Folder size={20} className="shrink-0 fill-accent/25 text-accent-ink" />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium" title={f.name}>
+                                    {f.name}
+                                  </span>
+                                  <span className="block truncate text-xs text-faint">{inTrash ? meta(f) : `${n(f.items)} ${t(f.items === 1 ? "item" : "items")}`}</span>
+                                </span>
+                                {f.starred && !inTrash && <Star size={13} className="shrink-0 fill-amber text-amber" aria-label={t("Starred")} />}
+                                {dots(item)}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  )}
+                  {files.length > 0 && (
+                    <section>
+                      {folders.length > 0 && <h3 className="mb-2.5 px-1 text-sm font-medium text-muted">{t("Files")}</h3>}
+                      <ul className="drive-grid-files">
+                        {files.map((f) => {
+                          const item: Item = { kind: "file", it: f };
+                          const ty = typeOf(f.ext);
+                          const on = sel.has(keyOf(item));
+                          return (
+                            <li key={f.id}>
+                              <div
+                                {...itemProps(item)}
+                                className={cx(
+                                  "drive-item group flex cursor-default select-none flex-col overflow-hidden rounded-xl border p-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
+                                  on ? "border-accent/50 bg-accent/12" : "border-line bg-surface hover:bg-tint/[0.04]",
+                                )}
+                              >
+                                <div className="flex items-center gap-2 py-1 pl-1.5">
+                                  <ty.icon size={16} className={cx("shrink-0", ty.color)} />
+                                  <span className="min-w-0 flex-1 truncate text-[0.84rem] font-medium" title={f.name}>
+                                    {f.name}
+                                  </span>
+                                  {dots(item)}
+                                </div>
+                                <div className={cx("relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg", ty.bg)}>
+                                  {isImage(f.ext) ? (
+                                    // eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated file
+                                    <img src={fileUrl(f)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                                  ) : (
+                                    <ty.icon size={44} strokeWidth={1.25} className={ty.color} />
+                                  )}
+                                  {f.starred && !inTrash && <Star size={15} className="absolute right-2 top-2 fill-amber text-amber drop-shadow" aria-label={t("Starred")} />}
+                                </div>
+                                <p className="truncate px-1.5 pb-0.5 pt-1.5 text-xs text-faint">
+                                  {meta(f)} · {fmtSize(f.size)}
+                                </p>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  )}
+                </>
+              )}
+
+              {/* list */}
+              {!empty && data && prefs.layout === "list" && (
+                <div className="drive-list overflow-hidden rounded-xl border border-line bg-surface" role="grid" aria-label={title}>
+                  <div className="drive-row drive-row-head border-b border-line text-xs font-medium text-faint" role="row">
+                    <button className="flex items-center gap-1 text-left hover:text-text disabled:hover:text-faint" disabled={!sortable} onClick={() => setPref({ sort: "name", dir: prefs.sort === "name" ? (-prefs.dir as 1 | -1) : 1 })}>
+                      {t("Name")} {sortable && prefs.sort === "name" && (prefs.dir === 1 ? <ArrowUp size={13} /> : <ArrowDown size={13} />)}
+                    </button>
+                    <span className="drive-col-owner">{t("Owner")}</span>
+                    <button className="drive-col-date flex items-center gap-1 text-left hover:text-text disabled:hover:text-faint" disabled={!sortable} onClick={() => setPref({ sort: "modified", dir: prefs.sort === "modified" ? (-prefs.dir as 1 | -1) : -1 })}>
+                      {inTrash ? t("Deleted") : t("Last modified")} {sortable && prefs.sort === "modified" && (prefs.dir === 1 ? <ArrowUp size={13} /> : <ArrowDown size={13} />)}
+                    </button>
+                    <button className="drive-col-size flex items-center gap-1 text-left hover:text-text disabled:hover:text-faint" disabled={!sortable} onClick={() => setPref({ sort: "size", dir: prefs.sort === "size" ? (-prefs.dir as 1 | -1) : -1 })}>
+                      {t("File size")} {sortable && prefs.sort === "size" && (prefs.dir === 1 ? <ArrowUp size={13} /> : <ArrowDown size={13} />)}
+                    </button>
+                    <span />
+                  </div>
+                  {all.map((item) => {
+                    const on = sel.has(keyOf(item));
+                    const f = item.it;
+                    const ty = item.kind === "file" ? typeOf(item.it.ext) : null;
+                    const Icon = ty ? ty.icon : Folder;
+                    return (
+                      <div
+                        key={keyOf(item)}
+                        role="row"
+                        {...itemProps(item)}
+                        className={cx(
+                          "drive-item drive-row group cursor-default select-none border-b border-line outline-none transition-colors last:border-b-0 focus-visible:bg-accent/[0.06]",
+                          on ? "bg-accent/12" : "hover:bg-tint/[0.04]",
+                          item.kind === "folder" && dropOn === item.it.id && "!bg-accent/15 ring-2 ring-inset ring-accent/50",
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <Icon size={19} className={cx("shrink-0", ty ? ty.color : "fill-accent/25 text-accent-ink")} />
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-medium" title={f.name}>
+                                {f.name}
+                              </span>
+                              {f.starred && !inTrash && <Star size={12} className="shrink-0 fill-amber text-amber" aria-label={t("Starred")} />}
+                            </span>
+                            {/* phones: the columns fold under the name */}
+                            <span className="drive-row-sub block truncate text-xs text-faint">
+                              {meta(f)}
+                              {item.kind === "file" ? ` · ${fmtSize(item.it.size)}` : ` · ${n(item.it.items)} ${t(item.it.items === 1 ? "item" : "items")}`}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="drive-col-owner truncate text-sm text-muted">{(item.kind === "file" ? item.it.uploaded_by : item.it.created_by) ?? "—"}</span>
+                        <span className="drive-col-date truncate text-sm text-muted">{meta(f)}</span>
+                        <span className="drive-col-size tnum text-sm text-muted">{item.kind === "file" ? fmtSize(item.it.size) : "—"}</span>
+                        {dots(item)}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* details pane, beside the files on wide screens */}
+            {prefs.details && (
+              <div className="drive-details-inline" onClick={(e) => e.stopPropagation()}>
+                <DetailsPanel items={picked.length ? picked : data?.folder ? [{ kind: "folder", it: data.folder }] : []} tree={tree} usage={usage} onClose={() => setPref({ details: false })} onOpenFolder={(id) => go({ folder: id })} />
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* details as a drawer on narrower screens */}
+      {drawer && (
+        <div className="fixed inset-0 z-[60] xl:hidden" role="dialog" aria-modal="true" aria-label={t("Details")}>
+          <div className="fade-in absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
+          <div className="drive-drawer absolute inset-y-0 right-0 w-full max-w-sm border-l border-line bg-surface shadow-2xl">
+            <DetailsPanel items={picked.length ? picked : data?.folder ? [{ kind: "folder", it: data.folder }] : []} tree={tree} usage={usage} onClose={() => setDrawer(false)} onOpenFolder={(id) => (setDrawer(false), go({ folder: id }))} />
           </div>
         </div>
       )}
 
-      {/* upload progress */}
-      {uploads.length > 0 && <UploadPanel uploads={uploads} onClose={() => setUploads((u) => u.filter((x) => !x.done && !x.error))} />}
+      {/* phones and tablets: the New button floats */}
+      {!picked.length && (
+        <button
+          className="fixed bottom-5 right-5 z-40 flex h-14 items-center gap-2 rounded-2xl bg-accent px-5 font-semibold text-on-accent shadow-xl lg:hidden"
+          style={uploads.length ? { bottom: "6.5rem" } : undefined}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu({ at: { x: r.right - 240, y: r.top - 8 }, title: t("New"), entries: canAdd ? newEntries : [{ label: t("Go to My Drive to add files"), icon: HardDrive, onClick: () => go({}) }] });
+          }}
+          aria-label={t("New")}
+        >
+          <Plus size={22} strokeWidth={2.4} /> <span className="hidden sm:inline">{t("New")}</span>
+        </button>
+      )}
 
-      {/* new folder / rename */}
+      {/* drop overlay */}
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-[62] flex items-end justify-center bg-accent/10 p-8 backdrop-blur-[1px]">
+          <div className="rounded-2xl bg-accent px-8 py-5 text-center text-on-accent shadow-2xl">
+            <CloudUpload size={30} className="mx-auto" />
+            <p className="mt-2 font-semibold">{t("Drop files or folders to upload them to")}</p>
+            <p className="text-sm opacity-90">{canAdd && data?.folder ? data.folder.name : t("My Drive")}</p>
+          </div>
+        </div>
+      )}
+
+      {uploads.length > 0 && <UploadPanel uploads={uploads} onClose={() => setUploads([])} />}
+      {menu && <Menu at={menu.at} title={menu.title} entries={menu.entries} onClose={() => setMenu(null)} />}
+      {preview && (
+        <Preview
+          files={preview.files}
+          index={preview.index}
+          onIndex={(i) => setPreview((p) => p && { ...p, index: i })}
+          onClose={() => setPreview(null)}
+          onDetails={(f) => {
+            setPreview(null);
+            setSel(new Set([`file:${f.id}`]));
+            showDetails();
+          }}
+        />
+      )}
       <NameDialog
         key={naming ? (naming.mode === "new" ? "new" : naming.item.it.id) : "closed"}
         state={naming}
         onClose={() => setNaming(null)}
         onSave={async (name) => {
           if (!naming) return null;
-          if (naming.mode === "rename") return (await patch(naming.item, { name }, t("Renamed"))) ? null : "";
+          if (naming.mode === "rename") return rename(naming.item, name);
           try {
-            await api("/admin/drive/folders", { method: "POST", body: { name, parent_id: folder || null } });
+            await api("/admin/drive/folders", { method: "POST", body: { name, parent_id: target || null } });
             toast(t("Folder created"));
             load();
             return null;
@@ -435,284 +1014,72 @@ function Drive() {
           }
         }}
       />
-
-      {/* move */}
-      {moving && (
-        <MoveDialog
-          item={moving}
-          onClose={() => setMoving(null)}
-          onMove={async (target) => {
-            const ok = await patch(moving, moving.kind === "folder" ? { parent_id: target } : { folder_id: target }, t("Moved"));
-            if (ok) setMoving(null);
-          }}
-        />
-      )}
-
-      {/* delete */}
-      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title={toDelete?.kind === "folder" ? t("Delete this folder?") : t("Delete this file?")}>
-        {toDelete && (
-          <div>
-            <p className="font-semibold">{toDelete.it.name}</p>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              {toDelete.kind === "folder" ? t("Everything inside it, including other folders, is deleted too. This can't be undone.") : t("The file is deleted for everyone. This can't be undone.")}
-            </p>
-            <ConfirmButtons
-              confirm="Delete"
-              icon={Trash2}
-              onCancel={() => setToDelete(null)}
-              onConfirm={async () => {
-                const d = toDelete;
-                setToDelete(null);
-                try {
-                  await api(`/admin/drive/${d.kind === "folder" ? "folders" : "files"}/${d.it.id}`, { method: "DELETE" });
-                  toast(`${d.it.name} ${t("deleted")}`, "warn");
-                  load();
-                } catch (e) {
-                  toast(errorText(e, "Couldn't delete it."), "warn");
-                }
-              }}
-            />
-          </div>
-        )}
-      </Modal>
+      {moving && <MoveDialog items={moving} onClose={() => setMoving(null)} onMove={(to) => move(moving, to)} />}
+      {confirm && <Confirm title={confirm.title} body={confirm.body} confirm={confirm.confirm} danger onClose={() => setConfirm(null)} onConfirm={confirm.run} />}
     </div>
   );
 }
 
 /* ---------- small pieces ---------- */
-function PlaceTab({ active, onClick, icon: Icon, children }: { active: boolean; onClick: () => void; icon: LucideIcon; children: ReactNode }) {
+function Blank() {
+  return <span className="inline-block w-4" />;
+}
+
+function Toggle({ active, onClick, label, icon: Icon }: { active: boolean; onClick: () => void; label: string; icon: LucideIcon }) {
   return (
-    <button onClick={onClick} aria-pressed={active} className={cx("flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.82rem] font-medium transition-colors", active ? "bg-accent/12 text-text" : "text-muted hover:text-text")}>
-      <Icon size={14} className={active ? "text-accent-ink" : "text-faint"} /> {children}
+    <button onClick={onClick} aria-pressed={active} aria-label={label} title={label} className={cx("flex h-9 w-10 items-center justify-center rounded-full transition-colors", active ? "bg-accent/15 text-accent-ink" : "text-faint hover:text-text")}>
+      {active ? <Check size={14} strokeWidth={3} className="mr-0.5" /> : null}
+      <Icon size={16} />
     </button>
   );
 }
 
-function IconToggle({ active, onClick, label, icon: Icon }: { active: boolean; onClick: () => void; label: string; icon: LucideIcon }) {
-  return (
-    <button onClick={onClick} aria-pressed={active} aria-label={label} title={label} className={cx("flex h-8 w-8 items-center justify-center rounded-md transition-colors", active ? "bg-accent/12 text-accent-ink" : "text-faint hover:text-text")}>
-      <Icon size={15} />
+function IconBtn({ icon: Icon, label, onClick, href, className }: { icon: LucideIcon; label: string; onClick?: (e: RMouseEvent) => void; href?: string; className?: string }) {
+  const cls = cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-tint/[0.07] hover:text-text", className);
+  return href ? (
+    <a href={href} className={cls} aria-label={label} title={label}>
+      <Icon size={18} />
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls} aria-label={label} title={label}>
+      <Icon size={18} />
     </button>
   );
 }
 
-function Crumb({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+function Crumb({ onClick, children, className, active, ...drop }: { onClick: () => void; children: ReactNode; className?: string; active?: boolean } & Record<string, unknown>) {
   return (
-    <button onClick={onClick} className="rounded-md px-1.5 py-0.5 text-muted transition-colors hover:bg-tint/[0.05] hover:text-text">
+    <button onClick={onClick} {...drop} className={cx("min-w-0 max-w-[14rem] shrink truncate rounded-full px-2.5 py-1 text-muted transition-colors hover:bg-tint/[0.06] hover:text-text", active && "bg-accent/15 ring-2 ring-accent", className)}>
       {children}
     </button>
   );
 }
 
-/* the "⋮" menu on every folder and file */
-function ItemMenu({ item, onOpen, onStar, onRename, onMove, onDelete }: { item: Item; onOpen?: () => void; onStar: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
-  const { t } = useT();
-  const [open, setOpen] = useState(false);
-  const run = (f: () => void) => () => (setOpen(false), f());
-  const row = "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[0.84rem] text-muted hover:bg-tint/5 hover:text-text";
+function FolderTitle({ name, onClick }: { name: string; onClick: (e: RMouseEvent<HTMLButtonElement>) => void }) {
   return (
-    <span className="relative shrink-0">
-      <button className="flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-tint/[0.06] hover:text-text" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`${t("Actions for")} ${item.it.name}`}>
-        <MoreVertical size={16} />
-      </button>
-      {open && (
-        <>
-          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
-          <span className="glass-strong pop-menu absolute right-0 top-9 z-40 block w-48 !bg-surface p-1.5 text-left" role="menu">
-            {item.kind === "folder" ? (
-              <button role="menuitem" className={row} onClick={run(onOpen!)}>
-                <Folder size={15} /> {t("Open")}
-              </button>
-            ) : (
-              <>
-                <a role="menuitem" className={row} href={fileUrl(item.it)} target="_blank" rel="noopener" onClick={() => setOpen(false)}>
-                  <ExternalLink size={15} /> {t("Open")}
-                </a>
-                <a role="menuitem" className={row} href={fileUrl(item.it, true)} onClick={() => setOpen(false)}>
-                  <Download size={15} /> {t("Download")}
-                </a>
-              </>
-            )}
-            <button role="menuitem" className={row} onClick={run(onRename)}>
-              <Pencil size={15} /> {t("Rename")}
-            </button>
-            <button role="menuitem" className={row} onClick={run(onMove)}>
-              <FolderInput size={15} /> {t("Move to")}
-            </button>
-            <button role="menuitem" className={row} onClick={run(onStar)}>
-              <Star size={15} /> {item.it.starred ? t("Remove from starred") : t("Add to starred")}
-            </button>
-            <span className="my-1 block border-t border-line" />
-            <button role="menuitem" className={cx(row, "!text-rose hover:!bg-rose/10")} onClick={run(onDelete)}>
-              <Trash2 size={15} /> {t("Delete")}
-            </button>
-          </span>
-        </>
-      )}
-    </span>
+    <button onClick={onClick} className="flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition-colors hover:bg-tint/[0.06]" aria-haspopup="menu">
+      <span className="truncate">{name}</span>
+      <ChevronDown size={18} className="shrink-0 text-faint" />
+    </button>
   );
 }
 
-/* "New folder" and "Rename". onSave returns an error to show, or null when done. */
-function NameDialog({ state, onClose, onSave }: { state: { mode: "new" } | { mode: "rename"; item: Item } | null; onClose: () => void; onSave: (name: string) => Promise<string | null> }) {
-  const { t } = useT();
-  const initial = state?.mode === "rename" ? state.item.it.name : "";
-  const [name, setName] = useState(initial);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.focus();
-    // select the name without its extension, like a file manager
-    const dot = state?.mode === "rename" && state.item.kind === "file" ? initial.lastIndexOf(".") : -1;
-    el.setSelectionRange(0, dot > 0 ? dot : initial.length);
-  }, [state, initial]);
-
-  const submit = async () => {
-    const v = name.trim();
-    if (!v) return setErr(t("Enter a name."));
-    if (v.includes("/")) return setErr(t("Use a name without slashes."));
-    if (v === initial) return onClose();
-    setBusy(true);
-    const e = await onSave(v);
-    setBusy(false);
-    if (e === null) onClose();
-    else if (e) setErr(e);
-  };
-
-  return (
-    <Modal open={!!state} onClose={onClose} title={state?.mode === "rename" ? t("Rename") : t("New folder")}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <label className="block">
-          <span className="mb-1.5 block text-[0.8rem] font-medium">{t("Name")}</span>
-          <input ref={input} className={inputCls + " w-full"} value={name} maxLength={state?.mode === "rename" && state.item.kind === "file" ? 200 : 120} onChange={(e) => (setName(e.target.value), setErr(""))} />
-        </label>
-        {err && <p className="mt-2 text-sm text-rose">{err}</p>}
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="btn btn-glass btn-sm" onClick={onClose}>
-            {t("Cancel")}
-          </button>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-            {state?.mode === "rename" ? t("Save") : t("Create")}
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-/* "Move to": every folder as an indented tree, plus My Drive */
-function MoveDialog({ item, onClose, onMove }: { item: Item; onClose: () => void; onMove: (target: string | null) => Promise<void> }) {
-  const { t } = useT();
-  const [all, setAll] = useState<DFolder[] | null>(null);
-  const [pick, setPick] = useState<string | null>(item.kind === "folder" ? item.it.parent_id : item.it.folder_id);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api<DFolder[]>("/admin/drive/tree").then(setAll, () => setAll([]));
-  }, []);
-
-  // a folder can't move into itself or its own subfolders
-  const blocked = new Set<string>();
-  if (item.kind === "folder" && all) {
-    const walk = (id: string) => {
-      blocked.add(id);
-      all.filter((f) => f.parent_id === id).forEach((f) => walk(f.id));
-    };
-    walk(item.it.id);
-  }
-  const rows: { f: DFolder; depth: number }[] = [];
-  const add = (parent: string | null, depth: number) =>
-    (all ?? [])
-      .filter((f) => f.parent_id === parent && !blocked.has(f.id))
-      .forEach((f) => {
-        rows.push({ f, depth });
-        add(f.id, depth + 1);
-      });
-  add(null, 1);
-  const current = item.kind === "folder" ? item.it.parent_id : item.it.folder_id;
-
-  const opt = (id: string | null, label: string, depth: number, icon: LucideIcon) => {
-    const Icon = icon;
-    return (
-      <button
-        key={id ?? "root"}
-        type="button"
-        onClick={() => setPick(id)}
-        aria-pressed={pick === id}
-        className={cx("flex w-full items-center gap-2.5 rounded-lg py-2 pr-3 text-left text-sm transition-colors", pick === id ? "bg-accent/12 font-semibold text-text" : "text-muted hover:bg-tint/5 hover:text-text")}
-        style={{ paddingLeft: `${0.75 + depth * 1.1}rem` }}
-      >
-        <Icon size={15} className={pick === id ? "text-accent-ink" : "text-faint"} />
-        <span className="truncate">{label}</span>
-        {id === current && <span className="ml-auto shrink-0 text-xs font-normal text-faint">{t("Current")}</span>}
-      </button>
-    );
-  };
-
-  return (
-    <Modal open onClose={onClose} title={`${t("Move")} “${item.it.name}”`}>
-      <div className="thin-scroll max-h-[50vh] overflow-y-auto rounded-xl border border-line p-1.5">
-        {opt(null, t("My Drive"), 0, HardDrive)}
-        {!all && <p className="px-3 py-2 text-sm text-faint">{t("Loading…")}</p>}
-        {rows.map(({ f, depth }) => opt(f.id, f.name, depth, Folder))}
-      </div>
-      <div className="mt-6 flex justify-end gap-2">
-        <button className="btn btn-glass btn-sm" onClick={onClose}>
-          {t("Cancel")}
-        </button>
-        <button
-          className="btn btn-primary btn-sm"
-          disabled={busy || pick === current}
-          onClick={async () => {
-            setBusy(true);
-            await onMove(pick);
-            setBusy(false);
-          }}
-        >
-          {t("Move here")}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-function UploadPanel({ uploads, onClose }: { uploads: Upload[]; onClose: () => void }) {
-  const { t, n } = useT();
-  const running = uploads.filter((u) => !u.done && !u.error).length;
-  return (
-    <div className="glass-strong fixed bottom-5 right-5 z-40 w-[min(22rem,calc(100vw-2.5rem))] overflow-hidden !rounded-xl !bg-surface shadow-xl">
-      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-        <p className="text-sm font-semibold">{running ? `${t("Uploading")} ${n(running)}…` : t("Uploads finished")}</p>
-        <button className="rounded p-1 text-faint hover:text-text disabled:opacity-40" onClick={onClose} disabled={!!running} aria-label={t("Close")}>
-          <X size={15} />
-        </button>
-      </div>
-      <ul className="thin-scroll max-h-64 divide-y divide-line overflow-y-auto">
-        {uploads.map((u) => (
-          <li key={u.key} className="px-4 py-2.5">
-            <p className="flex items-center justify-between gap-3 text-[0.82rem]">
-              <span className="truncate">{u.name}</span>
-              <span className={cx("tnum shrink-0 text-xs", u.error ? "text-rose" : u.done ? "text-mint" : "text-faint")}>{u.error ? t("Failed") : u.done ? t("Done") : `${n(u.pct)}%`}</span>
-            </p>
-            {u.error ? (
-              <p className="mt-0.5 text-xs text-rose">{u.error}</p>
-            ) : (
-              !u.done && (
-                <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-tint/8">
-                  <span className="block h-full rounded-full bg-accent transition-[width]" style={{ width: `${u.pct}%` }} />
-                </span>
-              )
-            )}
-          </li>
-        ))}
-      </ul>
+function Skeleton({ grid }: { grid: boolean }) {
+  return grid ? (
+    <ul className="drive-grid-files" aria-hidden>
+      {Array.from({ length: 8 }, (_, i) => (
+        <li key={i} className="animate-pulse rounded-xl border border-line bg-surface p-1.5">
+          <div className="mx-1.5 my-2 h-3 w-2/3 rounded bg-tint/10" />
+          <div className="aspect-[4/3] rounded-lg bg-tint/[0.06]" />
+          <div className="mx-1.5 my-2 h-2.5 w-1/2 rounded bg-tint/10" />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div className="space-y-2" aria-hidden>
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="h-12 animate-pulse rounded-lg bg-tint/[0.06]" />
+      ))}
     </div>
   );
 }

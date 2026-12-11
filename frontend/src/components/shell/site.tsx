@@ -146,7 +146,7 @@ export function SiteFooter() {
     { h: "Company", l: [["About AI Academy", "/about"], ["Tradevics AI", "/"], ["Verify a certificate", "/verify"], ["Terms", "/"], ["Privacy", "/"]] },
   ];
   return (
-    <footer className="on-dark mt-28 bg-[#141210] px-4 pb-10 pt-14 sm:px-6">
+    <footer className="on-dark mt-28 bg-ink px-4 pb-10 pt-14 sm:px-6">
       <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />

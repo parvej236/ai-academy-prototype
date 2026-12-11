@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     MEDIA_DIR: str = "media"
     MAX_VIDEO_MB: int = 2048
     MAX_FILE_MB: int = 50
+    DRIVE_QUOTA_GB: int = 50  # the whole Drive, the trash included
 
     # Initial accounts, created when the API starts if they don't exist yet
     # (app/services/bootstrap.py). Leave an email empty to skip that account.

@@ -174,7 +174,7 @@ export default function AdminCertificates() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {certTemplates.map((tp) => (
             <div key={tp.id} className="overflow-hidden rounded-lg border border-line bg-surface">
-              <div className="on-dark relative aspect-[1.6] p-5" style={{ background: "#141210" }}>
+              <div className="on-dark relative aspect-[1.6] p-5" style={{ background: "#0b1220" }}>
                 <div className="absolute inset-2.5 rounded-md border border-white/15" />
                 <div className="relative flex h-full flex-col">
                   <p className="text-[0.6rem] text-muted">AI Academy, Tradevics AI</p>

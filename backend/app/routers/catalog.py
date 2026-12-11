@@ -4,6 +4,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
@@ -26,6 +27,9 @@ from app.schemas import (
     QuestionResult,
     Quiz,
 )
+from app.services import lesson_tutor
+from app.services.agents import agent_config, run_logged
+from app.services.ai_settings import AiError
 from app.services.auth import audit
 
 router = APIRouter(tags=["catalog"])
@@ -144,6 +148,61 @@ async def check_quiz(slug: str, lesson_id: str, body: CheckIn, db: DB, user: Opt
         results.append(QuestionResult(id=q.id, correct=ok, correct_options=q.correct, explanation=q.explanation, model_answer=""))
     percent = round(score * 100 / total) if total else 0
     return CheckOut(score=score, total=total, percent=percent, passed=percent >= quiz.pass_mark, results=results)
+
+
+# ---------- every resource in a course ----------
+class LessonResources(BaseModel):
+    lesson_id: str
+    lesson_title: str
+    module_title: str
+    attachments: list[dict]
+
+
+@router.get("/courses/{slug}/resources", response_model=list[LessonResources])
+async def course_resources(slug: str, db: DB, user: CurrentUser) -> list[LessonResources]:
+    """Files and links from every lesson, for learners enrolled in the course (and staff)."""
+    c = await _course(db, slug, any_status=_staff(user))
+    if not _staff(user) and not await db.scalar(select(Enrolment.id).where(Enrolment.user_id == user.id, Enrolment.course_id == c.id)):
+        raise ApiError(403, "locked", "Enrol in the course to see its resources.")
+    return [
+        LessonResources(lesson_id=l.id, lesson_title=l.title, module_title=m.title, attachments=l.attachments)
+        for m in c.modules
+        for l in m.lessons
+        if l.attachments
+    ]
+
+
+# ---------- Ask AI about a lesson ----------
+class AskTurn(BaseModel):
+    role: Literal["user", "tutor"]
+    text: str = Field(max_length=4000)
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    history: list[AskTurn] = Field(default_factory=list, max_length=20)
+
+
+class AskOut(BaseModel):
+    answer: str
+    model: str
+
+
+@router.post("/courses/{slug}/lessons/{lesson_id}/ask", response_model=AskOut)
+async def ask_lesson(slug: str, lesson_id: str, body: AskIn, db: DB, user: CurrentUser) -> AskOut:
+    """The lesson tutor: for learners enrolled in the course (and staff)."""
+    course, lesson = await _lesson(db, slug, lesson_id, user)
+    question = body.question.strip()
+    if not question:
+        raise ApiError(422, "validation_error", "Type a question first.", fields={"question": "Type a question first."})
+    ag = await agent_config(db, "lesson_tutor", user)
+    try:
+        async with run_logged(db, "lesson_tutor", ag.ai.model, user.id, f"{course.title}: {lesson.title}"[:200]):
+            answer = await lesson_tutor.ask(ag.ai, course, lesson, question, [(t.role, t.text) for t in body.history], ag.temperature)
+    except AiError as e:
+        raise ApiError(502, "ai_failed", str(e)) from e
+    await db.commit()
+    return AskOut(answer=answer, model=ag.ai.model)
 
 
 # ---------- enrolments and progress ----------

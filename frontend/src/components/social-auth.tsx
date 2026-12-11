@@ -125,7 +125,7 @@ export function SocialAuth({ mode }: { mode: "login" | "signup" }) {
       <div className="grid gap-2.5" aria-busy={busy}>
         {prov.google && <div ref={googleBox} className="flex min-h-[44px] justify-center" />}
         {prov.apple && (
-          <button type="button" onClick={apple} disabled={busy} className="btn btn-lg w-full !justify-center gap-3 bg-[#141210] text-white hover:bg-[#1c1917]">
+          <button type="button" onClick={apple} disabled={busy} className="btn btn-lg w-full !justify-center gap-3 bg-ink text-white hover:bg-ink/90">
             <AppleMark />
             {mode === "signup" ? t("Sign up with Apple") : t("Continue with Apple")}
           </button>

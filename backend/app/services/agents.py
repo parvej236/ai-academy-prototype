@@ -30,8 +30,8 @@ KEY = "ai_agents"
 AGENTS: dict[str, tuple[str, str, str, float, bool]] = {
     "course_writer": (
         "Course writer",
-        "Plans a new course with the admin in the chat beside the form, then drafts every module, lesson and quiz for an expert to review before publishing.",
-        "Admin → Courses → New course (planning chat and Write with AI)",
+        "Plans a new course with the admin in the chat beside the form, drafts every module, lesson and quiz for an expert to review, and helps edit a course from the chat beside the course editor.",
+        "Admin → Courses → New course and the course editor (AI chat, Write with AI)",
         0.5,
         False,
     ),
@@ -49,10 +49,17 @@ AGENTS: dict[str, tuple[str, str, str, float, bool]] = {
         0.4,
         True,
     ),
+    "lesson_tutor": (
+        "Lesson tutor",
+        "Answers learners' questions about the lesson they're studying, from that lesson's notes, in English, Bangla or Banglish.",
+        "Student → Learning page → Ask AI",
+        0.3,
+        True,
+    ),
 }
 # only these agents' calls count toward (and are stopped by) the daily limit
 LIMITED = [k for k, v in AGENTS.items() if v[4]]
-DEFAULT_LIMIT = 50  # AI requests per person per day (lesson assistant)
+DEFAULT_LIMIT = 50  # AI requests per person per day (lesson assistant and lesson tutor)
 # agents that were removed, so their old runs still read well
 RETIRED = {"site_assistant": "Website assistant (removed)"}
 

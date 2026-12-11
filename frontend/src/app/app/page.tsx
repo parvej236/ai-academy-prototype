@@ -105,7 +105,7 @@ export default function Dashboard() {
                       <span className="tnum text-xs text-faint">
                         {n(resume.completed)} {t("of")} {n(resume.total)} {t("lessons done")}
                       </span>
-                      <Link href={`/courses/${resume.course.slug}`} className="btn btn-primary !h-10 !gap-1.5 !rounded-lg">
+                      <Link href={`/app/learn/${resume.course.slug}`} className="btn btn-primary !h-10 !gap-1.5 !rounded-lg">
                         <PlayCircle size={16} /> {t(resume.progress === 0 ? "Start learning" : "Continue learning")}
                       </Link>
                     </div>
@@ -253,7 +253,7 @@ function CourseRow({ r }: { r: MyCourse }) {
   const done = r.progress >= 100;
   return (
     <li>
-      <Link href={`/courses/${r.course.slug}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-tint/[0.03]">
+      <Link href={`/app/learn/${r.course.slug}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-tint/[0.03]">
         <Cover code={r.course.code} hue={r.course.hue} banner={r.course.banner} category={r.course.category} className="h-12 w-20 shrink-0 overflow-hidden rounded-lg [&>span:last-child]:hidden" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{r.course.title}</span>
