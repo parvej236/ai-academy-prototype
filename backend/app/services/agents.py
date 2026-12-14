@@ -35,6 +35,13 @@ AGENTS: dict[str, tuple[str, str, str, float, bool]] = {
         0.5,
         False,
     ),
+    "question_writer": (
+        "Question writer",
+        "Drafts MCQ and written questions for the question bank from a department's published lessons. Its questions stay drafts until an examiner approves them.",
+        "Admin → Question bank → Generate with AI",
+        0.6,
+        False,
+    ),
     "live_scheduler": (
         "Live class scheduler",
         "Schedules live classes with the admin in a chat: works out the date and time (English, Bangla or Banglish), checks the timetable and the expert's other classes for clashes, and suggests free slots.",

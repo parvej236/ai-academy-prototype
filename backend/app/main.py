@@ -16,7 +16,7 @@ from sqlalchemy import text
 
 from app.core.config import settings
 from app.db import SessionLocal
-from app.routers import admin_ai, admin_billing, admin_courses, admin_drive, admin_live, admin_roles, admin_security, admin_settings, admin_users, api_keys, auth, billing, books, catalog, community, media, notifications, users
+from app.routers import admin_ai, admin_billing, admin_courses, admin_drive, admin_live, admin_questions, admin_roles, admin_security, admin_settings, admin_users, api_keys, auth, billing, books, catalog, community, media, notifications, users
 from app.services.bootstrap import ensure_initial_accounts
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -84,7 +84,7 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 
 
 for r in (
-    auth.router, users.router, admin_users.router, admin_roles.router, admin_settings.router, admin_security.router, admin_billing.router, admin_courses.router, admin_drive.router, admin_live.router,
+    auth.router, users.router, admin_users.router, admin_roles.router, admin_settings.router, admin_security.router, admin_billing.router, admin_courses.router, admin_drive.router, admin_live.router, admin_questions.router,
     admin_ai.router, api_keys.router, notifications.router, media.router, catalog.router, billing.router, books.router, community.router,
 ):
     app.include_router(r, prefix="/api/v1")

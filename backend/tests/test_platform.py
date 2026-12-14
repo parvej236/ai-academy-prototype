@@ -195,7 +195,7 @@ async def test_api_keys_open_only_their_scopes(client: AsyncClient) -> None:
 async def test_agents_can_be_switched_off_and_limited(client: AsyncClient) -> None:
     async with as_root() as a:
         data = (await a.get(f"{ADMIN}/ai/agents")).json()
-        assert {x["id"] for x in data["agents"]} == {"course_writer", "live_scheduler", "lesson_assistant", "lesson_tutor"}
+        assert {x["id"] for x in data["agents"]} == {"course_writer", "question_writer", "live_scheduler", "lesson_assistant", "lesson_tutor"}
         r = await a.put(f"{ADMIN}/ai/agents/course_writer", json={"enabled": False, "model": "", "temperature": 0.2})
         assert r.status_code == 200
         assert next(x for x in r.json()["agents"] if x["id"] == "course_writer")["enabled"] is False

@@ -1232,3 +1232,140 @@ class DriveItemPatch(BaseModel):
         if not v or "/" in v:
             raise ValueError("Use a name without slashes.")
         return v
+
+
+# ---------- question bank ----------
+BankKind = Literal["mcq", "written"]
+BankLevel = Literal["easy", "medium", "hard"]
+BankStatus = Literal["draft", "live"]
+
+
+class BankQuestionIn(BaseModel):
+    """mcq: 2 to 6 options and the index of every right one (one or more).
+    written: a model answer and/or marking points for whoever marks it."""
+
+    department_id: str = Field(min_length=1, max_length=20)
+    category: str = Field(default="", max_length=80)
+    kind: BankKind = "mcq"
+    difficulty: BankLevel = "medium"
+    text: str = Field(max_length=4000)
+    options: list[str] = Field(default=[], max_length=6)
+    answers: list[int] = Field(default=[], max_length=6)
+    model_answer: str = Field(default="", max_length=8000)
+    marking_points: list[str] = Field(default=[], max_length=12)
+    word_limit: int | None = Field(default=None, ge=10, le=5000)
+    marks: int = Field(default=1, ge=1, le=100)
+    explanation: str = Field(default="", max_length=4000)
+    status: BankStatus = "live"
+
+    @model_validator(mode="after")
+    def _check(self) -> "BankQuestionIn":
+        self.text = self.text.strip()
+        self.category = " ".join(self.category.split())
+        self.explanation = self.explanation.strip()
+        if len(self.text) < 5:
+            raise ValueError("Write the question.")
+        if self.kind == "written":
+            self.options, self.answers = [], []
+            self.model_answer = self.model_answer.strip()
+            self.marking_points = [p.strip() for p in self.marking_points if p.strip()]
+            if not self.model_answer and not self.marking_points:
+                raise ValueError("Add a model answer or at least one marking point, so the answer can be marked.")
+            return self
+        opts = [o.strip() for o in self.options]
+        if len(opts) < 2 or any(not o for o in opts):
+            raise ValueError("Fill in every option (at least two).")
+        if len({o.lower() for o in opts}) != len(opts):
+            raise ValueError("Each option must be different.")
+        self.options = opts
+        self.answers = sorted({a for a in self.answers if 0 <= a < len(opts)})
+        if not self.answers:
+            raise ValueError("Mark the right answer.")
+        self.model_answer, self.marking_points, self.word_limit = "", [], None
+        return self
+
+
+class BankQuestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    department_id: str
+    category: str
+    kind: BankKind
+    difficulty: BankLevel
+    text: str
+    options: list[str]
+    answers: list[int]
+    model_answer: str
+    marking_points: list[str]
+    word_limit: int | None
+    marks: int
+    explanation: str
+    status: BankStatus
+    source: Literal["manual", "ai"]
+    created_by: UUID | None
+    author: str = ""
+    created_at: datetime
+    updated_at: datetime
+
+
+class BankPage(BaseModel):
+    items: list[BankQuestionOut]
+    total: int
+    page: int
+    size: int
+
+
+class BankStats(BaseModel):
+    total: int
+    live: int
+    drafts: int
+    mcq: int
+    written: int
+    by_department: dict[str, int]
+
+
+class BankBulkIn(BaseModel):
+    action: Literal["approve", "draft", "delete", "move"]
+    ids: list[UUID] = Field(min_length=1, max_length=500)
+    department_id: str | None = Field(default=None, max_length=20)  # move
+    category: str | None = Field(default=None, max_length=80)  # move
+
+
+class BankBulkOut(BaseModel):
+    done: int
+
+
+class BankGenerateIn(BaseModel):
+    department_id: str = Field(min_length=1, max_length=20)
+    category: str = Field(default="", max_length=80)
+    kind: Literal["mcq", "written", "mixed"] = "mcq"
+    difficulty: BankLevel = "medium"
+    count: int = Field(default=5, ge=1, le=20)
+    focus: str = Field(default="", max_length=500)  # a topic or instruction, optional
+    lang: Literal["en", "bn"] = "en"
+
+
+class BankGenerateOut(BaseModel):
+    items: list[BankQuestionOut]
+    sources: list[str]  # the course lessons it read
+    model: str
+
+
+class BankImportIn(BaseModel):
+    """Many questions at once. Each row is checked like a single question;
+    with `dry_run` nothing is saved and the answer says which rows would fail."""
+
+    rows: list[dict] = Field(min_length=1, max_length=1000)
+    dry_run: bool = False
+
+
+class BankImportError(BaseModel):
+    row: int  # 0-based index into `rows`
+    message: str
+
+
+class BankImportOut(BaseModel):
+    valid: int
+    errors: list[BankImportError]
+    created: int

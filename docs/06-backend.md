@@ -241,7 +241,7 @@ Admins set the Gemini API key and model in **Admin → AI agents → Connection*
 
 **Admin → AI agents** has three tabs: Connection (above), Agents and Usage and limits.
 
-- **Agents:** `course_writer` (the New course planning chat, the course editor chat and Write with AI), `lesson_assistant` and `lesson_tutor` (the learning page's Ask AI tab; answers from the lesson's notes, capped at 12,000 characters, in English, Bangla or Banglish). Each can be switched off, or given its own model and temperature. A switched-off agent answers 503 `agent_off`; nothing is sent to Gemini.
+- **Agents:** `course_writer` (the New course planning chat, the course editor chat and Write with AI), `question_writer` (Generate with AI in the question bank), `lesson_assistant` and `lesson_tutor` (the learning page's Ask AI tab; answers from the lesson's notes, capped at 12,000 characters, in English, Bangla or Banglish). Each can be switched off, or given its own model and temperature. A switched-off agent answers 503 `agent_off`; nothing is sent to Gemini.
 - **Daily limit:** AI requests per person per day for the lesson assistant and the lesson tutor (`0` = no limit; super admins aren't limited). Only those two agents' calls count toward it, over a rolling 24 hours; course-writer and scheduler chats don't use it up. Over the limit the API answers 429 `ai_limit`.
 - **Logging:** every call is stored in `ai_runs` (agent, person, model, result, time taken, a short task label). Prompts and answers aren't stored.
 - **Removed:** the "Ask AI Academy" website assistant and its `POST /assistant/ask` endpoint were removed on 2026-12-09. Old runs show as "Website assistant (removed)". The frontend `GEMINI_API_KEY` in `.env.local` isn't used.
@@ -253,6 +253,20 @@ Admins set the Gemini API key and model in **Admin → AI agents → Connection*
 | `PUT /admin/ai/limits` | `daily_limit` |
 | `GET /admin/ai/runs` | Calls, filtered by `agent` and `status` (`ok` or `failed`), paged |
 | `GET /admin/ai/usage` | This month's calls, failures, median time and people, plus calls per day for 14 days |
+
+## Question bank (admin)
+
+`/admin/questions` endpoints. Everything needs the `questions` permission. Questions live in `bank_questions`.
+
+- **What a question holds:** a department and, optionally, one of its categories (an empty category means the whole department).
+  - **Kind:** `mcq` has 2 to 6 options and one or more right answers (`answers` holds their indexes). `written` has a model answer and/or marking points, plus an optional word limit.
+  - **Other fields:** difficulty (`easy`, `medium` or `hard`), marks, an explanation shown after answering, status `live` or `draft`, and source `manual` or `ai`.
+- **List and stats:** `GET /admin/questions` filters by `q`, `department`, `category` (`-` means no category), `kind`, `difficulty`, `status` and `source`. It is paged with `page` and `size`. `GET /stats` returns totals.
+- **One question:** `POST` adds one, and `GET`, `PUT` and `DELETE /{id}` read, replace and delete it. The category must be one of the department's own.
+- **Bulk:** `POST /bulk` with `{action: approve|draft|delete|move, ids, department_id?, category?}`.
+- **Bulk add:** `POST /import` with `{rows: [question, …] (up to 1,000), dry_run}`. Every row is checked like a single question, and `{valid, errors: [{row, message}], created}` comes back. Rows that pass are saved (nothing is saved on a dry run), and failing rows are skipped. The admin page turns a CSV file (`lib/question-import.ts`, with a downloadable template) or pasted numbered text into rows, checks them with a dry run, shows the result, then imports.
+- **Generate with AI:** `POST /generate` with `{department_id, category, kind: mcq|written|mixed, difficulty, count (1 to 20), focus, lang}`. It runs as the `question_writer` agent and reads the department's published lessons (up to 16,000 characters). Questions that fail the checks are dropped, and the rest are saved as AI drafts.
+- **Categories:** renaming or moving a category moves its questions too. A department or category that questions still use can't be deleted.
 
 ## Drive (admin)
 

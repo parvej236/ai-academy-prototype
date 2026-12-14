@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.errors import ApiError, forbidden, not_found
 from app.deps import DB, CourseStaff, Perm
-from app.models import Book, Course, CourseGeneration, CourseInstructor, CourseModule, Department, Enrolment, LessonProgress, User, UserStatus
+from app.models import BankQuestion, Book, Course, CourseGeneration, CourseInstructor, CourseModule, Department, Enrolment, LessonProgress, User, UserStatus
 from app.schemas import (
     AdminCourseDetail,
     AdminCourseIn,
@@ -233,9 +233,10 @@ async def delete_department(dept_id: str, db: DB, admin: AdminUser, request: Req
     d = await _dept_or_404(db, dept_id)
     courses = await db.scalar(select(func.count()).select_from(Course).where(Course.department_id == d.id)) or 0
     books = await db.scalar(select(func.count()).select_from(Book).where(Book.department_id == d.id)) or 0
-    if courses or books:
-        parts = [f"{courses} course{'s' if courses != 1 else ''}" if courses else "", f"{books} book{'s' if books != 1 else ''}" if books else ""]
-        raise ApiError(409, "department_in_use", f"{d.name} still has {' and '.join(p for p in parts if p)}. Move or delete them first.")
+    questions = await db.scalar(select(func.count()).select_from(BankQuestion).where(BankQuestion.department_id == d.id)) or 0
+    if courses or books or questions:
+        parts = [_count(courses, "course"), _count(books, "book"), _count(questions, "question")]
+        raise ApiError(409, "department_in_use", f"{d.name} still has {_join(parts)}. Move or delete them first.")
     cover = d.cover_url
     await db.delete(d)
     await audit(db, "department.deleted", admin, "department", dept_id, {"name": d.name}, request)
@@ -266,13 +267,24 @@ async def remove_cover(dept_id: str, db: DB, admin: AdminUser, request: Request)
     return await _department_out(db, d)
 
 
+def _count(n: int, what: str) -> str:
+    return f"{n} {what}{'s' if n != 1 else ''}" if n else ""
+
+
+def _join(parts: list[str]) -> str:
+    """["2 courses", "", "5 questions"] → "2 courses and 5 questions"."""
+    p = [x for x in parts if x]
+    return p[0] if len(p) == 1 else f"{', '.join(p[:-1])} and {p[-1]}"
+
+
 async def _refuse_in_use(db: DB, dept_id: str, names: list[str]) -> None:
     for name in names:
         courses = await db.scalar(select(func.count()).select_from(Course).where(Course.department_id == dept_id, Course.category == name)) or 0
         books = await db.scalar(select(func.count()).select_from(Book).where(Book.department_id == dept_id, Book.category == name)) or 0
-        if courses or books:
-            parts = [f"{courses} course{'s' if courses != 1 else ''}" if courses else "", f"{books} book{'s' if books != 1 else ''}" if books else ""]
-            raise ApiError(409, "category_in_use", f"{name} is used by {' and '.join(p for p in parts if p)}. Move them to another category, or rename this one instead.")
+        questions = await db.scalar(select(func.count()).select_from(BankQuestion).where(BankQuestion.department_id == dept_id, BankQuestion.category == name)) or 0
+        if courses or books or questions:
+            parts = [_count(courses, "course"), _count(books, "book"), _count(questions, "question")]
+            raise ApiError(409, "category_in_use", f"{name} is used by {_join(parts)}. Move them to another category, or rename this one instead.")
 
 
 @router.post("/departments/{dept_id}/categories", response_model=AdminDepartmentOut, status_code=201)
@@ -310,6 +322,7 @@ async def rename_category(dept_id: str, body: CategoryRenameIn, db: DB, admin: A
         to.categories = [*to.categories, new]
     await db.execute(update(Course).where(Course.department_id == d.id, Course.category == body.old).values(department_id=to.id, category=new))
     await db.execute(update(Book).where(Book.department_id == d.id, Book.category == body.old).values(department_id=to.id, category=new))
+    await db.execute(update(BankQuestion).where(BankQuestion.department_id == d.id, BankQuestion.category == body.old).values(department_id=to.id, category=new))
     if to is d:
         await audit(db, "category.renamed", admin, "department", d.id, {"old": body.old, "new": new}, request)
     else:

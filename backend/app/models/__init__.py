@@ -1,5 +1,6 @@
 """All models, imported here so Alembic and the app see the full schema."""
 
+from app.models.assessment import BankQuestion
 from app.models.catalog import Course, CourseGeneration, CourseInstructor, CourseModule, Department, Enrolment, Lesson, LessonProgress
 from app.models.drive import DriveFile, DriveFolder
 from app.models.commerce import Book, BookOrder, OrderItem, Payment, Plan, Subscription
@@ -16,6 +17,7 @@ __all__ = [
     "AppSetting",
     "AuditLog",
     "AuthSession",
+    "BankQuestion",
     "Book",
     "BookOrder",
     "Certificate",
